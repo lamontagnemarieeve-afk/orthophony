@@ -1,0 +1,9 @@
+<resources>
+    <!-- Primary brand name: update here when rebranding the application. -->
+    <string name="app_name">OrthophonApp</string>
+
+    <string name="hello_world">Hello, World!</string>
+    <string name="welcome_message">Welcome to %1$s</string>
+    <string name="tablet_panel_title">Phone &amp; Tablet Ready</string>
+    <string name="tablet_panel_body">This layout adapts automatically between compact phone screens and expanded tablet viewports.</string>
+</resources>
