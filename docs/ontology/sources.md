@@ -1,0 +1,41 @@
+# Clinical & Reference Sources
+
+Every clinical profile claim, ICF mapping, and therapeutic construct in [`concepts.md`](concepts.md) must trace back to an entry in this registry. Per [`AGENTS.md`](../../AGENTS.md), do not invent clinical claims or unverified therapeutic heuristics.
+
+---
+
+## Primary References
+
+### `SRC-ICF`
+- **Source:** World Health Organization (WHO) — *International Classification of Functioning, Disability and Health (ICF)* (French: *Classification internationale du fonctionnement, du handicap et de la santé — CIF*).
+- **Role in Ontology:** Biopsychosocial structure separating *Body Functions & Structures*, *Activities & Participation*, *Environmental Factors*, and *Personal Factors*.
+- **Used by:** `icf.*`, `pillar.*`.
+
+### `SRC-RONDAL-2013`
+- **Source:** Jean-Adolphe Rondal — *La réhabilitation du langage dans la trisomie 21 : théorie et praxis* (Orthoédition, 2013); foundational companion work: *Le développement du langage chez l'enfant trisomique 21 : Manuel pratique d'aide et d'intervention* (Mardaga).
+- **Role in Ontology:** Primary francophone *orthophonie* and psycholinguistic reference for Down syndrome (*trisomie 21*): documents the expressive-receptive gap, persistent morphosyntactic vulnerability, phonological/oromotor hypotonia factors, developmental sequencing, parental guidance, and multimodal/sign-supported communication.
+- **Used by:** `profile.*`, `modality.aac_pictogram`, `modality.sign_supported_speech`, `pillar.lexicon`, `pillar.morphosyntax`, `pillar.phonology_intelligibility`.
+
+### `SRC-RCSLT-DSCEN`
+- **Source:** Royal College of Speech and Language Therapists (RCSLT) & Down Syndrome Clinical Excellence Network (DS CEN) — *Key Information for SaLTs: Addressing SLCN in Down Syndrome* and RCSLT *Inclusive Communication / 5 Good Communication Standards*.
+- **Role in Ontology:** Clinical service standards emphasizing personalized lifelong goals, auditory-verbal working memory constraints, conductive hearing sensitivity, and communication-partner / environmental adaptations.
+- **Used by:** `icf.activities_participation`, `icf.environmental_factors`, `profile.*`, `modality.spoken_audio`, `pillar.verbal_working_memory`, `pillar.pragmatics_participation`.
+
+### `SRC-ASHA`
+- **Source:** American Speech-Language-Hearing Association (ASHA) — Practice guidelines and evidence-based frameworks for ICF-aligned speech-language pathology, pediatric AAC, and Down syndrome speech-language intervention.
+- **Role in Ontology:** Grounds ICF-aligned functional goal framing, early multimodal/AAC integration, visual-vs-auditory working memory considerations, phonological/metaphonological targeting, and tactile/visual cueing supports.
+- **Used by:** `icf.*`, `profile.*`, `modality.*`, `pillar.verbal_working_memory`, `pillar.metaphonology_literacy`, `pillar.phonology_intelligibility`.
+
+### `SRC-BUCKLEY`
+- **Source:** Sue Buckley / Down Syndrome Education International (DSEI) — Clinical and educational research on language, working memory, and literacy development in Down syndrome.
+- **Role in Ontology:** Grounds the use of relative visual-spatial strengths and early **orthographic/written word supports** (*support écrit*) to scaffold spoken vocabulary, phonological awareness, and morphosyntactic acquisition.
+- **Used by:** `profile.visual_strength`, `profile.morphosyntax_vulnerability`, `modality.orthographic_print`, `pillar.lexicon`, `pillar.metaphonology_literacy`, `pillar.morphosyntax`.
+
+---
+
+## Adding New Sources
+
+When introducing a new exercise mechanic, progression rule, or target hierarchy:
+1. Prefer peer-reviewed meta-analyses, randomized/controlled intervention studies, or recognized national *orthophonie* / SLP clinical guidelines (WHO, ASHA, RCSLT, HAS/FNO, or peer-reviewed French/international literature).
+2. Add a stable `SRC-*` key above with exact author/body, title, and scope.
+3. Reference the `SRC-*` key from the relevant concept row in [`concepts.md`](concepts.md) and update status from `Draft` to `Clinically Verified` once checked.
