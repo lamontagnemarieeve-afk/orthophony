@@ -20,6 +20,7 @@ All tests and Android Lint warnings/errors must pass cleanly (CI-ready). Never s
   - `data` — repository implementations, local storage, and asset/audio data sources.
   - `ui` — Jetpack Compose screens, Material 3 components, and `ViewModel`s exposing immutable UI state via unidirectional data flow (UDF).
 - **Architecture Decision Records (ADRs):** Document significant architectural decisions in `docs/adr/` (e.g., `0001-short-title.md`) using `docs/adr/template.md` (Michael Nygard's format: `Status`, `Context`, `Decision`, `Consequences`). Never edit or delete an accepted ADR when reversing a decision—mark it `Superseded` and create a new ADR.
+- **Domain Ontology:** Consult `docs/ontology/` (`README.md`, `competency-questions.md`, `concepts.md`, `sources.md`) before introducing clinical terms, exercise concepts, or `domain` models, and keep it updated with stable IDs, canonical French (`fr`) terms, and cited evidence as features evolve.
 - **Rebranding Separation:** Keep the internal Kotlin namespace `com.orthophonie.app` decoupled from `APP_APPLICATION_ID` in `gradle.properties` (see `README.md`).
 - **Code Style:** Follow `kotlin.code.style=official` (2-space indentation, matching existing sources and `.idea/codeStyles/Project.xml`).
 - **Localization:** Primary target language is **French (`fr`)**, structured for easy multi-language expansion. Put all user-facing copy in Android string resources (`res/values/strings.xml`, `values-fr/`, etc.)—never hardcode display strings in Kotlin/Compose.
