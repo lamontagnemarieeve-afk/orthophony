@@ -1,16 +1,23 @@
 # OrthophonApp
 
-Initial Android mobile & tablet project setup built with Jetpack Compose and Material 3.
+Android speech-therapy (*orthophonie*) app built with Kotlin, Jetpack Compose, and Material 3.
 
 ## Features in This Setup
-- Launches to a clean **Hello, World!** screen.
-- Adaptive layout supporting both **phones** (`< 600dp` compact single-column layout) and **tablets / foldables** (`>= 600dp` two-pane wide layout, with no orientation lock).
+- **Adaptive Material 3 Navigation Shell** (`AppNavigationShell`):
+  - **Phones (`< 600dp`)**: Bottom `NavigationBar` + centered top app bar.
+  - **Medium tablets / foldables (`600dp..839dp`) & short landscape viewports**: `NavigationRail` + top app bar.
+  - **Expanded tablets (`>= 840dp`)**: `PermanentNavigationDrawer` + top app bar.
+- **Typed Compose Design System** (`ui/theme/`):
+  - Purple Material 3 light/dark palette (`BrandColors.kt`).
+  - Adaptive 4dp-grid spacing & layout tokens (`Spacing.kt`, accessed via `AppTheme.spacing`).
+  - Rounded shape hierarchy (`Shape.kt`), scalable typography (`Type.kt`), and shared accessible components (`ScreenContentContainer`, `AppSurfaceComponents.kt`).
+- **French-first localization** in `app/src/main/res/values/strings.xml`.
 - Placeholder adaptive launcher icon (`@mipmap/ic_launcher`).
 
 ## Rebranding Guide
 The project keeps internal code symbols generic (`com.orthophonie.app`, `AppTheme`, `Theme.App`) so rebranding only requires updating configuration and resources:
 
-1. **App Display Name & Copy**: Update `app_name` (and any welcome copy) in `app/src/main/res/values/strings.xml`.
+1. **App Display Name & Copy**: Update `app_name` (and localized copy) in `app/src/main/res/values/strings.xml`.
 2. **Application ID (Play Store ID)**: Update `APP_APPLICATION_ID` in `gradle.properties` (and optionally `rootProject.name` in `settings.gradle.kts`).
 3. **Brand Colors**: Update the palette in `app/src/main/kotlin/com/orthophonie/app/ui/theme/BrandColors.kt`.
 4. **App Icon**: Replace the placeholder adaptive icon via Android Studio (**New > Image Asset**) or swap `ic_launcher_foreground.xml` / `ic_launcher_background.xml` and `res/mipmap-*` assets.

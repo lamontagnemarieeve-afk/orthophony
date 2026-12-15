@@ -2,8 +2,48 @@
     <!-- Primary brand name: update here when rebranding the application. -->
     <string name="app_name">OrthophonApp</string>
 
-    <string name="hello_world">Hello, World!</string>
-    <string name="welcome_message">Welcome to %1$s</string>
-    <string name="tablet_panel_title">Phone &amp; Tablet Ready</string>
-    <string name="tablet_panel_body">This layout adapts automatically between compact phone screens and expanded tablet viewports.</string>
+    <!-- Navigation labels, titles, and TalkBack descriptions -->
+    <string name="nav_home">Accueil</string>
+    <string name="nav_home_cd">Onglet Accueil</string>
+    <string name="nav_exercises">Exercices</string>
+    <string name="nav_exercises_cd">Onglet Exercices</string>
+    <string name="nav_settings">Paramètres</string>
+    <string name="nav_settings_cd">Onglet Paramètres</string>
+
+    <!-- Screen top bar titles -->
+    <string name="home_title">Accueil</string>
+    <string name="exercises_title">Exercices</string>
+    <string name="settings_title">Paramètres</string>
+
+    <!-- Home screen -->
+    <string name="home_greeting">Bienvenue sur %1$s</string>
+    <string name="home_subtitle">Un espace calme, structuré et accessible pour accompagner la pratique du langage au quotidien.</string>
+    <string name="home_cta_exercises">Découvrir les exercices</string>
+    <string name="home_overview_section">Repères de l’application</string>
+    <string name="home_card_adaptive_title">Pensé pour téléphone et tablette</string>
+    <string name="home_card_adaptive_body">La navigation et les marges s’adaptent automatiquement à la taille de l’écran, en mode portrait comme en paysage.</string>
+    <string name="home_card_privacy_title">Hors ligne par défaut</string>
+    <string name="home_card_privacy_body">Aucune donnée personnelle inutile n’est collectée ni transmise sur Internet.</string>
+
+    <!-- Exercises screen -->
+    <string name="exercises_section_title">Domaines d’entraînement</string>
+    <string name="exercises_section_subtitle">Les activités s’organisent autour des domaines cliniques de référence. Elles seront enrichies progressivement.</string>
+    <string name="exercises_badge_independent">Autonome</string>
+    <string name="exercises_badge_hybrid">Hybride</string>
+    <string name="pillar_lexicon_title">Lexique</string>
+    <string name="pillar_lexicon_desc">Compréhension et association visuelle de mots et pictogrammes.</string>
+    <string name="pillar_memory_title">Mémoire verbale à court terme</string>
+    <string name="pillar_memory_desc">Séquences progressives soutenues par des repères visuels.</string>
+    <string name="pillar_phonology_literacy_title">Conscience phonologique et écrit</string>
+    <string name="pillar_phonology_literacy_desc">Syllabes, rimes et correspondances sons-lettres.</string>
+    <string name="pillar_morphosyntax_title">Morphosyntaxe</string>
+    <string name="pillar_morphosyntax_desc">Compréhension et construction de phrases avec étayage visuel.</string>
+
+    <!-- Settings screen -->
+    <string name="settings_accessibility_section">Accessibilité et affichage</string>
+    <string name="settings_accessibility_title">Confort visuel et tactile</string>
+    <string name="settings_accessibility_body">Les boutons respectent une zone tactile minimale de 48 dp, un contraste élevé et la taille de police du système.</string>
+    <string name="settings_privacy_section">Confidentialité</string>
+    <string name="settings_privacy_title">Fonctionnement local</string>
+    <string name="settings_privacy_body">L’application fonctionne hors ligne sans suivi publicitaire ni compte obligatoire.</string>
 </resources>
