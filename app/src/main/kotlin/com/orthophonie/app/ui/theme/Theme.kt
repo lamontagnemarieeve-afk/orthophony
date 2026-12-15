@@ -8,7 +8,11 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.platform.LocalContext
+import com.orthophonie.app.ui.LocalScreenLayoutType
+import com.orthophonie.app.ui.ScreenLayoutType
 
 private val DarkColorScheme =
   darkColorScheme(
@@ -21,8 +25,26 @@ private val DarkColorScheme =
     secondaryContainer = BrandColors.secondaryContainerDark,
     onSecondaryContainer = BrandColors.onSecondaryContainerDark,
     tertiary = BrandColors.tertiaryDark,
+    onTertiary = BrandColors.onTertiaryDark,
+    tertiaryContainer = BrandColors.tertiaryContainerDark,
+    onTertiaryContainer = BrandColors.onTertiaryContainerDark,
+    error = BrandColors.errorDark,
+    onError = BrandColors.onErrorDark,
+    errorContainer = BrandColors.errorContainerDark,
+    onErrorContainer = BrandColors.onErrorContainerDark,
     background = BrandColors.backgroundDark,
+    onBackground = BrandColors.onBackgroundDark,
     surface = BrandColors.surfaceDark,
+    onSurface = BrandColors.onSurfaceDark,
+    surfaceVariant = BrandColors.surfaceVariantDark,
+    onSurfaceVariant = BrandColors.onSurfaceVariantDark,
+    surfaceContainerLowest = BrandColors.surfaceContainerLowestDark,
+    surfaceContainerLow = BrandColors.surfaceContainerLowDark,
+    surfaceContainer = BrandColors.surfaceContainerDark,
+    surfaceContainerHigh = BrandColors.surfaceContainerHighDark,
+    surfaceContainerHighest = BrandColors.surfaceContainerHighestDark,
+    outline = BrandColors.outlineDark,
+    outlineVariant = BrandColors.outlineVariantDark,
   )
 
 private val LightColorScheme =
@@ -36,17 +58,51 @@ private val LightColorScheme =
     secondaryContainer = BrandColors.secondaryContainerLight,
     onSecondaryContainer = BrandColors.onSecondaryContainerLight,
     tertiary = BrandColors.tertiaryLight,
+    onTertiary = BrandColors.onTertiaryLight,
+    tertiaryContainer = BrandColors.tertiaryContainerLight,
+    onTertiaryContainer = BrandColors.onTertiaryContainerLight,
+    error = BrandColors.errorLight,
+    onError = BrandColors.onErrorLight,
+    errorContainer = BrandColors.errorContainerLight,
+    onErrorContainer = BrandColors.onErrorContainerLight,
     background = BrandColors.backgroundLight,
+    onBackground = BrandColors.onBackgroundLight,
     surface = BrandColors.surfaceLight,
+    onSurface = BrandColors.onSurfaceLight,
+    surfaceVariant = BrandColors.surfaceVariantLight,
+    onSurfaceVariant = BrandColors.onSurfaceVariantLight,
+    surfaceContainerLowest = BrandColors.surfaceContainerLowestLight,
+    surfaceContainerLow = BrandColors.surfaceContainerLowLight,
+    surfaceContainer = BrandColors.surfaceContainerLight,
+    surfaceContainerHigh = BrandColors.surfaceContainerHighLight,
+    surfaceContainerHighest = BrandColors.surfaceContainerHighestLight,
+    outline = BrandColors.outlineLight,
+    outlineVariant = BrandColors.outlineVariantLight,
   )
 
 /**
- * Generic app theme wrapper so rebranding only touches [BrandColors] and string/icon resources.
+ * Convenience accessor for custom design-system tokens provided by [AppTheme].
+ */
+object AppTheme {
+  val spacing: AppSpacing
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalAppSpacing.current
+
+  val layoutType: ScreenLayoutType
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalScreenLayoutType.current
+}
+
+/**
+ * Generic app theme wrapper providing Material 3 colors, typography, shapes, and adaptive spacing.
  */
 @Composable
 fun AppTheme(
   darkTheme: Boolean = isSystemInDarkTheme(),
   dynamicColor: Boolean = false,
+  layoutType: ScreenLayoutType = ScreenLayoutType.COMPACT,
   content: @Composable () -> Unit,
 ) {
   val colorScheme =
@@ -59,9 +115,17 @@ fun AppTheme(
       else -> LightColorScheme
     }
 
-  MaterialTheme(
-    colorScheme = colorScheme,
-    typography = AppTypography,
-    content = content,
-  )
+  val spacing = appSpacingFor(layoutType)
+
+  CompositionLocalProvider(
+    LocalAppSpacing provides spacing,
+    LocalScreenLayoutType provides layoutType,
+  ) {
+    MaterialTheme(
+      colorScheme = colorScheme,
+      typography = AppTypography,
+      shapes = AppShapes,
+      content = content,
+    )
+  }
 }

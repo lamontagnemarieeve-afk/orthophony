@@ -1,5 +1,6 @@
 package com.orthophonie.app.ui
 
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -24,3 +25,5 @@ fun layoutTypeForWidth(width: Dp): ScreenLayoutType =
     width < ExpandedBreakpoint -> ScreenLayoutType.MEDIUM
     else -> ScreenLayoutType.EXPANDED
   }
+
+val LocalScreenLayoutType = staticCompositionLocalOf { ScreenLayoutType.COMPACT }
