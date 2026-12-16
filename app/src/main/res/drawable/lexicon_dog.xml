@@ -1,0 +1,33 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#EFEBE9"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Floppy ears -->
+    <path
+        android:fillColor="#795548"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="2"
+        android:pathData="M26,34 Q16,42 20,60 Q26,64 31,54 Z M70,34 Q80,42 76,60 Q70,64 65,54 Z" />
+    <!-- Dog head -->
+    <path
+        android:fillColor="#BCAAA4"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="2.2"
+        android:pathData="M48,26 A21,21 0 1,1 47.9,26 Z" />
+    <!-- Muzzle patch -->
+    <path
+        android:fillColor="#EFEBE9"
+        android:pathData="M48,47 A11,9 0 1,1 47.9,47 Z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#212121"
+        android:pathData="M39,43 A3,3 0 1,1 38.9,43 Z M57,43 A3,3 0 1,1 56.9,43 Z" />
+    <!-- Nose -->
+    <path
+        android:fillColor="#212121"
+        android:pathData="M44,50 L52,50 Q48,56 44,50 Z" />
+</vector>

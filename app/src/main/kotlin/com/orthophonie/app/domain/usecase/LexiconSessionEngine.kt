@@ -1,0 +1,151 @@
+package com.orthophonie.app.domain.usecase
+
+import com.orthophonie.app.domain.model.ExerciseMetadata
+import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LexiconAnswerResult
+import com.orthophonie.app.domain.model.LexiconOption
+import com.orthophonie.app.domain.model.LexiconRound
+import com.orthophonie.app.domain.model.LexiconRoundPrompt
+import com.orthophonie.app.domain.model.LexiconSessionState
+import com.orthophonie.app.domain.model.LexiconStepType
+import com.orthophonie.app.domain.model.LexiconTheme
+import com.orthophonie.app.domain.model.LexiconWordId
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.VerificationStatus
+import kotlin.random.Random
+
+/**
+ * Pure Kotlin state machine for a short, scaffolded `pillar.lexicon` session.
+ *
+ * Uses a 6-round progression across Match -> Select (picture) -> Select (written word)
+ * with non-punitive errorless elimination on incorrect taps.
+ */
+object LexiconSessionEngine {
+  private val DefaultStepProgression =
+    listOf(
+      LexiconStepType.MATCH_IDENTICAL,
+      LexiconStepType.MATCH_IDENTICAL,
+      LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
+      LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+      LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+      LexiconStepType.SELECT_WORD_FROM_PICTURE,
+    )
+
+  private val LexiconIcfDimensions =
+    setOf(
+      IcfDimension.ACTIVITIES_PARTICIPATION,
+      IcfDimension.BODY_FUNCTIONS_STRUCTURES,
+    )
+
+  private val LexiconSourceRefs = listOf("SRC-BUCKLEY", "SRC-RONDAL-2013")
+
+  fun createSession(
+    theme: LexiconTheme,
+    random: Random = Random.Default,
+  ): LexiconSessionState {
+    val words = theme.words.map { it.id }
+    require(words.size >= 4) {
+      "A lexicon theme needs at least 4 words to build distractors, found ${words.size}."
+    }
+
+    val targets = words.shuffled(random).take(DefaultStepProgression.size)
+    val totalRounds = targets.size
+    val rounds =
+      targets.mapIndexed { index, targetId ->
+        val stepType = DefaultStepProgression[index]
+        val distractorCount = (stepType.optionCount - 1).coerceAtMost(words.size - 1)
+        val distractors =
+          words
+            .filter { it != targetId }
+            .shuffled(random)
+            .take(distractorCount)
+        val options =
+          (listOf(targetId) + distractors)
+            .shuffled(random)
+            .map { optionWordId ->
+              LexiconOption(
+                wordId = optionWordId,
+                showPicture = stepType.optionShowsPicture,
+                showWrittenWord = stepType.optionShowsWrittenWord,
+              )
+            }
+
+        LexiconRound(
+          index = index,
+          totalRounds = totalRounds,
+          prompt =
+            LexiconRoundPrompt(
+              targetWordId = targetId,
+              stepType = stepType,
+              metadata = metadataFor(stepType),
+            ),
+          options = options,
+        )
+      }
+
+    return LexiconSessionState(
+      themeId = theme.id,
+      rounds = rounds,
+    )
+  }
+
+  fun submitAnswer(
+    state: LexiconSessionState,
+    selectedWordId: LexiconWordId,
+  ): LexiconAnswerResult {
+    val round = state.currentRound
+    if (round == null || round.isCompleted || selectedWordId in round.eliminatedOptionIds) {
+      return LexiconAnswerResult(state = state, isCorrect = false, wasIgnored = true)
+    }
+
+    val isValidOption = round.options.any { it.wordId == selectedWordId }
+    if (!isValidOption) {
+      return LexiconAnswerResult(state = state, isCorrect = false, wasIgnored = true)
+    }
+
+    val isCorrect = selectedWordId == round.prompt.targetWordId
+    val updatedRound =
+      if (isCorrect) {
+        round.copy(isCompleted = true)
+      } else {
+        round.copy(
+          eliminatedOptionIds = round.eliminatedOptionIds + selectedWordId,
+          hadIncorrectAttempt = true,
+        )
+      }
+
+    val updatedRounds =
+      state.rounds.mapIndexed { index, existing ->
+        if (index == state.currentRoundIndex) updatedRound else existing
+      }
+    return LexiconAnswerResult(
+      state = state.copy(rounds = updatedRounds),
+      isCorrect = isCorrect,
+      wasIgnored = false,
+    )
+  }
+
+  fun advanceToNextRound(state: LexiconSessionState): LexiconSessionState {
+    val round = state.currentRound ?: return state
+    if (!round.isCompleted) return state
+
+    val nextIndex = state.currentRoundIndex + 1
+    return if (nextIndex >= state.rounds.size) {
+      state.copy(isSessionFinished = true)
+    } else {
+      state.copy(currentRoundIndex = nextIndex)
+    }
+  }
+
+  private fun metadataFor(stepType: LexiconStepType): ExerciseMetadata =
+    ExerciseMetadata(
+      pillarId = PillarId.LEXICON,
+      targetId = stepType.targetId,
+      icfDimensions = LexiconIcfDimensions,
+      interactionTier = InteractionTier.INDEPENDENT_APP_VERIFIABLE,
+      modalityIds = stepType.modalities,
+      sourceRefs = LexiconSourceRefs,
+      verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
+    )
+}

@@ -1,6 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <!-- Required on Android 11+ to bind to the built-in system Text-to-Speech engine offline. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
     <!-- Supports phones, tablets, foldables, and multi-window mode without orientation locks. -->
     <application
         android:allowBackup="true"

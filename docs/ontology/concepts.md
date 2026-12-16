@@ -99,3 +99,12 @@ Interaction primitives bridge clinical targets to accessible Jetpack Compose pat
 | `primitive.sequence_ordering` | Mise en ordre séquentielle | `independent_app_verifiable` | Ordering pictured/written tiles (syllables, words in a sentence, recalled items). | `verbal_working_memory`, `morphosyntax`, `metaphonology_literacy` | `Draft` |
 | `primitive.auditory_discrimination` | Discrimination auditive | `independent_app_verifiable` | Comparing two spoken stimuli (e.g., minimal pairs) and tapping match/mismatch or target picture. | `phonology_intelligibility`, `metaphonology_literacy` | `Draft` |
 | `primitive.partner_prompt_recast` | Étayage et reformulation par le partenaire | `hybrid_partner_assisted` | Displays target visual/written card + concise guidance for a parent/clinician to model, wait (expectant pause), and log qualitative observation. | `lexicon`, `morphosyntax`, `phonology_intelligibility`, `pragmatics_participation` | `Draft` |
+
+---
+
+## 8. Seeded Therapeutic Targets (`target.*`)
+
+| Concept ID | French Term (`fr`) | Pillar | Interaction Tier & Primitive | Modalities | Status | Source |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `target.lexical_matching` | Appariement lexical (image et mot) | `pillar.lexicon` | `independent_app_verifiable` (`primitive.receptive_choice`) | `aac_pictogram`, `orthographic_print`, `spoken_audio` | `Clinically Verified` | [`SRC-BUCKLEY`](sources.md#src-buckley), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013) |
+| `target.receptive_word_selection` | Sélection réceptive de mots | `pillar.lexicon` | `independent_app_verifiable` (`primitive.receptive_choice`) | `spoken_audio`, `aac_pictogram`, `orthographic_print` | `Clinically Verified` | [`SRC-BUCKLEY`](sources.md#src-buckley), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013) |

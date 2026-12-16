@@ -1,0 +1,138 @@
+package com.orthophonie.app.domain.usecase
+
+import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
+import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LexiconStepType
+import com.orthophonie.app.domain.model.LexiconTheme
+import com.orthophonie.app.domain.model.LexiconThemeId
+import com.orthophonie.app.domain.model.LexiconWord
+import com.orthophonie.app.domain.model.LexiconWordId
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.VerificationStatus
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class LexiconSessionEngineTest {
+  @Test
+  fun builtInCatalog_containsHygieneAndAnimalsThemesWithSixWordsEach() {
+    val themes = BuiltInLexiconCatalog.getThemes()
+    assertEquals(2, themes.size)
+
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)
+    val animals = BuiltInLexiconCatalog.getTheme(LexiconThemeId.ANIMALS)
+    assertNotNull(hygiene)
+    assertNotNull(animals)
+    assertEquals(6, hygiene!!.words.size)
+    assertEquals(6, animals!!.words.size)
+    assertTrue(hygiene.words.all { it.themeId == LexiconThemeId.HYGIENE })
+    assertTrue(animals.words.all { it.themeId == LexiconThemeId.ANIMALS })
+  }
+
+  @Test
+  fun createSession_coversAllWordsAndFollowsMatchToSelectProgression() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+    val session = LexiconSessionEngine.createSession(hygiene, Random(1234))
+
+    assertEquals(LexiconThemeId.HYGIENE, session.themeId)
+    assertEquals(6, session.rounds.size)
+    assertEquals(0, session.currentRoundIndex)
+    assertFalse(session.isSessionFinished)
+
+    // Every word in the 6-word theme is practiced once.
+    assertEquals(hygiene.words.map { it.id }.toSet(), session.practicedWordIds.toSet())
+
+    // Step progression moves from Match -> Select (word+audio) -> Select (audio) -> Select (written word).
+    assertEquals(
+      listOf(
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+        LexiconStepType.SELECT_WORD_FROM_PICTURE,
+      ),
+      session.rounds.map { it.prompt.stepType },
+    )
+
+    session.rounds.forEach { round ->
+      val optionIds = round.options.map { it.wordId }
+      assertEquals(round.prompt.stepType.optionCount, optionIds.size)
+      assertEquals(optionIds.size, optionIds.distinct().size)
+      assertTrue(round.prompt.targetWordId in optionIds)
+
+      val metadata = round.prompt.metadata
+      assertEquals(PillarId.LEXICON, metadata.pillarId)
+      assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+      assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
+      assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
+      assertTrue(metadata.sourceRefs.containsAll(listOf("SRC-BUCKLEY", "SRC-RONDAL-2013")))
+    }
+  }
+
+  @Test
+  fun submitAnswer_eliminatesDistractorAndCompletesOnTarget() {
+    val animals = BuiltInLexiconCatalog.getTheme(LexiconThemeId.ANIMALS)!!
+    val initial = LexiconSessionEngine.createSession(animals, Random(99))
+    val round = initial.currentRound!!
+    val target = round.prompt.targetWordId
+    val distractor = round.options.first { it.wordId != target }.wordId
+
+    val wrongResult = LexiconSessionEngine.submitAnswer(initial, distractor)
+    assertFalse(wrongResult.isCorrect)
+    assertFalse(wrongResult.wasIgnored)
+    val afterWrongRound = wrongResult.state.currentRound!!
+    assertFalse(afterWrongRound.isCompleted)
+    assertTrue(afterWrongRound.hadIncorrectAttempt)
+    assertTrue(distractor in afterWrongRound.eliminatedOptionIds)
+
+    // Re-tapping an eliminated distractor is ignored.
+    val repeatWrong = LexiconSessionEngine.submitAnswer(wrongResult.state, distractor)
+    assertTrue(repeatWrong.wasIgnored)
+
+    // Tapping the target completes the round.
+    val rightResult = LexiconSessionEngine.submitAnswer(wrongResult.state, target)
+    assertTrue(rightResult.isCorrect)
+    assertFalse(rightResult.wasIgnored)
+    assertTrue(rightResult.state.currentRound!!.isCompleted)
+  }
+
+  @Test
+  fun advanceToNextRound_requiresCompletionAndFinishesAfterFinalRound() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+    var state = LexiconSessionEngine.createSession(hygiene, Random(7))
+
+    // Cannot skip an incomplete round.
+    val skipped = LexiconSessionEngine.advanceToNextRound(state)
+    assertEquals(0, skipped.currentRoundIndex)
+
+    repeat(state.rounds.size) { index ->
+      val target = state.currentRound!!.prompt.targetWordId
+      state = LexiconSessionEngine.submitAnswer(state, target).state
+      assertEquals(index + 1, state.completedCount)
+      state = LexiconSessionEngine.advanceToNextRound(state)
+    }
+
+    assertTrue(state.isSessionFinished)
+    assertEquals(null, state.currentRound)
+  }
+
+  @Test(expected = IllegalArgumentException::class)
+  fun createSession_rejectsThemeWithFewerThanFourWords() {
+    val tinyTheme =
+      LexiconTheme(
+        id = LexiconThemeId.HYGIENE,
+        words =
+          listOf(
+            LexiconWord(LexiconWordId.SOAP),
+            LexiconWord(LexiconWordId.WATER),
+            LexiconWord(LexiconWordId.TOWEL),
+          ),
+      )
+    LexiconSessionEngine.createSession(tinyTheme)
+  }
+}

@@ -13,8 +13,8 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 
 ### `SRC-RONDAL-2013`
 - **Source:** Jean-Adolphe Rondal — *La réhabilitation du langage dans la trisomie 21 : théorie et praxis* (Orthoédition, 2013); foundational companion work: *Le développement du langage chez l'enfant trisomique 21 : Manuel pratique d'aide et d'intervention* (Mardaga).
-- **Role in Ontology:** Primary francophone *orthophonie* and psycholinguistic reference for Down syndrome (*trisomie 21*): documents the expressive-receptive gap, persistent morphosyntactic vulnerability, phonological/oromotor hypotonia factors, developmental sequencing, parental guidance, and multimodal/sign-supported communication.
-- **Used by:** `profile.*`, `modality.aac_pictogram`, `modality.sign_supported_speech`, `pillar.lexicon`, `pillar.morphosyntax`, `pillar.phonology_intelligibility`.
+- **Role in Ontology:** Primary francophone *orthophonie* and psycholinguistic reference for Down syndrome (*trisomie 21*): documents the expressive-receptive gap, persistent morphosyntactic vulnerability, phonological/oromotor hypotonia factors, developmental sequencing, concrete functional lexicon with varied visual referents, parental guidance, and multimodal/sign-supported communication.
+- **Used by:** `profile.*`, `modality.aac_pictogram`, `modality.sign_supported_speech`, `pillar.lexicon`, `pillar.morphosyntax`, `pillar.phonology_intelligibility`, `target.lexical_matching`, `target.receptive_word_selection`.
 
 ### `SRC-RCSLT-DSCEN`
 - **Source:** Royal College of Speech and Language Therapists (RCSLT) & Down Syndrome Clinical Excellence Network (DS CEN) — *Key Information for SaLTs: Addressing SLCN in Down Syndrome* and RCSLT *Inclusive Communication / 5 Good Communication Standards*.
@@ -27,9 +27,9 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 - **Used by:** `icf.*`, `profile.*`, `modality.*`, `pillar.verbal_working_memory`, `pillar.metaphonology_literacy`, `pillar.phonology_intelligibility`.
 
 ### `SRC-BUCKLEY`
-- **Source:** Sue Buckley / Down Syndrome Education International (DSEI) — Clinical and educational research on language, working memory, and literacy development in Down syndrome.
-- **Role in Ontology:** Grounds the use of relative visual-spatial strengths and early **orthographic/written word supports** (*support écrit*) to scaffold spoken vocabulary, phonological awareness, and morphosyntactic acquisition.
-- **Used by:** `profile.visual_strength`, `profile.morphosyntax_vulnerability`, `modality.orthographic_print`, `pillar.lexicon`, `pillar.metaphonology_literacy`, `pillar.morphosyntax`.
+- **Source:** Sue Buckley / Down Syndrome Education International (DSEI) — Clinical and educational research on language, working memory, and literacy development in Down syndrome (including the *See and Learn* *Match–Select–Name* hierarchy and Burgoyne, Duff, Clarke, Buckley, Snowling & Hulme, *J. Child Psychol. Psychiatry*, 2012 RCT).
+- **Role in Ontology:** Grounds the use of relative visual-spatial strengths, errorless visual matching before selection, and early **orthographic/written word supports** (*support écrit*) paired with spoken words to scaffold vocabulary, phonological awareness, and morphosyntax.
+- **Used by:** `profile.visual_strength`, `profile.morphosyntax_vulnerability`, `modality.orthographic_print`, `pillar.lexicon`, `pillar.metaphonology_literacy`, `pillar.morphosyntax`, `target.lexical_matching`, `target.receptive_word_selection`.
 
 ---
 
