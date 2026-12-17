@@ -1,0 +1,19 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#E1F5FE"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Large water drop -->
+    <path
+        android:fillColor="#29B6F6"
+        android:strokeColor="#01579B"
+        android:strokeWidth="2.2"
+        android:pathData="M48,18 C48,18 68,43 68,57 A20,20 0 1,1 28,57 C28,43 48,18 48,18 Z" />
+    <!-- Highlight -->
+    <path
+        android:fillColor="#B3E5FC"
+        android:pathData="M38,48 Q35,56 39,64 Q42,67 44,64 Q41,56 42,49 Z" />
+</vector>

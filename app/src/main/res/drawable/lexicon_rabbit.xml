@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#FCE4EC"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Long ears -->
+    <path
+        android:fillColor="#F5F5F5"
+        android:strokeColor="#424242"
+        android:strokeWidth="2"
+        android:pathData="M36,40 Q32,14 40,14 Q46,14 44,40 Z M52,40 Q50,14 56,14 Q64,14 60,40 Z" />
+    <path
+        android:fillColor="#F48FB1"
+        android:pathData="M38,38 Q36,20 40,20 Q43,20 42,38 Z M54,38 Q53,20 56,20 Q60,20 58,38 Z" />
+    <!-- Rabbit head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#424242"
+        android:strokeWidth="2.2"
+        android:pathData="M48,38 A18,17 0 1,1 47.9,38 Z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#212121"
+        android:pathData="M40,51 A2.8,2.8 0 1,1 39.9,51 Z M56,51 A2.8,2.8 0 1,1 55.9,51 Z" />
+    <!-- Pink nose -->
+    <path
+        android:fillColor="#EC407A"
+        android:pathData="M45,57 L51,57 L48,61 Z" />
+</vector>

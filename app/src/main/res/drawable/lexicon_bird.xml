@@ -1,0 +1,36 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#E3F2FD"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Bird body -->
+    <path
+        android:fillColor="#42A5F5"
+        android:strokeColor="#0D47A1"
+        android:strokeWidth="2"
+        android:pathData="M26,54 Q28,34 48,32 Q64,30 68,44 Q70,58 52,64 Q34,68 20,62 Z" />
+    <!-- Wing -->
+    <path
+        android:fillColor="#90CAF9"
+        android:strokeColor="#0D47A1"
+        android:strokeWidth="1.8"
+        android:pathData="M36,46 Q48,42 54,54 Q44,60 36,46 Z" />
+    <!-- Beak -->
+    <path
+        android:fillColor="#FFA726"
+        android:strokeColor="#E65100"
+        android:strokeWidth="1.6"
+        android:pathData="M67,40 L79,44 L67,48 Z" />
+    <!-- Eye -->
+    <path
+        android:fillColor="#1A237E"
+        android:pathData="M59,40 A2.8,2.8 0 1,1 58.9,40 Z" />
+    <!-- Legs -->
+    <path
+        android:strokeColor="#E65100"
+        android:strokeWidth="2.2"
+        android:pathData="M44,65 L44,74 M52,64 L52,74" />
+</vector>

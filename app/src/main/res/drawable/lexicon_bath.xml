@@ -1,0 +1,31 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#E8EAF6"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Bathtub feet -->
+    <path
+        android:fillColor="#5C6BC0"
+        android:pathData="M28,69 L34,69 L32,76 L26,76 Z M62,69 L68,69 L70,76 L64,76 Z" />
+    <!-- Bathtub body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#283593"
+        android:strokeWidth="2.2"
+        android:pathData="M20,46 L76,46 L72,64 Q70,70 60,70 L36,70 Q26,70 24,64 Z" />
+    <!-- Rim -->
+    <path
+        android:fillColor="#9FA8DA"
+        android:strokeColor="#283593"
+        android:strokeWidth="2"
+        android:pathData="M18,42 L78,42 L78,47 L18,47 Z" />
+    <!-- Bubbles -->
+    <path
+        android:fillColor="#B3E5FC"
+        android:strokeColor="#283593"
+        android:strokeWidth="1.6"
+        android:pathData="M36,36 A6,6 0 1,1 35.9,36 Z M48,34 A7,7 0 1,1 47.9,34 Z M60,36 A5,5 0 1,1 59.9,36 Z" />
+</vector>

@@ -1,0 +1,32 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Soft circular backdrop for legibility in light & dark themes -->
+    <path
+        android:fillColor="#E9DDFF"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Toothbrush handle (diagonal) -->
+    <path
+        android:fillColor="#2E7D9B"
+        android:strokeColor="#1D4E63"
+        android:strokeWidth="2"
+        android:pathData="M22,68 L62,28 L68,34 L28,74 Q23,76 20,73 Q18,70 22,68 Z" />
+    <!-- Toothbrush head -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#1D4E63"
+        android:strokeWidth="2"
+        android:pathData="M56,22 L70,18 L78,26 L64,34 Z" />
+    <!-- Bristles -->
+    <path
+        android:fillColor="#7CD4EC"
+        android:strokeColor="#1D4E63"
+        android:strokeWidth="1.8"
+        android:pathData="M58,20 L69,14 L74,21 L63,27 Z" />
+    <!-- Toothpaste dollop -->
+    <path
+        android:fillColor="#5EC29A"
+        android:pathData="M61,17 Q66,10 72,14 Q75,17 70,21 Z" />
+</vector>

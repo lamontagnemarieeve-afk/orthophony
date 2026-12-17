@@ -1,0 +1,35 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#E0F2F1"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Soap bar -->
+    <path
+        android:fillColor="#F48FB1"
+        android:strokeColor="#880E4F"
+        android:strokeWidth="2.2"
+        android:pathData="M24,46 Q24,34 38,34 L58,34 Q72,34 72,46 L72,56 Q72,68 58,68 L38,68 Q24,68 24,56 Z" />
+    <!-- Inner soap bevel -->
+    <path
+        android:fillColor="#F8BBD0"
+        android:pathData="M32,45 Q32,40 40,40 L56,40 Q64,40 64,45 L64,53 Q64,58 56,58 L40,58 Q32,58 32,53 Z" />
+    <!-- Soap bubbles -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#4FC3F7"
+        android:strokeWidth="2"
+        android:pathData="M32,26 A7,7 0 1,1 31.9,26 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#4FC3F7"
+        android:strokeWidth="2"
+        android:pathData="M56,22 A5,5 0 1,1 55.9,22 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#4FC3F7"
+        android:strokeWidth="2"
+        android:pathData="M68,30 A4,4 0 1,1 67.9,30 Z" />
+</vector>

@@ -30,8 +30,55 @@
     <string name="exercises_section_subtitle">Les activités s’organisent autour des domaines cliniques de référence. Elles seront enrichies progressivement.</string>
     <string name="exercises_badge_independent">Autonome</string>
     <string name="exercises_badge_hybrid">Hybride</string>
+    <string name="exercises_badge_available">Disponible</string>
+    <string name="exercises_badge_soon">Bientôt</string>
+    <string name="exercises_open_lexicon">Commencer</string>
     <string name="pillar_lexicon_title">Lexique</string>
     <string name="pillar_lexicon_desc">Compréhension et association visuelle de mots et pictogrammes.</string>
+
+    <!-- Lexicon exercise hub & session -->
+    <string name="lexicon_hub_title">Exercices de lexique</string>
+    <string name="lexicon_hub_subtitle">Choisis un thème du quotidien. Chaque séance associe image, mot écrit et voix parlée.</string>
+    <string name="lexicon_back_to_exercises">Retour aux domaines</string>
+    <string name="lexicon_back_to_themes">Changer de thème</string>
+    <string name="lexicon_start_theme">Commencer (%1$d mots)</string>
+    <string name="lexicon_theme_hygiene_title">Hygiène et quotidien</string>
+    <string name="lexicon_theme_hygiene_desc">Brosse à dents, savon, serviette, eau, bain et peigne.</string>
+    <string name="lexicon_theme_animals_title">Animaux</string>
+    <string name="lexicon_theme_animals_desc">Chat, chien, oiseau, poisson, vache et lapin.</string>
+
+    <!-- Lexicon vocabulary words -->
+    <string name="lexicon_word_toothbrush">brosse à dents</string>
+    <string name="lexicon_word_soap">savon</string>
+    <string name="lexicon_word_towel">serviette</string>
+    <string name="lexicon_word_water">eau</string>
+    <string name="lexicon_word_bath">bain</string>
+    <string name="lexicon_word_comb">peigne</string>
+    <string name="lexicon_word_cat">chat</string>
+    <string name="lexicon_word_dog">chien</string>
+    <string name="lexicon_word_bird">oiseau</string>
+    <string name="lexicon_word_fish">poisson</string>
+    <string name="lexicon_word_cow">vache</string>
+    <string name="lexicon_word_rabbit">lapin</string>
+
+    <!-- Lexicon session prompts & feedback -->
+    <string name="lexicon_progress">Étape %1$d sur %2$d</string>
+    <string name="lexicon_step_match_instruction">Trouve la même carte :</string>
+    <string name="lexicon_step_select_word_and_audio_instruction">Trouve l’image du mot :</string>
+    <string name="lexicon_step_select_audio_instruction">Écoute bien et touche la bonne image :</string>
+    <string name="lexicon_step_select_word_instruction">Trouve le mot qui correspond à l’image :</string>
+    <string name="lexicon_listen_again">Écouter le mot</string>
+    <string name="lexicon_listen_again_cd">Écouter le mot à voix haute</string>
+    <string name="lexicon_audio_fallback_hint">Si le son ne démarre pas, appuie sur le mot ou lis le repère visuel.</string>
+    <string name="lexicon_feedback_retry">Essaie encore, écoute bien le mot.</string>
+    <string name="lexicon_feedback_correct">Bravo ! C’est bien : %1$s</string>
+    <string name="lexicon_next_round">Suivant</string>
+    <string name="lexicon_finish_session">Terminer</string>
+    <string name="lexicon_summary_title">Séance terminée !</string>
+    <string name="lexicon_summary_subtitle">Tu as exploré %1$d mots avec succès :</string>
+    <string name="lexicon_restart_session">Recommencer</string>
+    <string name="lexicon_word_card_cd">Carte %1$s</string>
+    <string name="lexicon_word_eliminated_cd">%1$s, déjà essayé</string>
     <string name="pillar_memory_title">Mémoire verbale à court terme</string>
     <string name="pillar_memory_desc">Séquences progressives soutenues par des repères visuels.</string>
     <string name="pillar_phonology_literacy_title">Conscience phonologique et écrit</string>

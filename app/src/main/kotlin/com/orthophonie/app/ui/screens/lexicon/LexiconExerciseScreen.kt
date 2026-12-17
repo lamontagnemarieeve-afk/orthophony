@@ -1,0 +1,648 @@
+package com.orthophonie.app.ui.screens.lexicon
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.orthophonie.app.R
+import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
+import com.orthophonie.app.domain.model.LexiconOption
+import com.orthophonie.app.domain.model.LexiconRound
+import com.orthophonie.app.domain.model.LexiconSessionState
+import com.orthophonie.app.domain.model.LexiconStepType
+import com.orthophonie.app.domain.model.LexiconTheme
+import com.orthophonie.app.domain.model.LexiconThemeId
+import com.orthophonie.app.domain.model.LexiconWordId
+import com.orthophonie.app.domain.usecase.LexiconSessionEngine
+import com.orthophonie.app.ui.ScreenLayoutType
+import com.orthophonie.app.ui.components.AppCategoryChip
+import com.orthophonie.app.ui.components.AppElevatedCard
+import com.orthophonie.app.ui.components.AppPrimaryButton
+import com.orthophonie.app.ui.components.AppSectionHeader
+import com.orthophonie.app.ui.layout.ScreenContentContainer
+import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
+import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
+import com.orthophonie.app.ui.audio.SpeechPrompter
+import com.orthophonie.app.ui.theme.AppTheme
+import kotlin.random.Random
+
+internal const val LEXICON_LISTEN_BUTTON_TAG = "lexicon_listen_button"
+internal const val LEXICON_NEXT_BUTTON_TAG = "lexicon_next_button"
+internal const val LEXICON_OPTION_TAG_PREFIX = "lexicon_option_"
+internal const val LEXICON_SUMMARY_TAG = "lexicon_summary"
+
+private val PromptImageSize = 112.dp
+private val OptionImageSize = 84.dp
+private val SummaryImageSize = 64.dp
+private val OptionPictureMinHeight = 120.dp
+private val OptionWordMinHeight = 68.dp
+private const val EliminatedOptionAlpha = 0.38f
+
+@Composable
+fun LexiconThemePickerScreen(
+  themes: List<LexiconTheme>,
+  onSelectTheme: (LexiconThemeId) -> Unit,
+  onNavigateBack: () -> Unit,
+  modifier: Modifier = Modifier,
+  contentPadding: PaddingValues = PaddingValues(),
+) {
+  val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
+  val spacing = AppTheme.spacing
+
+  ScreenContentContainer(
+    modifier = modifier,
+    contentPadding = contentPadding,
+    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+  ) {
+    BackNavigationButton(
+      label = stringResource(R.string.lexicon_back_to_exercises),
+      onClick = onNavigateBack,
+    )
+
+    AppSectionHeader(
+      title = stringResource(R.string.lexicon_hub_title),
+      subtitle = stringResource(R.string.lexicon_hub_subtitle),
+    )
+
+    AdaptiveGrid(
+      items = themes,
+      columns = if (isWide) 2 else 1,
+      itemGap = spacing.itemGap,
+    ) { theme, itemModifier ->
+      LexiconThemeCard(
+        theme = theme,
+        onStart = { onSelectTheme(theme.id) },
+        modifier = itemModifier,
+      )
+    }
+  }
+}
+
+@Composable
+fun LexiconSessionScreen(
+  sessionState: LexiconSessionState,
+  speechPrompter: SpeechPrompter,
+  onSelectOption: (LexiconWordId) -> Unit,
+  onNextRound: () -> Unit,
+  onRestartSession: () -> Unit,
+  onChangeTheme: () -> Unit,
+  modifier: Modifier = Modifier,
+  contentPadding: PaddingValues = PaddingValues(),
+) {
+  val spacing = AppTheme.spacing
+  val currentRound = sessionState.currentRound
+
+  ScreenContentContainer(
+    modifier = modifier,
+    contentPadding = contentPadding,
+    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+  ) {
+    BackNavigationButton(
+      label = stringResource(R.string.lexicon_back_to_themes),
+      onClick = onChangeTheme,
+    )
+
+    if (sessionState.isSessionFinished || currentRound == null) {
+      LexiconSessionSummaryContent(
+        sessionState = sessionState,
+        speechPrompter = speechPrompter,
+        onRestartSession = onRestartSession,
+        onChangeTheme = onChangeTheme,
+      )
+    } else {
+      LexiconRoundContent(
+        round = currentRound,
+        speechPrompter = speechPrompter,
+        onSelectOption = onSelectOption,
+        onNextRound = onNextRound,
+      )
+    }
+  }
+}
+
+@Composable
+private fun LexiconThemeCard(
+  theme: LexiconTheme,
+  onStart: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val resources = LexiconResourceMapper.themeResources(theme.id)
+  val spacing = AppTheme.spacing
+
+  AppElevatedCard(modifier = modifier) {
+    AppCategoryChip(label = stringResource(R.string.exercises_badge_independent))
+    Text(
+      text = stringResource(resources.titleRes),
+      style = MaterialTheme.typography.titleLarge,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+      text = stringResource(resources.descriptionRes),
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      theme.words.take(3).forEach { word ->
+        val wordRes = LexiconResourceMapper.wordResources(word.id)
+        Image(
+          painter = painterResource(wordRes.illustrationRes),
+          contentDescription = null,
+          modifier = Modifier.size(44.dp),
+        )
+      }
+    }
+    AppPrimaryButton(
+      text = stringResource(R.string.lexicon_start_theme, theme.words.size),
+      onClick = onStart,
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+}
+
+@Composable
+private fun LexiconRoundContent(
+  round: LexiconRound,
+  speechPrompter: SpeechPrompter,
+  onSelectOption: (LexiconWordId) -> Unit,
+  onNextRound: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
+  val targetWordRes = LexiconResourceMapper.wordResources(round.prompt.targetWordId)
+  val targetWordLabel = stringResource(targetWordRes.labelRes)
+  val stepType = round.prompt.stepType
+  val isAudioUnavailableOnAudioOnlyStep =
+    !speechPrompter.isAvailable && stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO
+
+  LaunchedEffect(round.index, round.prompt.targetWordId) {
+    speechPrompter.speak(targetWordLabel)
+  }
+
+  Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Text(
+      text = stringResource(R.string.lexicon_progress, round.index + 1, round.totalRounds),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.primary,
+    )
+    LinearProgressIndicator(
+      progress = { (round.index + (if (round.isCompleted) 1 else 0)).toFloat() / round.totalRounds },
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+
+  AppElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    Text(
+      text = stringResource(LexiconResourceMapper.instructionRes(stepType)),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth(),
+    )
+
+    val showWrittenFallback = stepType.promptShowsWrittenWord || isAudioUnavailableOnAudioOnlyStep
+    if (stepType.promptShowsPicture || showWrittenFallback) {
+      Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(spacing.sm),
+      ) {
+        if (stepType.promptShowsPicture) {
+          Image(
+            painter = painterResource(targetWordRes.illustrationRes),
+            contentDescription = stringResource(R.string.lexicon_word_card_cd, targetWordLabel),
+            modifier = Modifier.size(PromptImageSize),
+          )
+        }
+        if (showWrittenFallback) {
+          Text(
+            text = targetWordLabel,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+          )
+        }
+      }
+    }
+
+    val listenCd = stringResource(R.string.lexicon_listen_again_cd)
+    FilledTonalButton(
+      onClick = { speechPrompter.speak(targetWordLabel) },
+      modifier =
+        Modifier
+          .align(Alignment.CenterHorizontally)
+          .heightIn(min = spacing.minTouchTarget)
+          .testTag(LEXICON_LISTEN_BUTTON_TAG)
+          .semantics { contentDescription = listenCd },
+      shape = MaterialTheme.shapes.medium,
+      colors =
+        ButtonDefaults.filledTonalButtonColors(
+          containerColor = MaterialTheme.colorScheme.secondaryContainer,
+          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_speaker),
+        contentDescription = null,
+      )
+      Spacer(modifier = Modifier.width(spacing.xs))
+      Text(
+        text = stringResource(R.string.lexicon_listen_again),
+        style = MaterialTheme.typography.labelLarge,
+      )
+    }
+
+    if (isAudioUnavailableOnAudioOnlyStep) {
+      Text(
+        text = stringResource(R.string.lexicon_audio_fallback_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    }
+  }
+
+  val columns =
+    when {
+      isWide && round.options.size <= 4 -> if (round.options.size == 4) 2 else round.options.size
+      round.options.size >= 4 -> 2
+      else -> if (stepType.optionShowsPicture) 2 else 1
+    }
+
+  AdaptiveGrid(
+    items = round.options,
+    columns = columns,
+    itemGap = spacing.itemGap,
+  ) { option, itemModifier ->
+    val isEliminated = option.wordId in round.eliminatedOptionIds
+    val isWinningCard = round.isCompleted && option.wordId == round.prompt.targetWordId
+    val optionLabel = stringResource(LexiconResourceMapper.wordResources(option.wordId).labelRes)
+
+    LexiconOptionCard(
+      option = option,
+      isEliminated = isEliminated,
+      isWinningCard = isWinningCard,
+      enabled = !round.isCompleted && !isEliminated,
+      onClick = {
+        if (option.wordId != round.prompt.targetWordId) {
+          speechPrompter.speak(targetWordLabel)
+        } else {
+          speechPrompter.speak(optionLabel)
+        }
+        onSelectOption(option.wordId)
+      },
+      modifier = itemModifier.testTag("$LEXICON_OPTION_TAG_PREFIX${option.wordId.name}"),
+    )
+  }
+
+  if (round.isCompleted) {
+    FeedbackBanner(
+      text = stringResource(R.string.lexicon_feedback_correct, targetWordLabel),
+      isPositive = true,
+    )
+    val nextLabel =
+      if (round.index + 1 >= round.totalRounds) {
+        stringResource(R.string.lexicon_finish_session)
+      } else {
+        stringResource(R.string.lexicon_next_round)
+      }
+    AppPrimaryButton(
+      text = nextLabel,
+      onClick = onNextRound,
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .testTag(LEXICON_NEXT_BUTTON_TAG),
+    )
+  } else if (round.hadIncorrectAttempt) {
+    FeedbackBanner(
+      text = stringResource(R.string.lexicon_feedback_retry),
+      isPositive = false,
+    )
+  }
+}
+
+@Composable
+private fun LexiconOptionCard(
+  option: LexiconOption,
+  isEliminated: Boolean,
+  isWinningCard: Boolean,
+  enabled: Boolean,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  val wordRes = LexiconResourceMapper.wordResources(option.wordId)
+  val wordLabel = stringResource(wordRes.labelRes)
+  val cardCd =
+    if (isEliminated) {
+      stringResource(R.string.lexicon_word_eliminated_cd, wordLabel)
+    } else {
+      stringResource(R.string.lexicon_word_card_cd, wordLabel)
+    }
+
+  val containerColor =
+    when {
+      isWinningCard -> MaterialTheme.colorScheme.primaryContainer
+      isEliminated -> MaterialTheme.colorScheme.surfaceVariant
+      else -> MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+  val borderColor =
+    when {
+      isWinningCard -> MaterialTheme.colorScheme.primary
+      isEliminated -> MaterialTheme.colorScheme.outlineVariant
+      else -> MaterialTheme.colorScheme.outline
+    }
+  val minHeight = if (option.showPicture) OptionPictureMinHeight else OptionWordMinHeight
+
+  OutlinedCard(
+    onClick = onClick,
+    enabled = enabled,
+    modifier =
+      modifier
+        .heightIn(min = minHeight)
+        .alpha(if (isEliminated) EliminatedOptionAlpha else 1f)
+        .semantics(mergeDescendants = true) { contentDescription = cardCd },
+    shape = MaterialTheme.shapes.large,
+    border = BorderStroke(width = if (isWinningCard) 2.dp else 1.dp, color = borderColor),
+    colors =
+      CardDefaults.outlinedCardColors(
+        containerColor = containerColor,
+        disabledContainerColor = containerColor,
+      ),
+  ) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .padding(spacing.md),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
+    ) {
+      if (option.showPicture) {
+        Image(
+          painter = painterResource(wordRes.illustrationRes),
+          contentDescription = null,
+          modifier = Modifier.size(OptionImageSize),
+        )
+      }
+      if (option.showWrittenWord) {
+        Text(
+          text = wordLabel,
+          style = MaterialTheme.typography.titleLarge,
+          fontWeight = FontWeight.Medium,
+          color =
+            if (isWinningCard) {
+              MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+              MaterialTheme.colorScheme.onSurface
+            },
+          textAlign = TextAlign.Center,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun LexiconSessionSummaryContent(
+  sessionState: LexiconSessionState,
+  speechPrompter: SpeechPrompter,
+  onRestartSession: () -> Unit,
+  onChangeTheme: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
+  val practicedWords = sessionState.practicedWordIds.distinct()
+
+  AppElevatedCard(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .testTag(LEXICON_SUMMARY_TAG),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_check_circle),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(32.dp),
+      )
+      AppSectionHeader(
+        title = stringResource(R.string.lexicon_summary_title),
+        subtitle = stringResource(R.string.lexicon_summary_subtitle, practicedWords.size),
+      )
+    }
+
+    AdaptiveGrid(
+      items = practicedWords,
+      columns = if (isWide) 3 else 2,
+      itemGap = spacing.sm,
+    ) { wordId, itemModifier ->
+      val wordRes = LexiconResourceMapper.wordResources(wordId)
+      val wordLabel = stringResource(wordRes.labelRes)
+      OutlinedCard(
+        onClick = { speechPrompter.speak(wordLabel) },
+        modifier =
+          itemModifier
+            .heightIn(min = spacing.minTouchTarget)
+            .semantics(mergeDescendants = true) {
+              contentDescription = wordLabel
+            },
+        shape = MaterialTheme.shapes.medium,
+      ) {
+        Column(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(spacing.sm),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+        ) {
+          Image(
+            painter = painterResource(wordRes.illustrationRes),
+            contentDescription = null,
+            modifier = Modifier.size(SummaryImageSize),
+          )
+          Text(
+            text = wordLabel,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+          )
+        }
+      }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+      AppPrimaryButton(
+        text = stringResource(R.string.lexicon_restart_session),
+        onClick = onRestartSession,
+        modifier = Modifier.weight(1f),
+      )
+      OutlinedButton(
+        onClick = onChangeTheme,
+        modifier =
+          Modifier
+            .weight(1f)
+            .heightIn(min = spacing.minTouchTarget),
+        shape = MaterialTheme.shapes.medium,
+      ) {
+        Text(
+          text = stringResource(R.string.lexicon_back_to_themes),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+    }
+  }
+}
+
+@Composable
+private fun FeedbackBanner(
+  text: String,
+  isPositive: Boolean,
+) {
+  val spacing = AppTheme.spacing
+  Surface(
+    modifier = Modifier.fillMaxWidth(),
+    shape = MaterialTheme.shapes.medium,
+    color =
+      if (isPositive) {
+        MaterialTheme.colorScheme.primaryContainer
+      } else {
+        MaterialTheme.colorScheme.secondaryContainer
+      },
+    contentColor =
+      if (isPositive) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+      } else {
+        MaterialTheme.colorScheme.onSecondaryContainer
+      },
+  ) {
+    Text(
+      text = text,
+      style = MaterialTheme.typography.titleMedium,
+      modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+    )
+  }
+}
+
+@Composable
+private fun BackNavigationButton(
+  label: String,
+  onClick: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  TextButton(
+    onClick = onClick,
+    modifier = Modifier.heightIn(min = spacing.minTouchTarget),
+  ) {
+    Icon(
+      painter = painterResource(R.drawable.ic_arrow_back),
+      contentDescription = null,
+    )
+    Spacer(modifier = Modifier.width(spacing.xs))
+    Text(
+      text = label,
+      style = MaterialTheme.typography.labelLarge,
+    )
+  }
+}
+
+@Composable
+private fun <T> AdaptiveGrid(
+  items: List<T>,
+  columns: Int,
+  itemGap: Dp,
+  itemContent: @Composable (item: T, modifier: Modifier) -> Unit,
+) {
+  val safeColumns = columns.coerceAtLeast(1)
+  Column(verticalArrangement = Arrangement.spacedBy(itemGap)) {
+    items.chunked(safeColumns).forEach { rowItems ->
+      Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(itemGap),
+      ) {
+        rowItems.forEach { item ->
+          itemContent(item, Modifier.weight(1f))
+        }
+        repeat(safeColumns - rowItems.size) {
+          Spacer(modifier = Modifier.weight(1f))
+        }
+      }
+    }
+  }
+}
+
+@Preview(name = "Theme Picker - Phone", showBackground = true, widthDp = 412, heightDp = 915)
+@Composable
+private fun LexiconThemePickerPhonePreview() {
+  AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+    LexiconThemePickerScreen(
+      themes = BuiltInLexiconCatalog.getThemes(),
+      onSelectTheme = {},
+      onNavigateBack = {},
+    )
+  }
+}
+
+@Preview(name = "Session - Tablet", showBackground = true, widthDp = 1280, heightDp = 800)
+@Composable
+private fun LexiconSessionTabletPreview() {
+  val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+  val previewSession = LexiconSessionEngine.createSession(hygiene, Random(42))
+  AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
+    LexiconSessionScreen(
+      sessionState = previewSession,
+      speechPrompter = NoOpSpeechPrompter,
+      onSelectOption = {},
+      onNextRound = {},
+      onRestartSession = {},
+      onChangeTheme = {},
+    )
+  }
+}
