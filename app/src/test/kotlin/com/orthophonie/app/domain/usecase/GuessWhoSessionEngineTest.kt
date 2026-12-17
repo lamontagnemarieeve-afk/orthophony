@@ -1,0 +1,127 @@
+package com.orthophonie.app.domain.usecase
+
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.GuessWhoStepType
+import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.VerificationStatus
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GuessWhoSessionEngineTest {
+  @Test
+  fun builtInCatalog_containsEightCharactersWithBalancedUniqueCombinations() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    assertEquals(8, characters.size)
+    assertEquals(8, characters.map { it.id }.distinct().size)
+    assertEquals(
+      8,
+      characters.map { Triple(it.gender, it.hasGlasses, it.hasHat) }.distinct().size,
+    )
+  }
+
+  @Test
+  fun createSession_followsIcwProgressionAndEveryRoundHasUniqueMatchingTarget() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    val session = GuessWhoSessionEngine.createSession(characters, Random(1234))
+
+    assertEquals(6, session.rounds.size)
+    assertEquals(0, session.currentRoundIndex)
+    assertFalse(session.isSessionFinished)
+    assertEquals(6, session.targetCharacters.map { it.id }.distinct().size)
+
+    assertEquals(
+      listOf(
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.TWO_TRAITS,
+        GuessWhoStepType.TWO_TRAITS,
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
+      ),
+      session.rounds.map { it.prompt.stepType },
+    )
+
+    session.rounds.forEach { round ->
+      val clue = round.prompt.clue
+      val target = round.prompt.targetCharacter
+      assertEquals(round.prompt.stepType.optionCount, round.options.size)
+      assertEquals(round.options.size, round.options.map { it.id }.distinct().size)
+      assertTrue(target in round.options)
+
+      val matchingOptions = round.options.filter { clue.matches(it) }
+      assertEquals(listOf(target), matchingOptions)
+
+      val metadata = round.prompt.metadata
+      assertEquals(PillarId.MORPHOSYNTAX, metadata.pillarId)
+      assertEquals("target.receptive_attribute_identification", metadata.targetId)
+      assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+      assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
+      assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
+      assertTrue(
+        metadata.modalityIds.containsAll(
+          listOf(SupportModality.SPOKEN_AUDIO, SupportModality.ORTHOGRAPHIC_PRINT),
+        ),
+      )
+      assertTrue(
+        metadata.sourceRefs.containsAll(
+          listOf("SRC-DERBYSHIRE", "SRC-RONDAL-2013", "SRC-BUCKLEY"),
+        ),
+      )
+    }
+  }
+
+  @Test
+  fun submitAnswer_eliminatesDistractorAndCompletesOnTarget() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    val initial = GuessWhoSessionEngine.createSession(characters, Random(99))
+    val round = initial.currentRound!!
+    val targetId = round.prompt.targetCharacter.id
+    val distractorId = round.options.first { it.id != targetId }.id
+
+    val wrongResult = GuessWhoSessionEngine.submitAnswer(initial, distractorId)
+    assertFalse(wrongResult.isCorrect)
+    assertFalse(wrongResult.wasIgnored)
+    val afterWrong = wrongResult.state.currentRound!!
+    assertFalse(afterWrong.isCompleted)
+    assertTrue(afterWrong.hadIncorrectAttempt)
+    assertTrue(distractorId in afterWrong.eliminatedCharacterIds)
+
+    val repeatWrong = GuessWhoSessionEngine.submitAnswer(wrongResult.state, distractorId)
+    assertTrue(repeatWrong.wasIgnored)
+
+    val rightResult = GuessWhoSessionEngine.submitAnswer(wrongResult.state, targetId)
+    assertTrue(rightResult.isCorrect)
+    assertFalse(rightResult.wasIgnored)
+    assertTrue(rightResult.state.currentRound!!.isCompleted)
+  }
+
+  @Test
+  fun advanceToNextRound_requiresCompletionAndFinishesAfterFinalRound() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    var state = GuessWhoSessionEngine.createSession(characters, Random(7))
+
+    val skipped = GuessWhoSessionEngine.advanceToNextRound(state)
+    assertEquals(0, skipped.currentRoundIndex)
+
+    repeat(state.rounds.size) { index ->
+      val targetId = state.currentRound!!.prompt.targetCharacter.id
+      state = GuessWhoSessionEngine.submitAnswer(state, targetId).state
+      assertEquals(index + 1, state.completedCount)
+      state = GuessWhoSessionEngine.advanceToNextRound(state)
+    }
+
+    assertTrue(state.isSessionFinished)
+    assertEquals(null, state.currentRound)
+  }
+
+  @Test(expected = IllegalArgumentException::class)
+  fun createSession_rejectsFewerThanSixCharacters() {
+    GuessWhoSessionEngine.createSession(BuiltInGuessWhoCatalog.getCharacters().take(5))
+  }
+}

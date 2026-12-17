@@ -29,7 +29,12 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 ### `SRC-BUCKLEY`
 - **Source:** Sue Buckley / Down Syndrome Education International (DSEI) — Clinical and educational research on language, working memory, and literacy development in Down syndrome (including the *See and Learn* *Match–Select–Name* hierarchy and Burgoyne, Duff, Clarke, Buckley, Snowling & Hulme, *J. Child Psychol. Psychiatry*, 2012 RCT).
 - **Role in Ontology:** Grounds the use of relative visual-spatial strengths, errorless visual matching before selection, and early **orthographic/written word supports** (*support écrit*) paired with spoken words to scaffold vocabulary, phonological awareness, and morphosyntax.
-- **Used by:** `profile.visual_strength`, `profile.morphosyntax_vulnerability`, `modality.orthographic_print`, `pillar.lexicon`, `pillar.metaphonology_literacy`, `pillar.morphosyntax`, `target.lexical_matching`, `target.receptive_word_selection`.
+- **Used by:** `profile.visual_strength`, `profile.morphosyntax_vulnerability`, `modality.orthographic_print`, `pillar.lexicon`, `pillar.metaphonology_literacy`, `pillar.morphosyntax`, `target.lexical_matching`, `target.receptive_word_selection`, `target.receptive_attribute_identification`.
+
+### `SRC-DERBYSHIRE`
+- **Source:** Wendy Knowles & Mark Masidlover — *Derbyshire Language Scheme (DLS)* and the Information-Carrying Words (ICW) receptive comprehension progression; applied to Down syndrome language intervention alongside [`SRC-RCSLT-DSCEN`](sources.md#src-rcslt-dscen) and [`SRC-BUCKLEY`](sources.md#src-buckley).
+- **Role in Ontology:** Grounds controlled-context receptive selection where distractors systematically prevent guessing so the child must process 1, 2, or 3+ information-carrying words (attributes, pronouns, negation) within auditory-verbal working memory limits.
+- **Used by:** `pillar.morphosyntax`, `pillar.verbal_working_memory`, `target.receptive_attribute_identification`.
 
 ---
 

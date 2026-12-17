@@ -1,0 +1,40 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Hugo: masculine, brown hair, no glasses, no hat -->
+    <path
+        android:fillColor="#FFF3E0"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Shirt -->
+    <path
+        android:fillColor="#558B2F"
+        android:pathData="M26,84 C26,71 70,71 70,84 L70,88 L26,88 Z" />
+    <!-- Neck -->
+    <path
+        android:fillColor="#FFDBC4"
+        android:pathData="M43,62 L53,62 L53,73 L43,73 Z" />
+    <!-- Head -->
+    <path
+        android:fillColor="#FFDBC4"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="1.8"
+        android:pathData="M48,26 A18,20 0 1,1 47.9,26 Z" />
+    <!-- Short brown hair -->
+    <path
+        android:fillColor="#5D4037"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="1.5"
+        android:pathData="M29,43 C29,24 67,24 67,43 C62,33 54,31 48,33 C42,31 34,33 29,43 Z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#263238"
+        android:pathData="M41,43 A2.4,2.6 0 1,1 40.9,43 Z M55,43 A2.4,2.6 0 1,1 54.9,43 Z" />
+    <!-- Smile -->
+    <path
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M42,54 Q48,60 54,54" />
+</vector>

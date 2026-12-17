@@ -1,0 +1,63 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Leo: masculine, blond hair, glasses, hat -->
+    <path
+        android:fillColor="#E0F7FA"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Shirt -->
+    <path
+        android:fillColor="#0277BD"
+        android:pathData="M26,84 C26,71 70,71 70,84 L70,88 L26,88 Z" />
+    <!-- Neck -->
+    <path
+        android:fillColor="#FFDBC4"
+        android:pathData="M43,62 L53,62 L53,73 L43,73 Z" />
+    <!-- Head -->
+    <path
+        android:fillColor="#FFDBC4"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="1.8"
+        android:pathData="M48,26 A18,20 0 1,1 47.9,26 Z" />
+    <!-- Short blond hair -->
+    <path
+        android:fillColor="#FBC02D"
+        android:strokeColor="#8D6E63"
+        android:strokeWidth="1.5"
+        android:pathData="M29,43 C29,24 67,24 67,43 C62,33 54,31 48,33 C42,31 34,33 29,43 Z" />
+    <!-- Eyes -->
+    <path
+        android:fillColor="#263238"
+        android:pathData="M41,43 A2.4,2.6 0 1,1 40.9,43 Z M55,43 A2.4,2.6 0 1,1 54.9,43 Z" />
+    <!-- Smile -->
+    <path
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:pathData="M42,54 Q48,60 54,54" />
+    <!-- Glasses -->
+    <path
+        android:fillColor="#33E3F2FD"
+        android:strokeColor="#263238"
+        android:strokeWidth="2.4"
+        android:pathData="M41,40 A5.8,5.8 0 1,1 40.9,40 Z M55,40 A5.8,5.8 0 1,1 54.9,40 Z" />
+    <path
+        android:strokeColor="#263238"
+        android:strokeWidth="2.4"
+        android:pathData="M46.8,45.5 L49.2,45.5 M30,45 L35.2,45.5 M60.8,45.5 L66,45" />
+    <!-- Hat -->
+    <path
+        android:fillColor="#E53935"
+        android:strokeColor="#B71C1C"
+        android:strokeWidth="1.8"
+        android:pathData="M30,33 C30,15 66,15 66,33 Z" />
+    <path
+        android:strokeColor="#FFCDD2"
+        android:strokeWidth="2.4"
+        android:pathData="M31,29 L65,29" />
+    <path
+        android:fillColor="#C62828"
+        android:pathData="M24,32 L72,32 C74,35 72,37 68,37 L28,37 C24,37 22,35 24,32 Z" />
+</vector>

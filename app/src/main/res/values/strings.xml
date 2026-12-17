@@ -29,7 +29,6 @@
     <string name="exercises_section_title">Domaines d’entraînement</string>
     <string name="exercises_section_subtitle">Les activités s’organisent autour des domaines cliniques de référence. Elles seront enrichies progressivement.</string>
     <string name="exercises_badge_independent">Autonome</string>
-    <string name="exercises_badge_hybrid">Hybride</string>
     <string name="exercises_badge_available">Disponible</string>
     <string name="exercises_badge_soon">Bientôt</string>
     <string name="exercises_open_lexicon">Commencer</string>
@@ -84,7 +83,69 @@
     <string name="pillar_phonology_literacy_title">Conscience phonologique et écrit</string>
     <string name="pillar_phonology_literacy_desc">Syllabes, rimes et correspondances sons-lettres.</string>
     <string name="pillar_morphosyntax_title">Morphosyntaxe</string>
-    <string name="pillar_morphosyntax_desc">Compréhension et construction de phrases avec étayage visuel.</string>
+    <string name="pillar_morphosyntax_desc">Jeu de « Qui est-ce ? » pour comprendre les indices descriptifs (pronoms, attributs et négation).</string>
+    <string name="exercises_open_morphosyntax">Jouer</string>
+
+    <!-- Guess Who (Qui est-ce ?) morphosyntax exercise -->
+    <string name="guess_who_back_to_exercises">Retour aux domaines</string>
+    <string name="guess_who_progress">Indice %1$d / %2$d</string>
+    <string name="guess_who_instruction_one_trait">Qui correspond à l’indice ?</string>
+    <string name="guess_who_instruction_two_traits">Écoute bien les deux indices :</string>
+    <string name="guess_who_instruction_three_traits">Trouve le bon personnage :</string>
+    <string name="guess_who_listen_clue">Écouter l’indice</string>
+    <string name="guess_who_listen_clue_cd">Écouter la phrase d’indice à voix haute</string>
+    <string name="guess_who_feedback_retry">Essaie encore, regarde bien chaque indice.</string>
+    <string name="guess_who_feedback_correct">Bravo ! C’est bien %1$s.</string>
+    <string name="guess_who_next_round">Suivant</string>
+    <string name="guess_who_finish_session">Terminer</string>
+    <string name="guess_who_summary_title">Bravo, partie terminée !</string>
+    <plurals name="guess_who_summary_subtitle">
+        <item quantity="one">Tu as retrouvé %1$d personnage grâce aux indices :</item>
+        <item quantity="other">Tu as retrouvé %1$d personnages grâce aux indices :</item>
+    </plurals>
+    <string name="guess_who_restart_session">Rejouer</string>
+
+    <!-- Guess Who character names -->
+    <string name="guess_who_name_emma">Emma</string>
+    <string name="guess_who_name_zoe">Zoé</string>
+    <string name="guess_who_name_claire">Claire</string>
+    <string name="guess_who_name_jade">Jade</string>
+    <string name="guess_who_name_lucas">Lucas</string>
+    <string name="guess_who_name_noah">Noah</string>
+    <string name="guess_who_name_leo">Léo</string>
+    <string name="guess_who_name_hugo">Hugo</string>
+
+    <!-- Guess Who TalkBack trait descriptions -->
+    <string name="guess_who_trait_hair_blond">cheveux blonds</string>
+    <string name="guess_who_trait_hair_brown">cheveux bruns</string>
+    <string name="guess_who_trait_with_glasses">avec lunettes</string>
+    <string name="guess_who_trait_without_glasses">sans lunettes</string>
+    <string name="guess_who_trait_with_hat">avec chapeau</string>
+    <string name="guess_who_trait_without_hat">sans chapeau</string>
+    <string name="guess_who_card_cd">%1$s, %2$s, %3$s, %4$s</string>
+    <string name="guess_who_eliminated_cd">%1$s, déjà essayé</string>
+
+    <!-- Guess Who clue sentences (1 to 3 Information-Carrying Words) -->
+    <string name="guess_who_clue_blond_hair">Qui a les cheveux blonds ?</string>
+    <string name="guess_who_clue_brown_hair">Qui a les cheveux bruns ?</string>
+    <string name="guess_who_clue_glasses">Qui porte des lunettes ?</string>
+    <string name="guess_who_clue_hat">Qui porte un chapeau ?</string>
+    <string name="guess_who_clue_she_blond_hair">Elle a les cheveux blonds.</string>
+    <string name="guess_who_clue_she_brown_hair">Elle a les cheveux bruns.</string>
+    <string name="guess_who_clue_he_blond_hair">Il a les cheveux blonds.</string>
+    <string name="guess_who_clue_he_brown_hair">Il a les cheveux bruns.</string>
+    <string name="guess_who_clue_she_glasses">Elle porte des lunettes.</string>
+    <string name="guess_who_clue_she_hat">Elle porte un chapeau.</string>
+    <string name="guess_who_clue_he_glasses">Il porte des lunettes.</string>
+    <string name="guess_who_clue_he_hat">Il porte un chapeau.</string>
+    <string name="guess_who_clue_she_glasses_and_hat">Elle porte des lunettes et un chapeau.</string>
+    <string name="guess_who_clue_she_glasses_no_hat">Elle porte des lunettes, sans chapeau.</string>
+    <string name="guess_who_clue_she_hat_no_glasses">Elle porte un chapeau, sans lunettes.</string>
+    <string name="guess_who_clue_she_neither">Elle n’a ni lunettes ni chapeau.</string>
+    <string name="guess_who_clue_he_glasses_and_hat">Il porte des lunettes et un chapeau.</string>
+    <string name="guess_who_clue_he_glasses_no_hat">Il porte des lunettes, sans chapeau.</string>
+    <string name="guess_who_clue_he_hat_no_glasses">Il porte un chapeau, sans lunettes.</string>
+    <string name="guess_who_clue_he_neither">Il n’a ni lunettes ni chapeau.</string>
 
     <!-- Settings screen -->
     <string name="settings_accessibility_section">Accessibilité et affichage</string>

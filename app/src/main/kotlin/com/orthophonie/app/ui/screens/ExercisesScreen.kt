@@ -22,11 +22,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.orthophonie.app.R
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
+import com.orthophonie.app.domain.model.GuessWhoSessionState
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
+import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.SpeechPrompter
@@ -36,17 +40,20 @@ import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppPrimaryButton
 import com.orthophonie.app.ui.components.AppSectionHeader
 import com.orthophonie.app.ui.layout.ScreenContentContainer
+import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
 import com.orthophonie.app.ui.screens.lexicon.LexiconSessionScreen
 import com.orthophonie.app.ui.screens.lexicon.LexiconThemePickerScreen
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
 
 internal const val EXERCISES_OPEN_LEXICON_TAG = "exercises_open_lexicon"
+internal const val EXERCISES_OPEN_MORPHOSYNTAX_TAG = "exercises_open_morphosyntax"
 
 private enum class ExercisesSubRoute {
   OVERVIEW,
   LEXICON_THEMES,
   LEXICON_SESSION,
+  MORPHOSYNTAX_SESSION,
 }
 
 private data class ExerciseDomainPreviewItem(
@@ -55,6 +62,8 @@ private data class ExerciseDomainPreviewItem(
   @param:StringRes val descriptionRes: Int,
   @param:StringRes val tierLabelRes: Int,
   val isAvailable: Boolean,
+  @param:StringRes val actionLabelRes: Int? = null,
+  val actionTag: String? = null,
 )
 
 private val StarterExerciseDomains =
@@ -65,6 +74,8 @@ private val StarterExerciseDomains =
       descriptionRes = R.string.pillar_lexicon_desc,
       tierLabelRes = R.string.exercises_badge_independent,
       isAvailable = true,
+      actionLabelRes = R.string.exercises_open_lexicon,
+      actionTag = EXERCISES_OPEN_LEXICON_TAG,
     ),
     ExerciseDomainPreviewItem(
       pillarId = PillarId.VERBAL_WORKING_MEMORY,
@@ -84,8 +95,10 @@ private val StarterExerciseDomains =
       pillarId = PillarId.MORPHOSYNTAX,
       titleRes = R.string.pillar_morphosyntax_title,
       descriptionRes = R.string.pillar_morphosyntax_desc,
-      tierLabelRes = R.string.exercises_badge_hybrid,
-      isAvailable = false,
+      tierLabelRes = R.string.exercises_badge_independent,
+      isAvailable = true,
+      actionLabelRes = R.string.exercises_open_morphosyntax,
+      actionTag = EXERCISES_OPEN_MORPHOSYNTAX_TAG,
     ),
   )
 
@@ -94,6 +107,7 @@ fun ExercisesScreen(
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
   catalogRepository: LexiconCatalogRepository = BuiltInLexiconCatalog,
+  guessWhoCatalogRepository: GuessWhoCatalogRepository = BuiltInGuessWhoCatalog,
   speechPrompter: SpeechPrompter = rememberFrenchSpeechPrompter(),
   random: Random = Random.Default,
 ) {
@@ -103,6 +117,7 @@ fun ExercisesScreen(
   val subRoute = ExercisesSubRoute.valueOf(subRouteName)
   val activeThemeId = activeThemeName?.let { name -> LexiconThemeId.entries.firstOrNull { it.name == name } }
   val themes = remember(catalogRepository) { catalogRepository.getThemes() }
+  val guessWhoCharacters = remember(guessWhoCatalogRepository) { guessWhoCatalogRepository.getCharacters() }
 
   var sessionState by remember(activeThemeId) {
     mutableStateOf<LexiconSessionState?>(
@@ -114,10 +129,16 @@ fun ExercisesScreen(
     )
   }
 
+  var guessWhoSessionState by remember {
+    mutableStateOf<GuessWhoSessionState?>(null)
+  }
+
   BackHandler(enabled = subRoute != ExercisesSubRoute.OVERVIEW) {
     when (subRoute) {
       ExercisesSubRoute.LEXICON_SESSION -> subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
-      ExercisesSubRoute.LEXICON_THEMES -> subRouteName = ExercisesSubRoute.OVERVIEW.name
+      ExercisesSubRoute.LEXICON_THEMES,
+      ExercisesSubRoute.MORPHOSYNTAX_SESSION,
+      -> subRouteName = ExercisesSubRoute.OVERVIEW.name
       ExercisesSubRoute.OVERVIEW -> Unit
     }
   }
@@ -128,6 +149,10 @@ fun ExercisesScreen(
         modifier = modifier,
         contentPadding = contentPadding,
         onOpenLexicon = { subRouteName = ExercisesSubRoute.LEXICON_THEMES.name },
+        onOpenMorphosyntax = {
+          guessWhoSessionState = GuessWhoSessionEngine.createSession(guessWhoCharacters, random)
+          subRouteName = ExercisesSubRoute.MORPHOSYNTAX_SESSION.name
+        },
       )
     ExercisesSubRoute.LEXICON_THEMES ->
       LexiconThemePickerScreen(
@@ -168,6 +193,29 @@ fun ExercisesScreen(
         )
       }
     }
+    ExercisesSubRoute.MORPHOSYNTAX_SESSION -> {
+      val activeGuessWho =
+        guessWhoSessionState
+          ?: GuessWhoSessionEngine.createSession(guessWhoCharacters, random).also {
+            guessWhoSessionState = it
+          }
+      GuessWhoSessionScreen(
+        sessionState = activeGuessWho,
+        speechPrompter = speechPrompter,
+        onSelectCharacter = { selectedId ->
+          guessWhoSessionState = GuessWhoSessionEngine.submitAnswer(activeGuessWho, selectedId).state
+        },
+        onNextRound = {
+          guessWhoSessionState = GuessWhoSessionEngine.advanceToNextRound(activeGuessWho)
+        },
+        onRestartSession = {
+          guessWhoSessionState = GuessWhoSessionEngine.createSession(guessWhoCharacters, random)
+        },
+        onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
+        modifier = modifier,
+        contentPadding = contentPadding,
+      )
+    }
   }
 }
 
@@ -176,9 +224,17 @@ private fun ExercisesOverviewContent(
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
   onOpenLexicon: () -> Unit,
+  onOpenMorphosyntax: () -> Unit,
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val spacing = AppTheme.spacing
+  val actionForPillar: (PillarId) -> (() -> Unit)? = { pillarId ->
+    when (pillarId) {
+      PillarId.LEXICON -> onOpenLexicon
+      PillarId.MORPHOSYNTAX -> onOpenMorphosyntax
+      else -> null
+    }
+  }
 
   ScreenContentContainer(
     modifier = modifier,
@@ -200,7 +256,7 @@ private fun ExercisesOverviewContent(
             rowItems.forEach { item ->
               ExerciseDomainCard(
                 item = item,
-                onStart = if (item.pillarId == PillarId.LEXICON) onOpenLexicon else null,
+                onStart = actionForPillar(item.pillarId),
                 modifier = Modifier.weight(1f),
               )
             }
@@ -215,7 +271,7 @@ private fun ExercisesOverviewContent(
         StarterExerciseDomains.forEach { item ->
           ExerciseDomainCard(
             item = item,
-            onStart = if (item.pillarId == PillarId.LEXICON) onOpenLexicon else null,
+            onStart = actionForPillar(item.pillarId),
             modifier = Modifier.fillMaxWidth(),
           )
         }
@@ -265,14 +321,16 @@ private fun ExerciseDomainCard(
       style = MaterialTheme.typography.bodyMedium,
       color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    if (item.isAvailable && onStart != null) {
+    val actionLabelRes = item.actionLabelRes
+    val actionTag = item.actionTag
+    if (item.isAvailable && onStart != null && actionLabelRes != null && actionTag != null) {
       AppPrimaryButton(
-        text = stringResource(R.string.exercises_open_lexicon),
+        text = stringResource(actionLabelRes),
         onClick = onStart,
         modifier =
           Modifier
             .fillMaxWidth()
-            .testTag(EXERCISES_OPEN_LEXICON_TAG),
+            .testTag(actionTag),
       )
     }
   }
@@ -282,7 +340,7 @@ private fun ExerciseDomainCard(
 @Composable
 private fun ExercisesScreenPhonePreview() {
   AppTheme(layoutType = ScreenLayoutType.COMPACT) {
-    ExercisesOverviewContent(onOpenLexicon = {})
+    ExercisesOverviewContent(onOpenLexicon = {}, onOpenMorphosyntax = {})
   }
 }
 
@@ -290,6 +348,6 @@ private fun ExercisesScreenPhonePreview() {
 @Composable
 private fun ExercisesScreenTabletPreview() {
   AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
-    ExercisesOverviewContent(onOpenLexicon = {})
+    ExercisesOverviewContent(onOpenLexicon = {}, onOpenMorphosyntax = {})
   }
 }
