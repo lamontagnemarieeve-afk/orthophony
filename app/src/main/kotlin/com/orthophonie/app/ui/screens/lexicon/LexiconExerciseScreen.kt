@@ -20,9 +20,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -36,7 +34,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
@@ -49,14 +46,17 @@ import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.LexiconWordId
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.ScreenLayoutType
+import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
+import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.AppCategoryChip
 import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppPrimaryButton
 import com.orthophonie.app.ui.components.AppSectionHeader
+import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
+import com.orthophonie.app.ui.components.ExerciseBackButton
+import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
-import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
-import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
 
@@ -88,7 +88,7 @@ fun LexiconThemePickerScreen(
     contentPadding = contentPadding,
     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
   ) {
-    BackNavigationButton(
+    ExerciseBackButton(
       label = stringResource(R.string.lexicon_back_to_exercises),
       onClick = onNavigateBack,
     )
@@ -98,7 +98,7 @@ fun LexiconThemePickerScreen(
       subtitle = stringResource(R.string.lexicon_hub_subtitle),
     )
 
-    AdaptiveGrid(
+    ExerciseAdaptiveGrid(
       items = themes,
       columns = if (isWide) 2 else 1,
       itemGap = spacing.itemGap,
@@ -131,7 +131,7 @@ fun LexiconSessionScreen(
     contentPadding = contentPadding,
     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
   ) {
-    BackNavigationButton(
+    ExerciseBackButton(
       label = stringResource(R.string.lexicon_back_to_themes),
       onClick = onChangeTheme,
     )
@@ -308,7 +308,7 @@ private fun LexiconRoundContent(
       else -> if (stepType.optionShowsPicture) 2 else 1
     }
 
-  AdaptiveGrid(
+  ExerciseAdaptiveGrid(
     items = round.options,
     columns = columns,
     itemGap = spacing.itemGap,
@@ -335,7 +335,7 @@ private fun LexiconRoundContent(
   }
 
   if (round.isCompleted) {
-    FeedbackBanner(
+    ExerciseFeedbackBanner(
       text = stringResource(R.string.lexicon_feedback_correct, targetWordLabel),
       isPositive = true,
     )
@@ -354,7 +354,7 @@ private fun LexiconRoundContent(
           .testTag(LEXICON_NEXT_BUTTON_TAG),
     )
   } else if (round.hadIncorrectAttempt) {
-    FeedbackBanner(
+    ExerciseFeedbackBanner(
       text = stringResource(R.string.lexicon_feedback_retry),
       isPositive = false,
     )
@@ -476,7 +476,7 @@ private fun LexiconSessionSummaryContent(
       )
     }
 
-    AdaptiveGrid(
+    ExerciseAdaptiveGrid(
       items = practicedWords,
       columns = if (isWide) 3 else 2,
       itemGap = spacing.sm,
@@ -536,83 +536,6 @@ private fun LexiconSessionSummaryContent(
           text = stringResource(R.string.lexicon_back_to_themes),
           style = MaterialTheme.typography.labelLarge,
         )
-      }
-    }
-  }
-}
-
-@Composable
-private fun FeedbackBanner(
-  text: String,
-  isPositive: Boolean,
-) {
-  val spacing = AppTheme.spacing
-  Surface(
-    modifier = Modifier.fillMaxWidth(),
-    shape = MaterialTheme.shapes.medium,
-    color =
-      if (isPositive) {
-        MaterialTheme.colorScheme.primaryContainer
-      } else {
-        MaterialTheme.colorScheme.secondaryContainer
-      },
-    contentColor =
-      if (isPositive) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-      } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
-      },
-  ) {
-    Text(
-      text = text,
-      style = MaterialTheme.typography.titleMedium,
-      modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
-    )
-  }
-}
-
-@Composable
-private fun BackNavigationButton(
-  label: String,
-  onClick: () -> Unit,
-) {
-  val spacing = AppTheme.spacing
-  TextButton(
-    onClick = onClick,
-    modifier = Modifier.heightIn(min = spacing.minTouchTarget),
-  ) {
-    Icon(
-      painter = painterResource(R.drawable.ic_arrow_back),
-      contentDescription = null,
-    )
-    Spacer(modifier = Modifier.width(spacing.xs))
-    Text(
-      text = label,
-      style = MaterialTheme.typography.labelLarge,
-    )
-  }
-}
-
-@Composable
-private fun <T> AdaptiveGrid(
-  items: List<T>,
-  columns: Int,
-  itemGap: Dp,
-  itemContent: @Composable (item: T, modifier: Modifier) -> Unit,
-) {
-  val safeColumns = columns.coerceAtLeast(1)
-  Column(verticalArrangement = Arrangement.spacedBy(itemGap)) {
-    items.chunked(safeColumns).forEach { rowItems ->
-      Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(itemGap),
-      ) {
-        rowItems.forEach { item ->
-          itemContent(item, Modifier.weight(1f))
-        }
-        repeat(safeColumns - rowItems.size) {
-          Spacer(modifier = Modifier.weight(1f))
-        }
       }
     }
   }
