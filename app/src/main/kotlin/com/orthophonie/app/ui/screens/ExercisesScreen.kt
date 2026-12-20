@@ -26,6 +26,7 @@ import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.model.GuessWhoSessionState
+import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.PillarId
@@ -33,10 +34,13 @@ import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
+import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.SpeechPrompter
+import com.orthophonie.app.ui.audio.SpeechRecognizerClient
 import com.orthophonie.app.ui.audio.rememberFrenchSpeechPrompter
+import com.orthophonie.app.ui.audio.rememberFrenchSpeechRecognizer
 import com.orthophonie.app.ui.components.AppCategoryChip
 import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppPrimaryButton
@@ -46,6 +50,7 @@ import com.orthophonie.app.ui.screens.guesswho.GuessWhoDescribeSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoMode
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoModePickerScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
+import com.orthophonie.app.ui.screens.guesswho.GuessWhoVoiceSessionScreen
 import com.orthophonie.app.ui.screens.lexicon.LexiconSessionScreen
 import com.orthophonie.app.ui.screens.lexicon.LexiconThemePickerScreen
 import com.orthophonie.app.ui.theme.AppTheme
@@ -61,6 +66,7 @@ private enum class ExercisesSubRoute {
   MORPHOSYNTAX_MODES,
   MORPHOSYNTAX_SESSION,
   MORPHOSYNTAX_DESCRIBE_SESSION,
+  MORPHOSYNTAX_VOICE_SESSION,
 }
 
 private data class ExerciseDomainPreviewItem(
@@ -116,6 +122,7 @@ fun ExercisesScreen(
   catalogRepository: LexiconCatalogRepository = BuiltInLexiconCatalog,
   guessWhoCatalogRepository: GuessWhoCatalogRepository = BuiltInGuessWhoCatalog,
   speechPrompter: SpeechPrompter = rememberFrenchSpeechPrompter(),
+  speechRecognizer: SpeechRecognizerClient = rememberFrenchSpeechRecognizer(),
   random: Random = Random.Default,
 ) {
   var subRouteName by rememberSaveable { mutableStateOf(ExercisesSubRoute.OVERVIEW.name) }
@@ -144,12 +151,22 @@ fun ExercisesScreen(
     mutableStateOf<GuessWhoDescribeSessionState?>(null)
   }
 
+  var guessWhoVoiceSessionState by remember {
+    mutableStateOf<GuessWhoVoiceSessionState?>(null)
+  }
+
   BackHandler(enabled = subRoute != ExercisesSubRoute.OVERVIEW) {
     when (subRoute) {
       ExercisesSubRoute.LEXICON_SESSION -> subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
       ExercisesSubRoute.MORPHOSYNTAX_SESSION,
       ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION,
-      -> subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name
+      ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION,
+      -> {
+        if (subRoute == ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION) {
+          speechRecognizer.stopListening()
+        }
+        subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name
+      }
       ExercisesSubRoute.LEXICON_THEMES,
       ExercisesSubRoute.MORPHOSYNTAX_MODES,
       -> subRouteName = ExercisesSubRoute.OVERVIEW.name
@@ -216,6 +233,11 @@ fun ExercisesScreen(
               guessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(guessWhoCharacters, random)
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION.name
             }
+            GuessWhoMode.VOICE -> {
+              speechRecognizer.clearSessionData()
+              guessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(guessWhoCharacters, random)
+              subRouteName = ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION.name
+            }
           }
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
@@ -271,6 +293,31 @@ fun ExercisesScreen(
         },
         onRestartSession = {
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(guessWhoCharacters, random)
+        },
+        onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
+        modifier = modifier,
+        contentPadding = contentPadding,
+      )
+    }
+    ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION -> {
+      val activeVoice =
+        guessWhoVoiceSessionState
+          ?: GuessWhoVoiceEngine.createSession(guessWhoCharacters, random).also {
+            guessWhoVoiceSessionState = it
+          }
+      GuessWhoVoiceSessionScreen(
+        sessionState = activeVoice,
+        speechPrompter = speechPrompter,
+        speechRecognizer = speechRecognizer,
+        onSubmitTranscript = { transcript ->
+          val latest = guessWhoVoiceSessionState ?: activeVoice
+          guessWhoVoiceSessionState = GuessWhoVoiceEngine.submitTranscript(latest, transcript).state
+        },
+        onNextRound = {
+          guessWhoVoiceSessionState = GuessWhoVoiceEngine.advanceToNextRound(activeVoice)
+        },
+        onRestartSession = {
+          guessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(guessWhoCharacters, random)
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
         modifier = modifier,

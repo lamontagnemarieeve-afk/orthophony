@@ -22,7 +22,9 @@ import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
+import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
+import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
@@ -33,11 +35,19 @@ import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_TILE_TAG_PREFI
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_LISTEN_BUTTON_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_MODE_DESCRIBE_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_MODE_RECEPTIVE_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_MODE_VOICE_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_NEXT_BUTTON_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_OPTION_TAG_PREFIX
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_SUMMARY_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_VOICE_DEBUG_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_VOICE_FEEDBACK_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_VOICE_HEARD_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_VOICE_MIC_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_VOICE_NEXT_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_VOICE_SUMMARY_TAG
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoDescribeSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
+import com.orthophonie.app.ui.screens.guesswho.GuessWhoVoiceSessionScreen
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
 import org.junit.Rule
@@ -54,6 +64,7 @@ class GuessWhoExerciseScreenTest {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
           ExercisesScreen(
             speechPrompter = NoOpSpeechPrompter,
+            speechRecognizer = NoOpSpeechRecognizerClient,
             random = Random(42),
           )
         }
@@ -68,6 +79,11 @@ class GuessWhoExerciseScreenTest {
 
     composeTestRule
       .onNodeWithTag(GUESS_WHO_MODE_DESCRIBE_TAG)
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_MODE_VOICE_TAG)
       .assertIsDisplayed()
       .assertHeightIsAtLeast(48.dp)
 
@@ -228,5 +244,55 @@ class GuessWhoExerciseScreenTest {
     }
 
     composeTestRule.onNodeWithTag(GUESS_WHO_DESCRIBE_SUMMARY_TAG).assertIsDisplayed()
+  }
+
+  @Test
+  fun guessWhoVoiceSession_showsDebugCardTranscriptAndAllowsAdvancingOnTablet() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    var sessionState by mutableStateOf(GuessWhoVoiceEngine.createSession(characters, Random(42)))
+
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
+        Box(modifier = Modifier.size(width = 1280.dp, height = 800.dp)) {
+          GuessWhoVoiceSessionScreen(
+            sessionState = sessionState,
+            speechPrompter = NoOpSpeechPrompter,
+            speechRecognizer = NoOpSpeechRecognizerClient,
+            onSubmitTranscript = { text ->
+              sessionState = GuessWhoVoiceEngine.submitTranscript(sessionState, text).state
+            },
+            onNextRound = {
+              sessionState = GuessWhoVoiceEngine.advanceToNextRound(sessionState)
+            },
+            onRestartSession = {
+              sessionState = GuessWhoVoiceEngine.createSession(characters, Random(42))
+            },
+            onNavigateBack = {},
+          )
+        }
+      }
+    }
+
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_VOICE_MIC_TAG)
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+    composeTestRule.onNodeWithTag(GUESS_WHO_VOICE_HEARD_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(GUESS_WHO_VOICE_DEBUG_TAG).assertIsDisplayed()
+
+    // Simulate a recognized transcript and verify feedback renders.
+    sessionState = GuessWhoVoiceEngine.submitTranscript(sessionState, "bonjour").state
+    composeTestRule.onNodeWithTag(GUESS_WHO_VOICE_FEEDBACK_TAG).assertIsDisplayed()
+
+    // Advance across all rounds to summary screen.
+    repeat(sessionState.rounds.size) {
+      composeTestRule
+        .onNodeWithTag(GUESS_WHO_VOICE_NEXT_TAG)
+        .assertIsDisplayed()
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+    }
+
+    composeTestRule.onNodeWithTag(GUESS_WHO_VOICE_SUMMARY_TAG).assertIsDisplayed()
   }
 }
