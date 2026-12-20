@@ -17,14 +17,26 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.CharacterGender
+import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.HairColor
+import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_FEEDBACK_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_NEXT_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_SUMMARY_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_LISTEN_BUTTON_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_MODE_DESCRIBE_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_MODE_RECEPTIVE_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_NEXT_BUTTON_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_OPTION_TAG_PREFIX
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_SUMMARY_TAG
+import com.orthophonie.app.ui.screens.guesswho.GuessWhoDescribeSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
@@ -36,7 +48,7 @@ class GuessWhoExerciseScreenTest {
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
   @Test
-  fun exercisesScreen_opensMorphosyntaxGuessWhoSessionOnCompactViewport() {
+  fun exercisesScreen_opensMorphosyntaxModePickerAndReceptiveSessionOnCompactViewport() {
     composeTestRule.setContent {
       AppTheme(layoutType = ScreenLayoutType.COMPACT) {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
@@ -50,6 +62,17 @@ class GuessWhoExerciseScreenTest {
 
     composeTestRule
       .onNodeWithTag(EXERCISES_OPEN_MORPHOSYNTAX_TAG)
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_MODE_DESCRIBE_TAG)
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_MODE_RECEPTIVE_TAG)
       .assertIsDisplayed()
       .assertHeightIsAtLeast(48.dp)
       .performClick()
@@ -110,5 +133,100 @@ class GuessWhoExerciseScreenTest {
     }
 
     composeTestRule.onNodeWithTag(GUESS_WHO_SUMMARY_TAG).assertIsDisplayed()
+  }
+
+  @Test
+  fun guessWhoDescribeSession_validatesTileSequenceAndCompletesRoundOnTablet() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    var sessionState by mutableStateOf(GuessWhoDescribeEngine.createSession(characters, Random(42)))
+
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
+        Box(modifier = Modifier.size(width = 1280.dp, height = 800.dp)) {
+          GuessWhoDescribeSessionScreen(
+            sessionState = sessionState,
+            speechPrompter = NoOpSpeechPrompter,
+            onAppendTile = { tileId ->
+              sessionState = GuessWhoDescribeEngine.appendTile(sessionState, tileId)
+            },
+            onRemoveTileAt = { index ->
+              sessionState = GuessWhoDescribeEngine.removeTileAt(sessionState, index)
+            },
+            onClearTiles = {
+              sessionState = GuessWhoDescribeEngine.clearTiles(sessionState)
+            },
+            onCheckDescription = {
+              sessionState = GuessWhoDescribeEngine.submitDescription(sessionState).state
+            },
+            onNextRound = {
+              sessionState = GuessWhoDescribeEngine.advanceToNextRound(sessionState)
+            },
+            onRestartSession = {
+              sessionState = GuessWhoDescribeEngine.createSession(characters, Random(42))
+            },
+            onNavigateBack = {},
+          )
+        }
+      }
+    }
+
+    // Incomplete tile sequence triggers gentle syntax guidance.
+    composeTestRule
+      .onNodeWithTag("$GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX${DescriptionTileId.SUBJECT_HE.name}")
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_CHECK_TAG)
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+    composeTestRule.onNodeWithTag(GUESS_WHO_DESCRIBE_FEEDBACK_TAG).assertIsDisplayed()
+
+    // Clear and complete all rounds with unique tile descriptions.
+    repeat(sessionState.rounds.size) {
+      val current = sessionState.currentRound!!
+      sessionState = GuessWhoDescribeEngine.clearTiles(sessionState)
+      val target = current.targetCharacter
+      val subject =
+        if (target.gender == CharacterGender.MASCULINE) {
+          DescriptionTileId.SUBJECT_HE
+        } else {
+          DescriptionTileId.SUBJECT_SHE
+        }
+      val hair =
+        if (target.hairColor == HairColor.BLOND) {
+          DescriptionTileId.TRAIT_BLOND_HAIR
+        } else {
+          DescriptionTileId.TRAIT_BROWN_HAIR
+        }
+      val tiles =
+        buildList {
+          add(subject)
+          add(DescriptionTileId.VERB_HAS)
+          add(hair)
+          if (target.hasGlasses) {
+            add(DescriptionTileId.CONNECTOR_AND)
+            add(DescriptionTileId.TRAIT_GLASSES)
+          } else {
+            add(DescriptionTileId.TRAIT_NO_GLASSES)
+          }
+          if (target.hasHat) {
+            add(DescriptionTileId.CONNECTOR_AND)
+            add(DescriptionTileId.TRAIT_HAT)
+          } else {
+            add(DescriptionTileId.TRAIT_NO_HAT)
+          }
+        }
+      tiles.forEach { tileId ->
+        sessionState = GuessWhoDescribeEngine.appendTile(sessionState, tileId)
+      }
+      sessionState = GuessWhoDescribeEngine.submitDescription(sessionState).state
+      composeTestRule
+        .onNodeWithTag(GUESS_WHO_DESCRIBE_NEXT_TAG)
+        .assertIsDisplayed()
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+    }
+
+    composeTestRule.onNodeWithTag(GUESS_WHO_DESCRIBE_SUMMARY_TAG).assertIsDisplayed()
   }
 }

@@ -87,7 +87,7 @@ fun GuessWhoSessionScreen(
     verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
   ) {
     ExerciseBackButton(
-      label = stringResource(R.string.guess_who_back_to_exercises),
+      label = stringResource(R.string.guess_who_back_to_modes),
       onClick = onNavigateBack,
     )
 
@@ -408,7 +408,7 @@ private fun GuessWhoSummaryContent(
         shape = MaterialTheme.shapes.medium,
       ) {
         Text(
-          text = stringResource(R.string.guess_who_back_to_exercises),
+          text = stringResource(R.string.guess_who_back_to_modes),
           style = MaterialTheme.typography.labelLarge,
         )
       }

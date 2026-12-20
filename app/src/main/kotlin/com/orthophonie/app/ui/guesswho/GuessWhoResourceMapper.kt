@@ -5,9 +5,13 @@ import androidx.annotation.StringRes
 import com.orthophonie.app.R
 import com.orthophonie.app.domain.model.AccessoryTrait
 import com.orthophonie.app.domain.model.CharacterGender
+import com.orthophonie.app.domain.model.DescriptionSyntaxIssue
+import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.DescriptionTileRole
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoClue
+import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
 import com.orthophonie.app.domain.model.GuessWhoStepType
 import com.orthophonie.app.domain.model.HairColor
 
@@ -97,4 +101,49 @@ object GuessWhoResourceMapper {
   @StringRes
   fun hatTraitRes(character: GuessWhoCharacter): Int =
     if (character.hasHat) R.string.guess_who_trait_with_hat else R.string.guess_who_trait_without_hat
+
+  @StringRes
+  fun describeInstructionRes(stepType: GuessWhoDescribeStepType): Int =
+    when (stepType) {
+      GuessWhoDescribeStepType.SIMPLE_CLAUSE -> R.string.guess_who_describe_instruction_simple
+      GuessWhoDescribeStepType.COMPOUND_OR_NEGATION -> R.string.guess_who_describe_instruction_compound
+    }
+
+  @StringRes
+  fun tileLabelRes(tileId: DescriptionTileId): Int =
+    when (tileId) {
+      DescriptionTileId.SUBJECT_HE -> R.string.guess_who_tile_he
+      DescriptionTileId.SUBJECT_SHE -> R.string.guess_who_tile_she
+      DescriptionTileId.VERB_HAS -> R.string.guess_who_tile_has
+      DescriptionTileId.VERB_WEARS -> R.string.guess_who_tile_wears
+      DescriptionTileId.TRAIT_BLOND_HAIR -> R.string.guess_who_tile_blond_hair
+      DescriptionTileId.TRAIT_BROWN_HAIR -> R.string.guess_who_tile_brown_hair
+      DescriptionTileId.TRAIT_GLASSES -> R.string.guess_who_tile_glasses
+      DescriptionTileId.TRAIT_HAT -> R.string.guess_who_tile_hat
+      DescriptionTileId.CONNECTOR_AND -> R.string.guess_who_tile_and
+      DescriptionTileId.TRAIT_NO_GLASSES -> R.string.guess_who_tile_no_glasses
+      DescriptionTileId.TRAIT_NO_HAT -> R.string.guess_who_tile_no_hat
+    }
+
+  @StringRes
+  fun tileRoleLabelRes(role: DescriptionTileRole): Int =
+    when (role) {
+      DescriptionTileRole.SUBJECT -> R.string.guess_who_describe_role_subject
+      DescriptionTileRole.VERB -> R.string.guess_who_describe_role_verb
+      DescriptionTileRole.POSITIVE_TRAIT -> R.string.guess_who_describe_role_trait
+      DescriptionTileRole.CONNECTOR -> R.string.guess_who_describe_role_connector
+      DescriptionTileRole.NEGATION_TRAIT -> R.string.guess_who_describe_role_negation
+    }
+
+  @StringRes
+  fun syntaxIssueRes(issue: DescriptionSyntaxIssue): Int =
+    when (issue) {
+      DescriptionSyntaxIssue.MISSING_SUBJECT -> R.string.guess_who_describe_issue_missing_subject
+      DescriptionSyntaxIssue.MISSING_VERB -> R.string.guess_who_describe_issue_missing_verb
+      DescriptionSyntaxIssue.MISSING_TRAIT -> R.string.guess_who_describe_issue_missing_trait
+      DescriptionSyntaxIssue.WRONG_ORDER -> R.string.guess_who_describe_issue_wrong_order
+      DescriptionSyntaxIssue.VERB_TRAIT_MISMATCH -> R.string.guess_who_describe_issue_verb_mismatch
+      DescriptionSyntaxIssue.DUPLICATE_TRAIT -> R.string.guess_who_describe_issue_duplicate
+      DescriptionSyntaxIssue.CONTRADICTION -> R.string.guess_who_describe_issue_contradiction
+    }
 }

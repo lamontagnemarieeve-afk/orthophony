@@ -1,0 +1,283 @@
+package com.orthophonie.app.domain.usecase
+
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.CharacterGender
+import com.orthophonie.app.domain.model.DescriptionCheckResult
+import com.orthophonie.app.domain.model.DescriptionSyntaxIssue
+import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.GuessWhoCharacter
+import com.orthophonie.app.domain.model.GuessWhoCharacterId
+import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
+import com.orthophonie.app.domain.model.HairColor
+import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.VerificationStatus
+import kotlin.random.Random
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GuessWhoDescribeEngineTest {
+  private val characters = BuiltInGuessWhoCatalog.getCharacters()
+
+  private fun character(id: GuessWhoCharacterId): GuessWhoCharacter = characters.first { it.id == id }
+
+  @Test
+  fun createSession_buildsSixRoundsWithValidMetadataAndCandidateInvariants() {
+    val session = GuessWhoDescribeEngine.createSession(characters, Random(1234))
+
+    assertEquals(6, session.rounds.size)
+    assertEquals(0, session.currentRoundIndex)
+    assertFalse(session.isSessionFinished)
+    assertEquals(6, session.targetCharacters.map { it.id }.distinct().size)
+
+    assertEquals(
+      listOf(
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+      ),
+      session.rounds.map { it.stepType },
+    )
+
+    session.rounds.forEach { round ->
+      assertEquals(round.stepType.candidateCount, round.candidates.size)
+      assertEquals(round.candidates.size, round.candidates.map { it.id }.distinct().size)
+      assertTrue(round.targetCharacter in round.candidates)
+
+      val metadata = round.metadata
+      assertEquals(PillarId.MORPHOSYNTAX, metadata.pillarId)
+      assertEquals("target.expressive_attribute_description", metadata.targetId)
+      assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+      assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
+      assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
+      assertTrue(SupportModality.ORTHOGRAPHIC_PRINT in metadata.modalityIds)
+    }
+  }
+
+  @Test
+  fun evaluateTiles_checksFrenchSequenceOrderVerbAgreementAndContradictions() {
+    val lucas = character(GuessWhoCharacterId.LUCAS) // M, BLOND, glasses=false, hat=true
+    val board = listOf(lucas, character(GuessWhoCharacterId.HUGO))
+
+    assertEquals(DescriptionCheckResult.Empty, GuessWhoDescribeEngine.evaluateTiles(emptyList(), lucas, board))
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_SUBJECT),
+      GuessWhoDescribeEngine.evaluateTiles(listOf(DescriptionTileId.VERB_WEARS), lucas, board),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER),
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(DescriptionTileId.VERB_WEARS, DescriptionTileId.SUBJECT_HE, DescriptionTileId.TRAIT_HAT),
+        lucas,
+        board,
+      ),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_VERB),
+      GuessWhoDescribeEngine.evaluateTiles(listOf(DescriptionTileId.SUBJECT_HE), lucas, board),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT),
+      GuessWhoDescribeEngine.evaluateTiles(listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS), lucas, board),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT),
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(
+          DescriptionTileId.SUBJECT_HE,
+          DescriptionTileId.VERB_WEARS,
+          DescriptionTileId.TRAIT_HAT,
+          DescriptionTileId.CONNECTOR_AND,
+        ),
+        lucas,
+        board,
+      ),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.VERB_TRAIT_MISMATCH),
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS, DescriptionTileId.TRAIT_BLOND_HAIR),
+        lucas,
+        board,
+      ),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.DUPLICATE_TRAIT),
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(
+          DescriptionTileId.SUBJECT_HE,
+          DescriptionTileId.VERB_WEARS,
+          DescriptionTileId.TRAIT_HAT,
+          DescriptionTileId.CONNECTOR_AND,
+          DescriptionTileId.TRAIT_HAT,
+        ),
+        lucas,
+        board,
+      ),
+    )
+    assertEquals(
+      DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.CONTRADICTION),
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(
+          DescriptionTileId.SUBJECT_HE,
+          DescriptionTileId.VERB_WEARS,
+          DescriptionTileId.TRAIT_HAT,
+          DescriptionTileId.TRAIT_NO_HAT,
+        ),
+        lucas,
+        board,
+      ),
+    )
+  }
+
+  @Test
+  fun evaluateTiles_checksMismatchAmbiguityAndUniqueMatchDeterministically() {
+    val emma = character(GuessWhoCharacterId.EMMA) // F, BLOND, glasses=true, hat=false
+    val jade = character(GuessWhoCharacterId.JADE) // F, BLOND, glasses=false, hat=false
+    val claire = character(GuessWhoCharacterId.CLAIRE) // F, BROWN, glasses=true, hat=true
+    val noah = character(GuessWhoCharacterId.NOAH) // M, BROWN, glasses=true, hat=false
+    val board = listOf(emma, jade, claire, noah)
+
+    // Wrong pronoun -> matches Noah only, not Emma.
+    val mismatch =
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS, DescriptionTileId.TRAIT_GLASSES),
+        emma,
+        board,
+      )
+    assertEquals(DescriptionCheckResult.DoesNotMatchTarget(setOf(GuessWhoCharacterId.NOAH)), mismatch)
+
+    // Ambiguous: both Emma and Claire wear glasses.
+    val ambiguous =
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.VERB_WEARS, DescriptionTileId.TRAIT_GLASSES),
+        emma,
+        board,
+      )
+    assertEquals(
+      DescriptionCheckResult.Ambiguous(setOf(GuessWhoCharacterId.EMMA, GuessWhoCharacterId.CLAIRE)),
+      ambiguous,
+    )
+
+    // Unique via negation.
+    val uniqueNegation =
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(
+          DescriptionTileId.SUBJECT_SHE,
+          DescriptionTileId.VERB_WEARS,
+          DescriptionTileId.TRAIT_GLASSES,
+          DescriptionTileId.TRAIT_NO_HAT,
+        ),
+        emma,
+        board,
+      )
+    assertEquals(DescriptionCheckResult.UniqueMatch(GuessWhoCharacterId.EMMA), uniqueNegation)
+
+    // Unique via compound hair + accessory.
+    val uniqueCompound =
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(
+          DescriptionTileId.SUBJECT_SHE,
+          DescriptionTileId.VERB_HAS,
+          DescriptionTileId.TRAIT_BLOND_HAIR,
+          DescriptionTileId.CONNECTOR_AND,
+          DescriptionTileId.TRAIT_GLASSES,
+        ),
+        emma,
+        board,
+      )
+    assertEquals(DescriptionCheckResult.UniqueMatch(GuessWhoCharacterId.EMMA), uniqueCompound)
+  }
+
+  @Test
+  fun fullCatalog_everyCharacterHasUniqueNaturalDescriptionAcrossAllEight() {
+    characters.forEach { target ->
+      val tiles = uniqueDescriptionFor(target, characters)
+      assertEquals(
+        "Expected unique description for ${target.id} using $tiles",
+        DescriptionCheckResult.UniqueMatch(target.id),
+        GuessWhoDescribeEngine.evaluateTiles(tiles, target, characters),
+      )
+    }
+  }
+
+  @Test
+  fun tileEditingAndRoundProgression_completeSessionCleanly() {
+    var state = GuessWhoDescribeEngine.createSession(characters, Random(7))
+
+    state = GuessWhoDescribeEngine.appendTile(state, DescriptionTileId.VERB_HAS)
+    val badSubmit = GuessWhoDescribeEngine.submitDescription(state)
+    assertFalse(badSubmit.isUniqueSuccess)
+    assertTrue(badSubmit.state.currentRound!!.hadIncorrectAttempt)
+
+    // Removing the tile clears the stale feedback.
+    state = GuessWhoDescribeEngine.removeTileAt(badSubmit.state, 0)
+    assertTrue(state.currentRound!!.selectedTiles.isEmpty())
+    assertEquals(null, state.currentRound!!.lastCheckResult)
+
+    // Advancing before completion is ignored.
+    assertEquals(0, GuessWhoDescribeEngine.advanceToNextRound(state).currentRoundIndex)
+
+    // Complete all rounds with valid unique descriptions.
+    repeat(state.rounds.size) { index ->
+      val current = state.currentRound!!
+      val tiles = uniqueDescriptionFor(current.targetCharacter, current.candidates)
+      tiles.forEach { tile -> state = GuessWhoDescribeEngine.appendTile(state, tile) }
+      val result = GuessWhoDescribeEngine.submitDescription(state)
+      assertTrue(result.isUniqueSuccess)
+      state = result.state
+      assertEquals(index + 1, state.completedCount)
+      state = GuessWhoDescribeEngine.advanceToNextRound(state)
+    }
+
+    assertTrue(state.isSessionFinished)
+    assertEquals(null, state.currentRound)
+  }
+
+  @Test(expected = IllegalArgumentException::class)
+  fun createSession_rejectsFewerThanSixCharacters() {
+    GuessWhoDescribeEngine.createSession(characters.take(5))
+  }
+
+  private fun uniqueDescriptionFor(
+    target: GuessWhoCharacter,
+    candidates: List<GuessWhoCharacter>,
+  ): List<DescriptionTileId> {
+    val subject =
+      if (target.gender == CharacterGender.MASCULINE) {
+        DescriptionTileId.SUBJECT_HE
+      } else {
+        DescriptionTileId.SUBJECT_SHE
+      }
+    val hair =
+      if (target.hairColor == HairColor.BLOND) {
+        DescriptionTileId.TRAIT_BLOND_HAIR
+      } else {
+        DescriptionTileId.TRAIT_BROWN_HAIR
+      }
+    val tiles =
+      mutableListOf(
+        subject,
+        DescriptionTileId.VERB_HAS,
+        hair,
+        if (target.hasGlasses) DescriptionTileId.CONNECTOR_AND else DescriptionTileId.TRAIT_NO_GLASSES,
+      )
+    if (target.hasGlasses) tiles += DescriptionTileId.TRAIT_GLASSES
+    tiles +=
+      if (target.hasHat) {
+        listOf(DescriptionTileId.CONNECTOR_AND, DescriptionTileId.TRAIT_HAT)
+      } else {
+        listOf(DescriptionTileId.TRAIT_NO_HAT)
+      }
+    // Sanity check it's always unique across the candidate set.
+    check(GuessWhoDescribeEngine.evaluateTiles(tiles, target, candidates) is DescriptionCheckResult.UniqueMatch)
+    return tiles
+  }
+}
