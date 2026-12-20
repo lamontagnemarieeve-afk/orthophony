@@ -276,6 +276,11 @@
     <string name="guess_who_voice_debug_clear">Vider</string>
     <string name="guess_who_voice_debug_clear_cd">Effacer le diagnostic vocal en mémoire</string>
     <string name="guess_who_voice_debug_locale">Langue demandée : %1$s</string>
+    <string name="guess_who_voice_debug_installed_locales">Packs français hors ligne : %1$s</string>
+    <string name="guess_who_voice_debug_installed_locales_none">aucun</string>
+    <string name="guess_who_voice_download_model">Télécharger le pack français hors ligne (%1$s)</string>
+    <string name="guess_who_voice_download_model_pending">Téléchargement du pack français (%1$s)…</string>
+    <string name="guess_who_voice_download_model_cd">Télécharger le pack de reconnaissance vocale français %1$s pour l’utilisation hors ligne</string>
     <string name="guess_who_voice_error_audio">Erreur audio (%1$d)</string>
     <string name="guess_who_voice_error_client">Erreur client (%1$d)</string>
     <string name="guess_who_voice_error_insufficient_permissions">Permission insuffisante (%1$d)</string>

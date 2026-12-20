@@ -29,6 +29,7 @@ import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -109,6 +110,10 @@ fun GuessWhoVoiceSessionScreen(
   val recognizerState = speechRecognizer.state
   val latestOnSubmitTranscript by rememberUpdatedState(onSubmitTranscript)
 
+  LaunchedEffect(speechRecognizer) {
+    speechRecognizer.checkLanguageSupport()
+  }
+
   val permissionLauncher =
     rememberLauncherForActivityResult(
       contract = ActivityResultContracts.RequestPermission(),
@@ -169,6 +174,7 @@ fun GuessWhoVoiceSessionScreen(
         round = currentRound,
         recognizerState = recognizerState,
         onMicButtonClick = onMicButtonClick,
+        onDownloadFrenchModel = speechRecognizer::downloadFrenchModel,
         onClearDebug = speechRecognizer::clearSessionData,
         onNextRound = {
           speechRecognizer.stopListening()
@@ -184,6 +190,7 @@ private fun GuessWhoVoiceRoundContent(
   round: GuessWhoVoiceRound,
   recognizerState: SpeechRecognitionState,
   onMicButtonClick: () -> Unit,
+  onDownloadFrenchModel: () -> Unit,
   onClearDebug: () -> Unit,
   onNextRound: () -> Unit,
 ) {
@@ -267,6 +274,7 @@ private fun GuessWhoVoiceRoundContent(
   VoiceDebugCard(
     recognizerState = recognizerState,
     lastCheckResult = round.lastCheckResult,
+    onDownloadFrenchModel = onDownloadFrenchModel,
     onClearDebug = onClearDebug,
   )
 
@@ -547,6 +555,7 @@ private fun VoiceInputCard(
 private fun VoiceDebugCard(
   recognizerState: SpeechRecognitionState,
   lastCheckResult: VoiceCheckResult?,
+  onDownloadFrenchModel: () -> Unit,
   onClearDebug: () -> Unit,
 ) {
   val spacing = AppTheme.spacing
@@ -610,6 +619,47 @@ private fun VoiceDebugCard(
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurface,
       )
+
+      if (recognizerState.engineMode == SpeechEngineMode.ON_DEVICE && recognizerState.isLanguageSupportChecked) {
+        val installedLabel =
+          if (recognizerState.installedFrenchLocales.isNotEmpty()) {
+            recognizerState.installedFrenchLocales.joinToString(", ")
+          } else {
+            stringResource(R.string.guess_who_voice_debug_installed_locales_none)
+          }
+        Text(
+          text = stringResource(R.string.guess_who_voice_debug_installed_locales, installedLabel),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onSurface,
+        )
+        val downloadableLocale = recognizerState.downloadableFrenchLocale
+        if (downloadableLocale != null && recognizerState.installedFrenchLocales.isEmpty()) {
+          val downloadCd = stringResource(R.string.guess_who_voice_download_model_cd, downloadableLocale)
+          OutlinedButton(
+            onClick = onDownloadFrenchModel,
+            enabled = !recognizerState.isModelDownloadPending,
+            modifier =
+              Modifier
+                .fillMaxWidth()
+                .heightIn(min = spacing.minTouchTarget)
+                .semantics { contentDescription = downloadCd },
+            shape = MaterialTheme.shapes.medium,
+          ) {
+            Text(
+              text =
+                stringResource(
+                  if (recognizerState.isModelDownloadPending) {
+                    R.string.guess_who_voice_download_model_pending
+                  } else {
+                    R.string.guess_who_voice_download_model
+                  },
+                  downloadableLocale,
+                ),
+              style = MaterialTheme.typography.labelLarge,
+            )
+          }
+        }
+      }
 
       Text(
         text = statusLabel(recognizerState),

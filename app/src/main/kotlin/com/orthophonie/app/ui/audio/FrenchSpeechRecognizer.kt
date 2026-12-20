@@ -4,9 +4,13 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
+import android.speech.ModelDownloadListener
 import android.speech.RecognitionListener
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import androidx.annotation.RequiresApi
 import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -16,7 +20,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import com.orthophonie.app.R
+import java.util.Locale
 
 enum class SpeechEngineMode {
   ON_DEVICE,
@@ -46,6 +52,10 @@ data class SpeechRecognitionState(
   val engineMode: SpeechEngineMode = SpeechEngineMode.UNAVAILABLE,
   val status: SpeechRecognitionStatus = SpeechRecognitionStatus.IDLE,
   val requestedLocale: String = DEFAULT_LOCALE,
+  val installedFrenchLocales: List<String> = emptyList(),
+  val downloadableFrenchLocale: String? = null,
+  val isModelDownloadPending: Boolean = false,
+  val isLanguageSupportChecked: Boolean = false,
   val partialText: String = "",
   val hypotheses: List<SpeechHypothesis> = emptyList(),
   val rmsDb: Float = 0f,
@@ -75,6 +85,10 @@ interface SpeechRecognizerClient {
   fun markPermissionDenied()
 
   fun clearSessionData()
+
+  fun checkLanguageSupport() = Unit
+
+  fun downloadFrenchModel() = Unit
 }
 
 /**
@@ -109,6 +123,8 @@ class AndroidFrenchSpeechRecognizer(
   private val appContext = context.applicationContext
   private var recognizer: SpeechRecognizer? = null
   private var activeCallback: ((String) -> Unit)? = null
+  private var destroyed = false
+  private var checkingSupport = false
 
   private val detectedMode: SpeechEngineMode = detectEngineMode(appContext)
 
@@ -128,6 +144,11 @@ class AndroidFrenchSpeechRecognizer(
   private val listener =
     object : RecognitionListener {
       override fun onReadyForSpeech(params: Bundle?) {
+        // Ignore late callbacks emitted after an error or stop so they cannot mask the failure.
+        if (activeCallback == null) {
+          updateState { it.copy(events = appendEvent(it.events, "onReadyForSpeech(ignored)")) }
+          return
+        }
         updateState {
           it.copy(
             status = SpeechRecognitionStatus.LISTENING,
@@ -139,18 +160,21 @@ class AndroidFrenchSpeechRecognizer(
       }
 
       override fun onBeginningOfSpeech() {
+        if (activeCallback == null) return
         updateState {
           it.copy(events = appendEvent(it.events, "onBeginningOfSpeech"))
         }
       }
 
       override fun onRmsChanged(rmsdB: Float) {
+        if (activeCallback == null) return
         updateState { it.copy(rmsDb = rmsdB) }
       }
 
       override fun onBufferReceived(buffer: ByteArray?) = Unit
 
       override fun onEndOfSpeech() {
+        if (activeCallback == null) return
         updateState {
           it.copy(
             status = SpeechRecognitionStatus.PROCESSING,
@@ -160,12 +184,14 @@ class AndroidFrenchSpeechRecognizer(
       }
 
       override fun onError(error: Int) {
+        val hadActiveSession = activeCallback != null
         activeCallback = null
-        val shouldRecreate =
-          error == SpeechRecognizer.ERROR_CLIENT ||
-            error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
-        if (shouldRecreate) {
+        if (shouldRecreateAfterError(error)) {
           destroyRecognizer()
+        }
+        if (!hadActiveSession) {
+          updateState { it.copy(events = appendEvent(it.events, "onError($error)")) }
+          return
         }
         updateState {
           it.copy(
@@ -174,10 +200,17 @@ class AndroidFrenchSpeechRecognizer(
             events = appendEvent(it.events, "onError($error)"),
           )
         }
+        if (
+          Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+          error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE &&
+          !state.isLanguageSupportChecked
+        ) {
+          checkLanguageSupport()
+        }
       }
 
       override fun onResults(results: Bundle?) {
-        val callback = activeCallback
+        val callback = activeCallback ?: return
         activeCallback = null
         val matches = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
         val scores = results?.getFloatArray(SpeechRecognizer.CONFIDENCE_SCORES)
@@ -204,12 +237,13 @@ class AndroidFrenchSpeechRecognizer(
         }
 
         val best = hypotheses.firstOrNull()?.text
-        if (best != null && callback != null) {
+        if (best != null) {
           callback(best)
         }
       }
 
       override fun onPartialResults(partialResults: Bundle?) {
+        if (activeCallback == null) return
         val partial =
           partialResults
             ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
@@ -258,15 +292,7 @@ class AndroidFrenchSpeechRecognizer(
     }
 
     activeCallback = onFinalResult
-    val intent =
-      Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE, SpeechRecognitionState.DEFAULT_LOCALE)
-        putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, SpeechRecognitionState.DEFAULT_LOCALE)
-        putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-        putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_HYPOTHESES)
-        putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-      }
+    val intent = createRecognizerIntent(state.requestedLocale)
 
     updateState {
       it.copy(
@@ -295,6 +321,7 @@ class AndroidFrenchSpeechRecognizer(
   }
 
   override fun stopListening() {
+    if (activeCallback == null && !state.isListening) return
     activeCallback = null
     try {
       recognizer?.stopListening()
@@ -344,10 +371,170 @@ class AndroidFrenchSpeechRecognizer(
     }
   }
 
+  override fun checkLanguageSupport() {
+    if (
+      destroyed ||
+      checkingSupport ||
+      detectedMode != SpeechEngineMode.ON_DEVICE ||
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+    ) {
+      return
+    }
+    val instance = ensureRecognizer() ?: return
+    checkingSupport = true
+    checkRecognitionSupportApi33(instance)
+  }
+
+  override fun downloadFrenchModel() {
+    if (
+      destroyed ||
+      state.isModelDownloadPending ||
+      detectedMode != SpeechEngineMode.ON_DEVICE ||
+      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
+    ) {
+      return
+    }
+    val locale = state.downloadableFrenchLocale ?: return
+    val instance = ensureRecognizer() ?: return
+    triggerModelDownloadApi33(instance, locale)
+  }
+
   fun destroy() {
+    destroyed = true
     activeCallback = null
     destroyRecognizer()
   }
+
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  private fun checkRecognitionSupportApi33(instance: SpeechRecognizer) {
+    val intent = createRecognizerIntent(state.requestedLocale)
+    try {
+      instance.checkRecognitionSupport(
+        intent,
+        ContextCompat.getMainExecutor(appContext),
+        object : RecognitionSupportCallback {
+          override fun onSupportResult(support: RecognitionSupport) {
+            checkingSupport = false
+            if (destroyed) return
+            val deviceTag = Locale.getDefault().toLanguageTag()
+            val installedFrench = filterFrenchLocales(support.installedOnDeviceLanguages)
+            val pendingFrench = filterFrenchLocales(support.pendingOnDeviceLanguages)
+            val supportedFrench = filterFrenchLocales(support.supportedOnDeviceLanguages)
+            val chosenInstalled = selectFrenchLocale(installedFrench, deviceTag)
+            val chosenPending = selectFrenchLocale(pendingFrench, deviceTag)
+            val chosenDownloadable =
+              if (chosenInstalled == null) {
+                chosenPending ?: selectFrenchLocale(supportedFrench, deviceTag)
+              } else {
+                null
+              }
+            updateState {
+              it.copy(
+                requestedLocale = chosenInstalled ?: chosenDownloadable ?: SpeechRecognitionState.DEFAULT_LOCALE,
+                installedFrenchLocales = installedFrench,
+                downloadableFrenchLocale = chosenDownloadable,
+                isModelDownloadPending = chosenInstalled == null && chosenPending != null,
+                isLanguageSupportChecked = true,
+                events =
+                  appendEvent(
+                    it.events,
+                    "support(fr=${installedFrench.size},dl=${chosenDownloadable ?: "none"})",
+                  ),
+              )
+            }
+          }
+
+          override fun onError(error: Int) {
+            checkingSupport = false
+            if (destroyed) return
+            updateState {
+              it.copy(
+                isLanguageSupportChecked = true,
+                events = appendEvent(it.events, "supportError($error)"),
+              )
+            }
+          }
+        },
+      )
+    } catch (_: Exception) {
+      checkingSupport = false
+    }
+  }
+
+  @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+  private fun triggerModelDownloadApi33(
+    instance: SpeechRecognizer,
+    locale: String,
+  ) {
+    val intent = createRecognizerIntent(locale)
+    updateState {
+      it.copy(
+        isModelDownloadPending = true,
+        events = appendEvent(it.events, "downloadModel($locale)"),
+      )
+    }
+    try {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        instance.triggerModelDownload(
+          intent,
+          ContextCompat.getMainExecutor(appContext),
+          object : ModelDownloadListener {
+            override fun onProgress(completedPercent: Int) = Unit
+
+            override fun onSuccess() {
+              if (destroyed) return
+              updateState {
+                it.copy(
+                  isModelDownloadPending = false,
+                  isLanguageSupportChecked = false,
+                  events = appendEvent(it.events, "downloadSuccess($locale)"),
+                )
+              }
+              checkLanguageSupport()
+            }
+
+            override fun onScheduled() {
+              if (destroyed) return
+              updateState {
+                it.copy(events = appendEvent(it.events, "downloadScheduled($locale)"))
+              }
+            }
+
+            override fun onError(error: Int) {
+              if (destroyed) return
+              updateState {
+                it.copy(
+                  isModelDownloadPending = false,
+                  status = SpeechRecognitionStatus.ERROR,
+                  lastErrorCode = error,
+                  events = appendEvent(it.events, "downloadError($error)"),
+                )
+              }
+            }
+          },
+        )
+      } else {
+        instance.triggerModelDownload(intent)
+      }
+    } catch (_: Exception) {
+      updateState {
+        it.copy(
+          isModelDownloadPending = false,
+          events = appendEvent(it.events, "downloadException"),
+        )
+      }
+    }
+  }
+
+  private fun createRecognizerIntent(locale: String): Intent =
+    Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE, locale)
+      putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, locale)
+      putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+      putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, MAX_HYPOTHESES)
+      putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+    }
 
   private fun ensureRecognizer(): SpeechRecognizer? {
     recognizer?.let { return it }
@@ -397,7 +584,44 @@ class AndroidFrenchSpeechRecognizer(
           SpeechEngineMode.SYSTEM_OFFLINE_PREFERRED
         else -> SpeechEngineMode.UNAVAILABLE
       }
+
+    fun shouldRecreateAfterError(error: Int): Boolean {
+      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (
+          error == SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED ||
+          error == SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE
+        ) {
+          return true
+        }
+      }
+      return error == SpeechRecognizer.ERROR_CLIENT ||
+        error == SpeechRecognizer.ERROR_RECOGNIZER_BUSY
+    }
   }
+}
+
+internal fun filterFrenchLocales(languages: List<String>): List<String> =
+  languages.filter { tag ->
+    val normalized = tag.trim().replace('_', '-').lowercase(Locale.ROOT)
+    normalized == "fr" || normalized.startsWith("fr-")
+  }
+
+internal fun selectFrenchLocale(
+  languages: List<String>,
+  deviceLocaleTag: String? = null,
+): String? {
+  val french = filterFrenchLocales(languages)
+  if (french.isEmpty()) return null
+  val normalizedDevice = deviceLocaleTag?.trim()?.replace('_', '-')?.lowercase(Locale.ROOT)
+  if (normalizedDevice != null && (normalizedDevice == "fr" || normalizedDevice.startsWith("fr-"))) {
+    french.firstOrNull { it.trim().replace('_', '-').lowercase(Locale.ROOT) == normalizedDevice }
+      ?.let { return it }
+  }
+  french.firstOrNull {
+    it.trim().replace('_', '-').lowercase(Locale.ROOT) ==
+      SpeechRecognitionState.DEFAULT_LOCALE.lowercase(Locale.ROOT)
+  }?.let { return it }
+  return french.first()
 }
 
 @StringRes
