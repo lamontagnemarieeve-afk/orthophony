@@ -1,0 +1,759 @@
+package com.orthophonie.app.ui.screens.guesswho
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.orthophonie.app.R
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.DescriptionCheckResult
+import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.DescriptionTileRole
+import com.orthophonie.app.domain.model.GuessWhoCharacter
+import com.orthophonie.app.domain.model.GuessWhoDescribeRound
+import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
+import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
+import com.orthophonie.app.ui.ScreenLayoutType
+import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
+import com.orthophonie.app.ui.audio.SpeechPrompter
+import com.orthophonie.app.ui.components.AppCategoryChip
+import com.orthophonie.app.ui.components.AppElevatedCard
+import com.orthophonie.app.ui.components.AppPrimaryButton
+import com.orthophonie.app.ui.components.AppSectionHeader
+import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
+import com.orthophonie.app.ui.components.ExerciseBackButton
+import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
+import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
+import com.orthophonie.app.ui.layout.ScreenContentContainer
+import com.orthophonie.app.ui.theme.AppTheme
+import kotlin.random.Random
+
+internal const val GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX = "guess_who_describe_tile_"
+internal const val GUESS_WHO_DESCRIBE_PLACED_TAG_PREFIX = "guess_who_describe_placed_"
+internal const val GUESS_WHO_DESCRIBE_CHECK_TAG = "guess_who_describe_check"
+internal const val GUESS_WHO_DESCRIBE_CLEAR_TAG = "guess_who_describe_clear"
+internal const val GUESS_WHO_DESCRIBE_LISTEN_TAG = "guess_who_describe_listen"
+internal const val GUESS_WHO_DESCRIBE_NEXT_TAG = "guess_who_describe_next"
+internal const val GUESS_WHO_DESCRIBE_SUMMARY_TAG = "guess_who_describe_summary"
+internal const val GUESS_WHO_DESCRIBE_FEEDBACK_TAG = "guess_who_describe_feedback"
+
+private val TargetAvatarSize = 96.dp
+private val CandidateAvatarSize = 60.dp
+private val SummaryAvatarSize = 68.dp
+private const val NonMatchingCandidateAlpha = 0.38f
+
+private val TileBankGroups =
+  listOf(
+    listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.SUBJECT_SHE),
+    listOf(DescriptionTileId.VERB_HAS, DescriptionTileId.VERB_WEARS),
+    listOf(
+      DescriptionTileId.TRAIT_BLOND_HAIR,
+      DescriptionTileId.TRAIT_BROWN_HAIR,
+      DescriptionTileId.TRAIT_GLASSES,
+      DescriptionTileId.TRAIT_HAT,
+    ),
+    listOf(DescriptionTileId.CONNECTOR_AND),
+    listOf(DescriptionTileId.TRAIT_NO_GLASSES, DescriptionTileId.TRAIT_NO_HAT),
+  )
+
+@Composable
+fun GuessWhoDescribeSessionScreen(
+  sessionState: GuessWhoDescribeSessionState,
+  speechPrompter: SpeechPrompter,
+  onAppendTile: (DescriptionTileId) -> Unit,
+  onRemoveTileAt: (Int) -> Unit,
+  onClearTiles: () -> Unit,
+  onCheckDescription: () -> Unit,
+  onNextRound: () -> Unit,
+  onRestartSession: () -> Unit,
+  onNavigateBack: () -> Unit,
+  modifier: Modifier = Modifier,
+  contentPadding: PaddingValues = PaddingValues(),
+) {
+  val spacing = AppTheme.spacing
+  val currentRound = sessionState.currentRound
+
+  ScreenContentContainer(
+    modifier = modifier,
+    contentPadding = contentPadding,
+    verticalArrangement = Arrangement.spacedBy(spacing.sectionGap),
+  ) {
+    ExerciseBackButton(
+      label = stringResource(R.string.guess_who_back_to_modes),
+      onClick = onNavigateBack,
+    )
+
+    if (sessionState.isSessionFinished || currentRound == null) {
+      GuessWhoDescribeSummaryContent(
+        sessionState = sessionState,
+        speechPrompter = speechPrompter,
+        onRestartSession = onRestartSession,
+        onNavigateBack = onNavigateBack,
+      )
+    } else {
+      GuessWhoDescribeRoundContent(
+        round = currentRound,
+        speechPrompter = speechPrompter,
+        onAppendTile = onAppendTile,
+        onRemoveTileAt = onRemoveTileAt,
+        onClearTiles = onClearTiles,
+        onCheckDescription = onCheckDescription,
+        onNextRound = onNextRound,
+      )
+    }
+  }
+}
+
+@Composable
+private fun GuessWhoDescribeRoundContent(
+  round: GuessWhoDescribeRound,
+  speechPrompter: SpeechPrompter,
+  onAppendTile: (DescriptionTileId) -> Unit,
+  onRemoveTileAt: (Int) -> Unit,
+  onClearTiles: () -> Unit,
+  onCheckDescription: () -> Unit,
+  onNextRound: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
+  val targetName = stringResource(GuessWhoResourceMapper.characterResources(round.targetCharacter.id).nameRes)
+  val sentenceText = round.selectedTiles.map { stringResource(GuessWhoResourceMapper.tileLabelRes(it)) }.joinToString(" ")
+
+  LaunchedEffect(round.index, round.isCompleted) {
+    if (round.isCompleted && sentenceText.isNotBlank()) {
+      speechPrompter.speak(sentenceText)
+    }
+  }
+
+  Column(verticalArrangement = Arrangement.spacedBy(spacing.xs)) {
+    Text(
+      text = stringResource(R.string.guess_who_describe_progress, round.index + 1, round.totalRounds),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.primary,
+    )
+    LinearProgressIndicator(
+      progress = { (round.index + (if (round.isCompleted) 1 else 0)).toFloat() / round.totalRounds },
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+
+  if (isWide) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(spacing.itemGap),
+      verticalAlignment = Alignment.Top,
+    ) {
+      TargetCharacterCard(
+        round = round,
+        targetName = targetName,
+        modifier = Modifier.weight(0.42f),
+      )
+      CandidatesBoardCard(
+        round = round,
+        columns = 2,
+        modifier = Modifier.weight(0.58f),
+      )
+    }
+  } else {
+    TargetCharacterCard(
+      round = round,
+      targetName = targetName,
+      modifier = Modifier.fillMaxWidth(),
+    )
+    CandidatesBoardCard(
+      round = round,
+      columns = if (round.candidates.size == 3) 3 else 2,
+      modifier = Modifier.fillMaxWidth(),
+    )
+  }
+
+  SentenceBuilderCard(
+    round = round,
+    sentenceText = sentenceText,
+    speechPrompter = speechPrompter,
+    onRemoveTileAt = onRemoveTileAt,
+    onClearTiles = onClearTiles,
+  )
+
+  if (!round.isCompleted) {
+    TileBankCard(
+      enabled = round.selectedTiles.size < GuessWhoDescribeEngine.MAX_SELECTED_TILES,
+      speechPrompter = speechPrompter,
+      onAppendTile = onAppendTile,
+    )
+  }
+
+  round.lastCheckResult?.let { result ->
+    val feedbackText = describeFeedbackText(result, targetName)
+    if (feedbackText != null) {
+      ExerciseFeedbackBanner(
+        text = feedbackText,
+        isPositive = result is DescriptionCheckResult.UniqueMatch,
+        modifier = Modifier.testTag(GUESS_WHO_DESCRIBE_FEEDBACK_TAG),
+      )
+    }
+  }
+
+  if (round.isCompleted) {
+    val nextLabel =
+      if (round.index + 1 >= round.totalRounds) {
+        stringResource(R.string.guess_who_finish_session)
+      } else {
+        stringResource(R.string.guess_who_next_round)
+      }
+    AppPrimaryButton(
+      text = nextLabel,
+      onClick = onNextRound,
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .testTag(GUESS_WHO_DESCRIBE_NEXT_TAG),
+    )
+  } else {
+    AppPrimaryButton(
+      text = stringResource(R.string.guess_who_describe_check),
+      onClick = onCheckDescription,
+      enabled = round.selectedTiles.isNotEmpty(),
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .testTag(GUESS_WHO_DESCRIBE_CHECK_TAG),
+    )
+  }
+}
+
+@Composable
+private fun TargetCharacterCard(
+  round: GuessWhoDescribeRound,
+  targetName: String,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  val charRes = GuessWhoResourceMapper.characterResources(round.targetCharacter.id)
+  val cardCd =
+    stringResource(
+      R.string.guess_who_card_cd,
+      targetName,
+      stringResource(GuessWhoResourceMapper.hairTraitRes(round.targetCharacter)),
+      stringResource(GuessWhoResourceMapper.glassesTraitRes(round.targetCharacter)),
+      stringResource(GuessWhoResourceMapper.hatTraitRes(round.targetCharacter)),
+    )
+
+  AppElevatedCard(
+    modifier = modifier.semantics(mergeDescendants = true) { contentDescription = cardCd },
+  ) {
+    AppCategoryChip(
+      label = stringResource(R.string.guess_who_describe_target_badge),
+      containerColor = MaterialTheme.colorScheme.primaryContainer,
+      contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+    Text(
+      text = stringResource(GuessWhoResourceMapper.describeInstructionRes(round.stepType), targetName),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+      textAlign = TextAlign.Center,
+      modifier = Modifier.fillMaxWidth(),
+    )
+    Column(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+      Image(
+        painter = painterResource(charRes.illustrationRes),
+        contentDescription = null,
+        modifier = Modifier.size(TargetAvatarSize),
+      )
+      Text(
+        text = targetName,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+    }
+  }
+}
+
+@Composable
+private fun CandidatesBoardCard(
+  round: GuessWhoDescribeRound,
+  columns: Int,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  val matchingIds =
+    when (val result = round.lastCheckResult) {
+      is DescriptionCheckResult.Ambiguous -> result.matchingCharacterIds
+      is DescriptionCheckResult.DoesNotMatchTarget -> result.matchingCharacterIds
+      is DescriptionCheckResult.UniqueMatch -> setOf(result.characterId)
+      else -> null
+    }
+
+  AppElevatedCard(modifier = modifier) {
+    Text(
+      text = stringResource(R.string.guess_who_describe_candidates_title),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    ExerciseAdaptiveGrid(
+      items = round.candidates,
+      columns = columns,
+      itemGap = spacing.xs,
+    ) { candidate, itemModifier ->
+      CandidateMiniCard(
+        character = candidate,
+        isTarget = candidate.id == round.targetCharacter.id,
+        isHighlightedMatch = matchingIds != null && candidate.id in matchingIds,
+        isDimmed = matchingIds != null && candidate.id !in matchingIds,
+        isRoundCompleted = round.isCompleted,
+        modifier = itemModifier,
+      )
+    }
+  }
+}
+
+@Composable
+private fun CandidateMiniCard(
+  character: GuessWhoCharacter,
+  isTarget: Boolean,
+  isHighlightedMatch: Boolean,
+  isDimmed: Boolean,
+  isRoundCompleted: Boolean,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  val charRes = GuessWhoResourceMapper.characterResources(character.id)
+  val charName = stringResource(charRes.nameRes)
+  val statusCd =
+    when {
+      isHighlightedMatch -> stringResource(R.string.guess_who_describe_candidate_match_cd, charName)
+      isDimmed -> stringResource(R.string.guess_who_describe_candidate_no_match_cd, charName)
+      else -> charName
+    }
+  val containerColor =
+    when {
+      isRoundCompleted && isTarget -> MaterialTheme.colorScheme.primaryContainer
+      isDimmed -> MaterialTheme.colorScheme.surfaceVariant
+      else -> MaterialTheme.colorScheme.surfaceContainerLowest
+    }
+  val borderColor =
+    when {
+      isHighlightedMatch -> MaterialTheme.colorScheme.primary
+      isTarget -> MaterialTheme.colorScheme.secondary
+      else -> MaterialTheme.colorScheme.outlineVariant
+    }
+
+  OutlinedCard(
+    modifier =
+      modifier
+        .alpha(if (isDimmed) NonMatchingCandidateAlpha else 1f)
+        .semantics(mergeDescendants = true) { contentDescription = statusCd },
+    shape = MaterialTheme.shapes.medium,
+    border = BorderStroke(width = if (isHighlightedMatch || isTarget) 2.dp else 1.dp, color = borderColor),
+    colors = CardDefaults.outlinedCardColors(containerColor = containerColor),
+  ) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .padding(spacing.xs),
+      horizontalAlignment = Alignment.CenterHorizontally,
+      verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+    ) {
+      Image(
+        painter = painterResource(charRes.illustrationRes),
+        contentDescription = null,
+        modifier = Modifier.size(CandidateAvatarSize),
+      )
+      Text(
+        text = charName,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurface,
+        textAlign = TextAlign.Center,
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SentenceBuilderCard(
+  round: GuessWhoDescribeRound,
+  sentenceText: String,
+  speechPrompter: SpeechPrompter,
+  onRemoveTileAt: (Int) -> Unit,
+  onClearTiles: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  val listenCd = stringResource(R.string.guess_who_describe_listen_cd)
+  val clearCd = stringResource(R.string.guess_who_describe_clear_cd)
+
+  AppElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+      Text(
+        text = stringResource(R.string.guess_who_describe_sentence_title),
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
+      )
+      if (!round.isCompleted && round.selectedTiles.isNotEmpty()) {
+        TextButton(
+          onClick = onClearTiles,
+          modifier =
+            Modifier
+              .heightIn(min = spacing.minTouchTarget)
+              .testTag(GUESS_WHO_DESCRIBE_CLEAR_TAG)
+              .semantics { contentDescription = clearCd },
+        ) {
+          Text(
+            text = stringResource(R.string.guess_who_describe_clear),
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      }
+    }
+
+    if (round.selectedTiles.isEmpty()) {
+      Text(
+        text = stringResource(R.string.guess_who_describe_sentence_placeholder),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    } else {
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        round.selectedTiles.forEachIndexed { index, tileId ->
+          val label = stringResource(GuessWhoResourceMapper.tileLabelRes(tileId))
+          val removeCd = stringResource(R.string.guess_who_describe_remove_tile_cd, label)
+          WordTileChip(
+            label = label,
+            role = tileId.role,
+            enabled = !round.isCompleted,
+            contentDesc = if (round.isCompleted) label else removeCd,
+            onClick = { onRemoveTileAt(index) },
+            modifier = Modifier.testTag("$GUESS_WHO_DESCRIBE_PLACED_TAG_PREFIX$index"),
+          )
+        }
+      }
+    }
+
+    FilledTonalButton(
+      onClick = { if (sentenceText.isNotBlank()) speechPrompter.speak(sentenceText) },
+      enabled = sentenceText.isNotBlank(),
+      modifier =
+        Modifier
+          .align(Alignment.CenterHorizontally)
+          .heightIn(min = spacing.minTouchTarget)
+          .testTag(GUESS_WHO_DESCRIBE_LISTEN_TAG)
+          .semantics { contentDescription = listenCd },
+      shape = MaterialTheme.shapes.medium,
+      colors =
+        ButtonDefaults.filledTonalButtonColors(
+          containerColor = MaterialTheme.colorScheme.secondaryContainer,
+          contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ),
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_speaker),
+        contentDescription = null,
+      )
+      Spacer(modifier = Modifier.width(spacing.xs))
+      Text(
+        text = stringResource(R.string.guess_who_describe_listen),
+        style = MaterialTheme.typography.labelLarge,
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TileBankCard(
+  enabled: Boolean,
+  speechPrompter: SpeechPrompter,
+  onAppendTile: (DescriptionTileId) -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  AppElevatedCard(modifier = Modifier.fillMaxWidth()) {
+    TileBankGroups.forEach { group ->
+      val role = group.first().role
+      Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
+        Text(
+          text = stringResource(GuessWhoResourceMapper.tileRoleLabelRes(role)),
+          style = MaterialTheme.typography.labelMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+          verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        ) {
+          group.forEach { tileId ->
+            val label = stringResource(GuessWhoResourceMapper.tileLabelRes(tileId))
+            val addCd = stringResource(R.string.guess_who_describe_add_tile_cd, label)
+            WordTileChip(
+              label = label,
+              role = tileId.role,
+              enabled = enabled,
+              contentDesc = addCd,
+              onClick = {
+                speechPrompter.speak(label)
+                onAppendTile(tileId)
+              },
+              modifier = Modifier.testTag("$GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX${tileId.name}"),
+            )
+          }
+        }
+      }
+    }
+  }
+}
+
+@Composable
+private fun WordTileChip(
+  label: String,
+  role: DescriptionTileRole,
+  enabled: Boolean,
+  contentDesc: String,
+  onClick: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  val (containerColor, contentColor) =
+    when (role) {
+      DescriptionTileRole.SUBJECT ->
+        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+      DescriptionTileRole.VERB ->
+        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+      DescriptionTileRole.POSITIVE_TRAIT ->
+        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+      DescriptionTileRole.CONNECTOR,
+      DescriptionTileRole.NEGATION_TRAIT,
+      -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+    }
+
+  Surface(
+    onClick = onClick,
+    enabled = enabled,
+    modifier =
+      modifier
+        .heightIn(min = spacing.minTouchTarget)
+        .semantics { contentDescription = contentDesc },
+    shape = MaterialTheme.shapes.medium,
+    color = containerColor,
+    contentColor = contentColor,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Text(
+        text = label,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Medium,
+      )
+    }
+  }
+}
+
+@Composable
+private fun describeFeedbackText(
+  result: DescriptionCheckResult,
+  targetName: String,
+): String? =
+  when (result) {
+    DescriptionCheckResult.Empty -> null
+    is DescriptionCheckResult.SyntaxProblem ->
+      stringResource(GuessWhoResourceMapper.syntaxIssueRes(result.issue))
+    is DescriptionCheckResult.DoesNotMatchTarget ->
+      stringResource(R.string.guess_who_describe_feedback_mismatch, targetName)
+    is DescriptionCheckResult.Ambiguous ->
+      pluralStringResource(
+        R.plurals.guess_who_describe_feedback_ambiguous,
+        result.matchingCharacterIds.size,
+        result.matchingCharacterIds.size,
+      )
+    is DescriptionCheckResult.UniqueMatch ->
+      stringResource(R.string.guess_who_describe_feedback_correct, targetName)
+  }
+
+@Composable
+private fun GuessWhoDescribeSummaryContent(
+  sessionState: GuessWhoDescribeSessionState,
+  speechPrompter: SpeechPrompter,
+  onRestartSession: () -> Unit,
+  onNavigateBack: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
+  val targets = sessionState.targetCharacters
+
+  AppElevatedCard(
+    modifier =
+      Modifier
+        .fillMaxWidth()
+        .testTag(GUESS_WHO_DESCRIBE_SUMMARY_TAG),
+  ) {
+    Row(
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+      Icon(
+        painter = painterResource(R.drawable.ic_check_circle),
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.size(32.dp),
+      )
+      AppSectionHeader(
+        title = stringResource(R.string.guess_who_describe_summary_title),
+        subtitle =
+          pluralStringResource(
+            R.plurals.guess_who_describe_summary_subtitle,
+            targets.size,
+            targets.size,
+          ),
+      )
+    }
+
+    ExerciseAdaptiveGrid(
+      items = targets,
+      columns = if (isWide) 3 else 2,
+      itemGap = spacing.sm,
+    ) { character, itemModifier ->
+      val charRes = GuessWhoResourceMapper.characterResources(character.id)
+      val charName = stringResource(charRes.nameRes)
+      OutlinedCard(
+        onClick = { speechPrompter.speak(charName) },
+        modifier =
+          itemModifier
+            .heightIn(min = spacing.minTouchTarget)
+            .semantics(mergeDescendants = true) { contentDescription = charName },
+        shape = MaterialTheme.shapes.medium,
+      ) {
+        Column(
+          modifier =
+            Modifier
+              .fillMaxWidth()
+              .padding(spacing.sm),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(spacing.xxs),
+        ) {
+          Image(
+            painter = painterResource(charRes.illustrationRes),
+            contentDescription = null,
+            modifier = Modifier.size(SummaryAvatarSize),
+          )
+          Text(
+            text = charName,
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center,
+          )
+        }
+      }
+    }
+
+    Row(
+      modifier = Modifier.fillMaxWidth(),
+      horizontalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+      AppPrimaryButton(
+        text = stringResource(R.string.guess_who_restart_session),
+        onClick = onRestartSession,
+        modifier = Modifier.weight(1f),
+      )
+      OutlinedButton(
+        onClick = onNavigateBack,
+        modifier =
+          Modifier
+            .weight(1f)
+            .heightIn(min = spacing.minTouchTarget),
+        shape = MaterialTheme.shapes.medium,
+      ) {
+        Text(
+          text = stringResource(R.string.guess_who_back_to_modes),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+    }
+  }
+}
+
+@Preview(name = "Guess Who Describe - Phone", showBackground = true, widthDp = 412, heightDp = 915)
+@Composable
+private fun GuessWhoDescribePhonePreview() {
+  val session = GuessWhoDescribeEngine.createSession(BuiltInGuessWhoCatalog.getCharacters(), Random(42))
+  AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+    GuessWhoDescribeSessionScreen(
+      sessionState = session,
+      speechPrompter = NoOpSpeechPrompter,
+      onAppendTile = {},
+      onRemoveTileAt = {},
+      onClearTiles = {},
+      onCheckDescription = {},
+      onNextRound = {},
+      onRestartSession = {},
+      onNavigateBack = {},
+    )
+  }
+}
+
+@Preview(name = "Guess Who Describe - Tablet", showBackground = true, widthDp = 1280, heightDp = 800)
+@Composable
+private fun GuessWhoDescribeTabletPreview() {
+  val session = GuessWhoDescribeEngine.createSession(BuiltInGuessWhoCatalog.getCharacters(), Random(42))
+  AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
+    GuessWhoDescribeSessionScreen(
+      sessionState = session,
+      speechPrompter = NoOpSpeechPrompter,
+      onAppendTile = {},
+      onRemoveTileAt = {},
+      onClearTiles = {},
+      onCheckDescription = {},
+      onNextRound = {},
+      onRestartSession = {},
+      onNavigateBack = {},
+    )
+  }
+}

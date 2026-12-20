@@ -109,10 +109,12 @@ fun AppPrimaryButton(
   text: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
+  enabled: Boolean = true,
 ) {
   val spacing = AppTheme.spacing
   Button(
     onClick = onClick,
+    enabled = enabled,
     modifier = modifier.heightIn(min = spacing.minTouchTarget),
     shape = MaterialTheme.shapes.medium,
   ) {
