@@ -83,12 +83,12 @@
     <string name="pillar_phonology_literacy_title">Conscience phonologique et écrit</string>
     <string name="pillar_phonology_literacy_desc">Syllabes, rimes et correspondances sons-lettres.</string>
     <string name="pillar_morphosyntax_title">Morphosyntaxe</string>
-    <string name="pillar_morphosyntax_desc">Jeu de « Qui est-ce ? » en compréhension d’indices ou en construction de phrase avec des tuiles.</string>
+    <string name="pillar_morphosyntax_desc">Jeu de « Qui est-ce ? » en compréhension d’indices, construction de phrase ou description vocale.</string>
     <string name="exercises_open_morphosyntax">Choisir</string>
 
     <!-- Guess Who mode picker -->
     <string name="guess_who_hub_title">Jeu de « Qui est-ce ? »</string>
-    <string name="guess_who_hub_subtitle">Choisis comment tu veux jouer : écouter des indices pour trouver un personnage, ou construire une description unique avec des tuiles.</string>
+    <string name="guess_who_hub_subtitle">Choisis comment tu veux jouer : écouter des indices, construire une phrase avec des tuiles, ou décrire à la voix.</string>
     <string name="guess_who_mode_receptive_title">Comprendre les indices</string>
     <string name="guess_who_mode_receptive_desc">Écoute et lis l’indice, puis touche le bon personnage.</string>
     <string name="guess_who_mode_receptive_badge">Réceptif</string>
@@ -97,6 +97,10 @@
     <string name="guess_who_mode_describe_desc">Assemble des tuiles de mots pour décrire le personnage de façon unique.</string>
     <string name="guess_who_mode_describe_badge">Expressif sans micro</string>
     <string name="guess_who_mode_describe_action">Jouer</string>
+    <string name="guess_who_mode_voice_title">Décrire à la voix (prototype)</string>
+    <string name="guess_who_mode_voice_desc">Parle dans le micro pour décrire le personnage et voir ce que la reconnaissance vocale a compris.</string>
+    <string name="guess_who_mode_voice_badge">Expérimental (micro)</string>
+    <string name="guess_who_mode_voice_action">Tester</string>
     <string name="guess_who_back_to_modes">Changer de mode</string>
 
     <!-- Guess Who (Qui est-ce ?) morphosyntax exercise -->
@@ -213,6 +217,82 @@
     </plurals>
     <string name="guess_who_describe_candidate_match_cd">%1$s, correspond à ta phrase</string>
     <string name="guess_who_describe_candidate_no_match_cd">%1$s, ne correspond pas à ta phrase</string>
+
+    <!-- Guess Who voice description prototype -->
+    <string name="guess_who_voice_instruction_simple">Décris %1$s à voix haute pour le reconnaître :</string>
+    <string name="guess_who_voice_instruction_compound">Décris %1$s à voix haute pour qu’il soit unique parmi les autres :</string>
+    <string name="guess_who_voice_mic_start">Parler</string>
+    <string name="guess_who_voice_mic_start_cd">Démarrer la reconnaissance vocale</string>
+    <string name="guess_who_voice_mic_stop">Arrêter</string>
+    <string name="guess_who_voice_mic_stop_cd">Arrêter l’écoute du micro</string>
+    <string name="guess_who_voice_heard_title">Ce que l’application a compris</string>
+    <string name="guess_who_voice_heard_empty">Appuie sur « Parler » puis décris le personnage.</string>
+    <string name="guess_who_voice_heard_partial">En cours d’écoute : « %1$s »</string>
+    <string name="guess_who_voice_permission_denied">L’autorisation du microphone est nécessaire pour tester la reconnaissance vocale. Tu peux aussi utiliser le mode avec tuiles.</string>
+    <string name="guess_who_voice_unavailable">La reconnaissance vocale n’est pas disponible sur cet appareil.</string>
+    <string name="guess_who_voice_feedback_no_traits">Aucun indice reconnu dans cette phrase. Essaie de parler des cheveux, des lunettes, du chapeau ou de « Il / Elle ».</string>
+    <string name="guess_who_voice_feedback_contradiction">Deux indices opposés ont été détectés. Essaie de répéter calmement.</string>
+    <string name="guess_who_voice_feedback_mismatch">D’après ce qui a été compris, cela ne correspond pas à %1$s.</string>
+    <plurals name="guess_who_voice_feedback_ambiguous">
+        <item quantity="one">D’après ce qui a été compris, ajoute un autre indice pour être unique.</item>
+        <item quantity="other">Pas encore unique : %1$d personnages correspondent à ce qui a été compris.</item>
+    </plurals>
+    <string name="guess_who_voice_feedback_correct">Bravo ! Ce qui a été compris décrit uniquement %1$s.</string>
+    <string name="guess_who_voice_skip_next">Passer au suivant</string>
+    <string name="guess_who_voice_summary_title">Essai vocal terminé !</string>
+    <plurals name="guess_who_voice_summary_subtitle">
+        <item quantity="one">Tu as parcouru %1$d personnage (%2$d reconnu de façon unique) :</item>
+        <item quantity="other">Tu as parcouru %1$d personnages (%2$d reconnus de façon unique) :</item>
+    </plurals>
+
+    <!-- Guess Who voice debug panel -->
+    <string name="guess_who_voice_debug_title">Diagnostic vocal (mémoire locale uniquement)</string>
+    <string name="guess_who_voice_debug_engine_on_device">Moteur : sur l’appareil (hors ligne)</string>
+    <string name="guess_who_voice_debug_engine_system">Moteur : système (hors ligne préféré)</string>
+    <string name="guess_who_voice_debug_engine_unavailable">Moteur : indisponible</string>
+    <string name="guess_who_voice_debug_status_idle">État : prêt</string>
+    <string name="guess_who_voice_debug_status_listening">État : écoute…</string>
+    <string name="guess_who_voice_debug_status_processing">État : analyse…</string>
+    <string name="guess_who_voice_debug_status_error">État : erreur (%1$s)</string>
+    <string name="guess_who_voice_debug_status_permission">État : micro refusé</string>
+    <string name="guess_who_voice_debug_status_unavailable">État : service indisponible</string>
+    <string name="guess_who_voice_debug_privacy_note">Rien n’est enregistré ni envoyé dans les journaux Android. Tout reste en mémoire pendant cette séance.</string>
+    <string name="guess_who_voice_debug_rms">Niveau sonore (RMS) : %1$.1f dB</string>
+    <string name="guess_who_voice_debug_normalized">Texte normalisé : « %1$s »</string>
+    <string name="guess_who_voice_debug_alternatives_title">Hypothèses reçues :</string>
+    <string name="guess_who_voice_debug_alternative_with_score">%1$d. %2$s (%3$d %%)</string>
+    <string name="guess_who_voice_debug_alternative_no_score">%1$d. %2$s</string>
+    <string name="guess_who_voice_debug_traits_title">Indices extraits :</string>
+    <string name="guess_who_voice_debug_trait_none">Aucun indice détecté</string>
+    <string name="guess_who_voice_debug_trait_gender_m">Genre : masculin</string>
+    <string name="guess_who_voice_debug_trait_gender_f">Genre : féminin</string>
+    <string name="guess_who_voice_debug_trait_hair_blond">Cheveux : blonds</string>
+    <string name="guess_who_voice_debug_trait_hair_brown">Cheveux : bruns</string>
+    <string name="guess_who_voice_debug_trait_glasses_yes">Lunettes : oui</string>
+    <string name="guess_who_voice_debug_trait_glasses_no">Lunettes : non</string>
+    <string name="guess_who_voice_debug_trait_hat_yes">Chapeau : oui</string>
+    <string name="guess_who_voice_debug_trait_hat_no">Chapeau : non</string>
+    <string name="guess_who_voice_debug_events_title">Événements récents :</string>
+    <string name="guess_who_voice_debug_clear">Vider</string>
+    <string name="guess_who_voice_debug_clear_cd">Effacer le diagnostic vocal en mémoire</string>
+    <string name="guess_who_voice_debug_locale">Langue demandée : %1$s</string>
+    <string name="guess_who_voice_debug_installed_locales">Packs français hors ligne : %1$s</string>
+    <string name="guess_who_voice_debug_installed_locales_none">aucun</string>
+    <string name="guess_who_voice_download_model">Télécharger le pack français hors ligne (%1$s)</string>
+    <string name="guess_who_voice_download_model_pending">Téléchargement du pack français (%1$s)…</string>
+    <string name="guess_who_voice_download_model_cd">Télécharger le pack de reconnaissance vocale français %1$s pour l’utilisation hors ligne</string>
+    <string name="guess_who_voice_error_audio">Erreur audio (%1$d)</string>
+    <string name="guess_who_voice_error_client">Erreur client (%1$d)</string>
+    <string name="guess_who_voice_error_insufficient_permissions">Permission insuffisante (%1$d)</string>
+    <string name="guess_who_voice_error_network">Erreur réseau (%1$d)</string>
+    <string name="guess_who_voice_error_network_timeout">Délai réseau dépassé (%1$d)</string>
+    <string name="guess_who_voice_error_no_match">Aucune correspondance (%1$d)</string>
+    <string name="guess_who_voice_error_recognizer_busy">Reconnaissance occupée (%1$d)</string>
+    <string name="guess_who_voice_error_server">Erreur du service (%1$d)</string>
+    <string name="guess_who_voice_error_speech_timeout">Silence détecté (%1$d)</string>
+    <string name="guess_who_voice_error_language_not_supported">Langue non prise en charge (%1$d)</string>
+    <string name="guess_who_voice_error_language_unavailable">Pack français hors ligne manquant (%1$d)</string>
+    <string name="guess_who_voice_error_unknown">Code inconnu (%1$d)</string>
 
     <!-- Settings screen -->
     <string name="settings_accessibility_section">Accessibilité et affichage</string>

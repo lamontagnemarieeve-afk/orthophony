@@ -24,10 +24,12 @@ import com.orthophonie.app.ui.theme.AppTheme
 
 internal const val GUESS_WHO_MODE_RECEPTIVE_TAG = "guess_who_mode_receptive"
 internal const val GUESS_WHO_MODE_DESCRIBE_TAG = "guess_who_mode_describe"
+internal const val GUESS_WHO_MODE_VOICE_TAG = "guess_who_mode_voice"
 
 enum class GuessWhoMode {
   RECEPTIVE,
   DESCRIBE,
+  VOICE,
 }
 
 private data class GuessWhoModeItem(
@@ -56,6 +58,14 @@ private val GuessWhoModes =
       descriptionRes = R.string.guess_who_mode_describe_desc,
       actionRes = R.string.guess_who_mode_describe_action,
       testTag = GUESS_WHO_MODE_DESCRIBE_TAG,
+    ),
+    GuessWhoModeItem(
+      mode = GuessWhoMode.VOICE,
+      badgeRes = R.string.guess_who_mode_voice_badge,
+      titleRes = R.string.guess_who_mode_voice_title,
+      descriptionRes = R.string.guess_who_mode_voice_desc,
+      actionRes = R.string.guess_who_mode_voice_action,
+      testTag = GUESS_WHO_MODE_VOICE_TAG,
     ),
   )
 

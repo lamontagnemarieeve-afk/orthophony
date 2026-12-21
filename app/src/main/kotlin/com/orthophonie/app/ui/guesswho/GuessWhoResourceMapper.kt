@@ -110,6 +110,13 @@ object GuessWhoResourceMapper {
     }
 
   @StringRes
+  fun voiceInstructionRes(stepType: GuessWhoDescribeStepType): Int =
+    when (stepType) {
+      GuessWhoDescribeStepType.SIMPLE_CLAUSE -> R.string.guess_who_voice_instruction_simple
+      GuessWhoDescribeStepType.COMPOUND_OR_NEGATION -> R.string.guess_who_voice_instruction_compound
+    }
+
+  @StringRes
   fun tileLabelRes(tileId: DescriptionTileId): Int =
     when (tileId) {
       DescriptionTileId.SUBJECT_HE -> R.string.guess_who_tile_he
