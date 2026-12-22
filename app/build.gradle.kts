@@ -45,6 +45,13 @@ android {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
     }
   }
+
+  // After updateLintBaselineDebug, replace `$HOME/.../gradle/libs.versions.toml` with `../gradle/libs.versions.toml`.
+  lint {
+    warningsAsErrors = true
+    abortOnError = true
+    baseline = rootProject.file("config/lint/baseline.xml")
+  }
 }
 
 kotlin {
