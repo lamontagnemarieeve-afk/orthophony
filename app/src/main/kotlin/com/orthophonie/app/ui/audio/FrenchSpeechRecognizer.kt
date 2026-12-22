@@ -22,6 +22,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.orthophonie.app.R
+import com.orthophonie.app.domain.logging.AppLog
+import com.orthophonie.app.domain.logging.d
+import com.orthophonie.app.domain.logging.w
 import java.util.Locale
 
 enum class SpeechEngineMode {
@@ -120,13 +123,17 @@ object NoOpSpeechRecognizerClient : SpeechRecognizerClient {
 class AndroidFrenchSpeechRecognizer(
   context: Context,
 ) : SpeechRecognizerClient {
+  private val log = AppLog.logger<AndroidFrenchSpeechRecognizer>()
   private val appContext = context.applicationContext
   private var recognizer: SpeechRecognizer? = null
   private var activeCallback: ((String) -> Unit)? = null
   private var destroyed = false
   private var checkingSupport = false
 
-  private val detectedMode: SpeechEngineMode = detectEngineMode(appContext)
+  private val detectedMode: SpeechEngineMode =
+    detectEngineMode(appContext).also { mode ->
+      log.d { "Speech engine mode detected: $mode" }
+    }
 
   override var state: SpeechRecognitionState by mutableStateOf(
     SpeechRecognitionState(
@@ -184,6 +191,7 @@ class AndroidFrenchSpeechRecognizer(
       }
 
       override fun onError(error: Int) {
+        log.w { "Recognition error (code=$error, active=${activeCallback != null})" }
         val hadActiveSession = activeCallback != null
         activeCallback = null
         if (shouldRecreateAfterError(error)) {
@@ -304,10 +312,12 @@ class AndroidFrenchSpeechRecognizer(
     }
     try {
       instance.startListening(intent)
-    } catch (_: SecurityException) {
+    } catch (e: SecurityException) {
+      log.w(e) { "RECORD_AUDIO permission denied while starting recognizer" }
       activeCallback = null
       markPermissionDenied()
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      log.w(e) { "Failed to start speech recognizer" }
       activeCallback = null
       destroyRecognizer()
       updateState {
@@ -325,7 +335,8 @@ class AndroidFrenchSpeechRecognizer(
     activeCallback = null
     try {
       recognizer?.stopListening()
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      log.w(e) { "Failed to stop speech recognizer cleanly" }
       // Safe to ignore if service already disconnected.
     }
     updateState {
@@ -456,7 +467,8 @@ class AndroidFrenchSpeechRecognizer(
           }
         },
       )
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      log.w(e) { "Failed to check speech recognition language support" }
       checkingSupport = false
     }
   }
@@ -516,7 +528,8 @@ class AndroidFrenchSpeechRecognizer(
       } else {
         instance.triggerModelDownload(intent)
       }
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      log.w(e) { "Failed to trigger speech model download (locale=$locale)" }
       updateState {
         it.copy(
           isModelDownloadPending = false,
@@ -545,7 +558,8 @@ class AndroidFrenchSpeechRecognizer(
         } else {
           SpeechRecognizer.createSpeechRecognizer(appContext)
         }
-      } catch (_: Exception) {
+      } catch (e: Exception) {
+        log.w(e) { "Failed to create speech recognizer instance (mode=$detectedMode)" }
         null
       } ?: return null
     created.setRecognitionListener(listener)
@@ -557,7 +571,8 @@ class AndroidFrenchSpeechRecognizer(
     try {
       recognizer?.cancel()
       recognizer?.destroy()
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+      log.w(e) { "Failed to destroy speech recognizer cleanly" }
       // Safe cleanup if service already detached.
     }
     recognizer = null

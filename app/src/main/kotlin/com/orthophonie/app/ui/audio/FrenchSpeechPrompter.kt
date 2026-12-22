@@ -10,6 +10,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import com.orthophonie.app.domain.logging.AppLog
+import com.orthophonie.app.domain.logging.d
+import com.orthophonie.app.domain.logging.w
 import java.util.Locale
 
 /**
@@ -37,6 +40,8 @@ object NoOpSpeechPrompter : SpeechPrompter {
 class AndroidFrenchTtsPrompter(
   context: Context,
 ) : SpeechPrompter {
+  private val log = AppLog.logger<AndroidFrenchTtsPrompter>()
+
   override var isAvailable: Boolean by mutableStateOf(false)
     private set
 
@@ -49,6 +54,7 @@ class AndroidFrenchTtsPrompter(
       TextToSpeech(context.applicationContext) { status ->
         val engine = tts
         if (status != TextToSpeech.SUCCESS || engine == null) {
+          log.w { "TTS initialization failed (status=$status)" }
           isReady = false
           isAvailable = false
           return@TextToSpeech
@@ -61,11 +67,14 @@ class AndroidFrenchTtsPrompter(
         isReady = supported
         isAvailable = supported
         if (supported) {
+          log.d { "TTS ready for French output" }
           engine.setSpeechRate(PACED_SPEECH_RATE)
           pendingText?.let { queued ->
             pendingText = null
             speakNow(engine, queued)
           }
+        } else {
+          log.w { "French TTS language unavailable (langStatus=$langStatus)" }
         }
       }
   }
