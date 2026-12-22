@@ -16,6 +16,8 @@ Run on Windows (`.\gradlew.bat`) or Linux/macOS/CI (`./gradlew`; ensure `JAVA_HO
 
 All tests and Android Lint warnings/errors must pass cleanly (CI-ready). Never silence lint checks or weaken test assertions to make a build green.
 
+- **Lint baseline (`config/lint/baseline.xml`):** `warningsAsErrors = true` is enabled. If `GradleDependency` or `NewerVersionAvailable` fails after a new upstream release, either bump the dependency or run `updateLintBaselineDebug`—never suppress checks. After regenerating the baseline, replace any `$HOME/.../gradle/libs.versions.toml` paths with `../gradle/libs.versions.toml` so it remains portable across machines and CI.
+
 ## Architecture & Conventions
 - **Clean Architecture (as features grow):** Keep strict layer boundaries:
   - `domain` — pure Kotlin models, exercise logic, use cases, and repository interfaces (no `android.*` imports).
