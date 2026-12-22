@@ -34,3 +34,148 @@ jobs:
 
       - name: Run checks, tests, lint, and debug build
         run: ./gradlew spotlessCheck detekt testDebugUnitTest lintDebug assembleDebug
+
+      - name: Publish test and static analysis summary
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import glob
+          import html
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+
+          lines = ["## CI Summary", ""]
+          rows = []
+
+          def esc(text: str) -> str:
+              return html.escape(text.replace("|", "\\|").replace("\n", " ").strip())
+
+          def relpath(path: str) -> str:
+              return os.path.relpath(path) if path else "unknown"
+
+          # Unit tests (JUnit XML)
+          junit_files = sorted(glob.glob("app/build/test-results/testDebugUnitTest/TEST-*.xml"))
+          test_failures = []
+          if junit_files:
+              tests = skipped = failures = errors = 0
+              duration = 0.0
+              for path in junit_files:
+                  root = ET.parse(path).getroot()
+                  tests += int(root.attrib.get("tests", 0))
+                  skipped += int(root.attrib.get("skipped", 0))
+                  failures += int(root.attrib.get("failures", 0))
+                  errors += int(root.attrib.get("errors", 0))
+                  duration += float(root.attrib.get("time", 0.0))
+                  for case in root.findall("testcase"):
+                      issue = case.find("failure")
+                      if issue is None:
+                          issue = case.find("error")
+                      if issue is not None:
+                          msg = (issue.attrib.get("message") or (issue.text or "")).strip().splitlines()
+                          summary = msg[0] if msg else "Failed"
+                          name = f"{case.attrib.get('classname', '')}.{case.attrib.get('name', '')}"
+                          test_failures.append((name, summary))
+              passed = tests - skipped - failures - errors
+              status = "✅ Pass" if failures == 0 and errors == 0 else "❌ Fail"
+              details = (
+                  f"{passed} passed, {failures + errors} failed, {skipped} skipped "
+                  f"({len(junit_files)} suites, {duration:.2f}s)"
+              )
+              rows.append(f"| Unit tests (`testDebugUnitTest`) | {status} | {details} |")
+          else:
+              rows.append("| Unit tests (`testDebugUnitTest`) | ⏭️ Not run | No JUnit XML reports found |")
+
+          # Detekt (Checkstyle XML)
+          detekt_path = Path("app/build/reports/detekt/detekt.xml")
+          detekt_findings = []
+          if detekt_path.exists():
+              root = ET.parse(detekt_path).getroot()
+              for file_el in root.findall("file"):
+                  fname = file_el.attrib.get("name", "")
+                  for err in file_el.findall("error"):
+                      detekt_findings.append((
+                          err.attrib.get("severity", "warning"),
+                          f"{relpath(fname)}:{err.attrib.get('line', '?')}",
+                          err.attrib.get("message", ""),
+                      ))
+              status = "✅ Pass" if not detekt_findings else "❌ Fail"
+              details = "0 findings" if not detekt_findings else f"{len(detekt_findings)} finding(s)"
+              rows.append(f"| Detekt | {status} | {details} |")
+          else:
+              rows.append("| Detekt | ⏭️ Not run | No report found |")
+
+          # Android Lint (XML)
+          lint_path = Path("app/build/reports/lint-results-debug.xml")
+          lint_findings = []
+          if lint_path.exists():
+              root = ET.parse(lint_path).getroot()
+              err_count = warn_count = 0
+              has_baseline = False
+              for issue in root.findall("issue"):
+                  sev = issue.attrib.get("severity", "")
+                  issue_id = issue.attrib.get("id", "")
+                  if issue_id == "LintBaseline":
+                      has_baseline = True
+                      continue
+                  if sev in ("Error", "Fatal"):
+                      err_count += 1
+                  elif sev == "Warning":
+                      warn_count += 1
+                  else:
+                      continue
+                  loc = issue.find("location")
+                  where = ""
+                  if loc is not None:
+                      rel = relpath(loc.attrib.get("file", ""))
+                      line_no = loc.attrib.get("line")
+                      where = f"{rel}:{line_no}" if line_no else rel
+                  lint_findings.append((sev, issue_id, where, issue.attrib.get("message", "")))
+              status = "✅ Pass" if err_count == 0 and warn_count == 0 else "❌ Fail"
+              details = f"{err_count} error(s), {warn_count} warning(s)"
+              if has_baseline:
+                  details += " (baseline active)"
+              rows.append(f"| Android Lint (`lintDebug`) | {status} | {details} |")
+          else:
+              rows.append("| Android Lint (`lintDebug`) | ⏭️ Not run | No report found |")
+
+          lines.extend([
+              "| Check | Status | Summary |",
+              "| :--- | :--- | :--- |",
+              *rows,
+              "",
+          ])
+
+          if test_failures:
+              lines.extend(["<details><summary>Failed unit tests</summary>", ""])
+              for name, summary in test_failures[:25]:
+                  lines.append(f"- `{name}` — {esc(summary)}")
+              if len(test_failures) > 25:
+                  lines.append(f"- ...and {len(test_failures) - 25} more")
+              lines.extend(["", "</details>", ""])
+
+          if detekt_findings:
+              lines.extend(["<details><summary>Detekt findings</summary>", ""])
+              for sev, where, msg in detekt_findings[:25]:
+                  lines.append(f"- **{esc(sev)}** `{where}` — {esc(msg)}")
+              if len(detekt_findings) > 25:
+                  lines.append(f"- ...and {len(detekt_findings) - 25} more")
+              lines.extend(["", "</details>", ""])
+
+          if lint_findings:
+              lines.extend(["<details><summary>Android Lint findings</summary>", ""])
+              for sev, issue_id, where, msg in lint_findings[:25]:
+                  loc_str = f" `{where}`" if where else ""
+                  lines.append(f"- **{esc(sev)}** (`{esc(issue_id)}`){loc_str} — {esc(msg)}")
+              if len(lint_findings) > 25:
+                  lines.append(f"- ...and {len(lint_findings) - 25} more")
+              lines.extend(["", "</details>", ""])
+
+          output = "\n".join(lines) + "\n"
+          summary_file = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary_file:
+              with open(summary_file, "a", encoding="utf-8") as fh:
+                  fh.write(output)
+          else:
+              print(output)
+          EOF
