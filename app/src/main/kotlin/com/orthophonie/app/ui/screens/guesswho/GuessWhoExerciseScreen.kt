@@ -65,7 +65,7 @@ internal const val GUESS_WHO_SUMMARY_TAG = "guess_who_summary"
 private val CharacterAvatarSize = 92.dp
 private val SummaryAvatarSize = 68.dp
 private val CharacterCardMinHeight = 148.dp
-private const val EliminatedCardAlpha = 0.38f
+private const val ELIMINATED_CARD_ALPHA = 0.38f
 
 @Composable
 fun GuessWhoSessionScreen(
@@ -281,7 +281,7 @@ private fun GuessWhoCharacterCard(
     modifier =
       modifier
         .heightIn(min = CharacterCardMinHeight)
-        .alpha(if (isEliminated) EliminatedCardAlpha else 1f)
+        .alpha(if (isEliminated) ELIMINATED_CARD_ALPHA else 1f)
         .semantics(mergeDescendants = true) { contentDescription = cardCd },
     shape = MaterialTheme.shapes.large,
     border = BorderStroke(width = if (isWinningCard) 2.dp else 1.dp, color = borderColor),

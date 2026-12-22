@@ -289,15 +289,16 @@ class AndroidFrenchSpeechRecognizer(
       return
     }
 
-    val instance = ensureRecognizer() ?: run {
-      updateState {
-        it.copy(
-          status = SpeechRecognitionStatus.UNAVAILABLE,
-          events = appendEvent(it.events, "createFailed"),
-        )
+    val instance =
+      ensureRecognizer() ?: run {
+        updateState {
+          it.copy(
+            status = SpeechRecognitionStatus.UNAVAILABLE,
+            events = appendEvent(it.events, "createFailed"),
+          )
+        }
+        return
       }
-      return
-    }
 
     activeCallback = onFinalResult
     val intent = createRecognizerIntent(state.requestedLocale)
@@ -593,11 +594,17 @@ class AndroidFrenchSpeechRecognizer(
     fun detectEngineMode(context: Context): SpeechEngineMode =
       when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-          SpeechRecognizer.isOnDeviceRecognitionAvailable(context) ->
+          SpeechRecognizer.isOnDeviceRecognitionAvailable(context) -> {
           SpeechEngineMode.ON_DEVICE
-        SpeechRecognizer.isRecognitionAvailable(context) ->
+        }
+
+        SpeechRecognizer.isRecognitionAvailable(context) -> {
           SpeechEngineMode.SYSTEM_OFFLINE_PREFERRED
-        else -> SpeechEngineMode.UNAVAILABLE
+        }
+
+        else -> {
+          SpeechEngineMode.UNAVAILABLE
+        }
       }
 
     fun shouldRecreateAfterError(error: Int): Boolean {
@@ -629,13 +636,15 @@ internal fun selectFrenchLocale(
   if (french.isEmpty()) return null
   val normalizedDevice = deviceLocaleTag?.trim()?.replace('_', '-')?.lowercase(Locale.ROOT)
   if (normalizedDevice != null && (normalizedDevice == "fr" || normalizedDevice.startsWith("fr-"))) {
-    french.firstOrNull { it.trim().replace('_', '-').lowercase(Locale.ROOT) == normalizedDevice }
+    french
+      .firstOrNull { it.trim().replace('_', '-').lowercase(Locale.ROOT) == normalizedDevice }
       ?.let { return it }
   }
-  french.firstOrNull {
-    it.trim().replace('_', '-').lowercase(Locale.ROOT) ==
-      SpeechRecognitionState.DEFAULT_LOCALE.lowercase(Locale.ROOT)
-  }?.let { return it }
+  french
+    .firstOrNull {
+      it.trim().replace('_', '-').lowercase(Locale.ROOT) ==
+        SpeechRecognitionState.DEFAULT_LOCALE.lowercase(Locale.ROOT)
+    }?.let { return it }
   return french.first()
 }
 

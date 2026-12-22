@@ -23,6 +23,5 @@ object BuiltInLexiconCatalog : LexiconCatalogRepository {
 
   override fun getThemes(): List<LexiconTheme> = themes
 
-  override fun getTheme(themeId: LexiconThemeId): LexiconTheme? =
-    themes.firstOrNull { it.id == themeId }
+  override fun getTheme(themeId: LexiconThemeId): LexiconTheme? = themes.firstOrNull { it.id == themeId }
 }

@@ -64,22 +64,19 @@ sealed interface GuessWhoClue {
   ) : GuessWhoClue {
     override fun matches(character: GuessWhoCharacter): Boolean = character.hairColor == hairColor
 
-    override fun matchedTraitCount(character: GuessWhoCharacter): Int =
-      if (matches(character)) 1 else 0
+    override fun matchedTraitCount(character: GuessWhoCharacter): Int = if (matches(character)) 1 else 0
   }
 
   data object HasGlasses : GuessWhoClue {
     override fun matches(character: GuessWhoCharacter): Boolean = character.hasGlasses
 
-    override fun matchedTraitCount(character: GuessWhoCharacter): Int =
-      if (matches(character)) 1 else 0
+    override fun matchedTraitCount(character: GuessWhoCharacter): Int = if (matches(character)) 1 else 0
   }
 
   data object HasHat : GuessWhoClue {
     override fun matches(character: GuessWhoCharacter): Boolean = character.hasHat
 
-    override fun matchedTraitCount(character: GuessWhoCharacter): Int =
-      if (matches(character)) 1 else 0
+    override fun matchedTraitCount(character: GuessWhoCharacter): Int = if (matches(character)) 1 else 0
   }
 
   data class GenderAndHair(
@@ -98,8 +95,7 @@ sealed interface GuessWhoClue {
     val gender: CharacterGender,
     val accessory: AccessoryTrait,
   ) : GuessWhoClue {
-    override fun matches(character: GuessWhoCharacter): Boolean =
-      character.gender == gender && hasAccessory(character)
+    override fun matches(character: GuessWhoCharacter): Boolean = character.gender == gender && hasAccessory(character)
 
     override fun matchedTraitCount(character: GuessWhoCharacter): Int =
       (if (character.gender == gender) 1 else 0) +

@@ -14,11 +14,11 @@ import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
 import com.orthophonie.app.domain.model.VerificationStatus
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class GuessWhoDescribeEngineTest {
   private val characters = BuiltInGuessWhoCatalog.getCharacters()
@@ -32,7 +32,13 @@ class GuessWhoDescribeEngineTest {
     assertEquals(6, session.rounds.size)
     assertEquals(0, session.currentRoundIndex)
     assertFalse(session.isSessionFinished)
-    assertEquals(6, session.targetCharacters.map { it.id }.distinct().size)
+    assertEquals(
+      6,
+      session.targetCharacters
+        .map { it.id }
+        .distinct()
+        .size,
+    )
 
     assertEquals(
       listOf(
@@ -48,7 +54,13 @@ class GuessWhoDescribeEngineTest {
 
     session.rounds.forEach { round ->
       assertEquals(round.stepType.candidateCount, round.candidates.size)
-      assertEquals(round.candidates.size, round.candidates.map { it.id }.distinct().size)
+      assertEquals(
+        round.candidates.size,
+        round.candidates
+          .map { it.id }
+          .distinct()
+          .size,
+      )
       assertTrue(round.targetCharacter in round.candidates)
 
       val metadata = round.metadata
@@ -85,7 +97,11 @@ class GuessWhoDescribeEngineTest {
     )
     assertEquals(
       DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT),
-      GuessWhoDescribeEngine.evaluateTiles(listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS), lucas, board),
+      GuessWhoDescribeEngine.evaluateTiles(
+        listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS),
+        lucas,
+        board,
+      ),
     )
     assertEquals(
       DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT),

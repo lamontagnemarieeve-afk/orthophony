@@ -91,24 +91,29 @@ fun AppNavigationShell(
       LocalScreenLayoutType provides layoutType,
     ) {
       when {
-        layoutType == ScreenLayoutType.COMPACT ->
+        layoutType == ScreenLayoutType.COMPACT -> {
           CompactNavigationLayout(
             currentDestination = navigator.currentDestination,
             onSelectDestination = navigator::navigateTo,
             content = content,
           )
-        layoutType == ScreenLayoutType.MEDIUM || useRailInsteadOfDrawer ->
+        }
+
+        layoutType == ScreenLayoutType.MEDIUM || useRailInsteadOfDrawer -> {
           RailNavigationLayout(
             currentDestination = navigator.currentDestination,
             onSelectDestination = navigator::navigateTo,
             content = content,
           )
-        else ->
+        }
+
+        else -> {
           DrawerNavigationLayout(
             currentDestination = navigator.currentDestination,
             onSelectDestination = navigator::navigateTo,
             content = content,
           )
+        }
       }
     }
   }

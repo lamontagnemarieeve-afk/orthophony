@@ -70,7 +70,8 @@ private val OptionImageSize = 84.dp
 private val SummaryImageSize = 64.dp
 private val OptionPictureMinHeight = 120.dp
 private val OptionWordMinHeight = 68.dp
-private const val EliminatedOptionAlpha = 0.38f
+private const val ELIMINATED_OPTION_ALPHA = 0.38f
+private const val THEME_PREVIEW_COUNT = 3
 
 @Composable
 fun LexiconThemePickerScreen(
@@ -180,7 +181,7 @@ private fun LexiconThemeCard(
       horizontalArrangement = Arrangement.spacedBy(spacing.xs),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      theme.words.take(3).forEach { word ->
+      theme.words.take(THEME_PREVIEW_COUNT).forEach { word ->
         val wordRes = LexiconResourceMapper.wordResources(word.id)
         Image(
           painter = painterResource(wordRes.illustrationRes),
@@ -400,7 +401,7 @@ private fun LexiconOptionCard(
     modifier =
       modifier
         .heightIn(min = minHeight)
-        .alpha(if (isEliminated) EliminatedOptionAlpha else 1f)
+        .alpha(if (isEliminated) ELIMINATED_OPTION_ALPHA else 1f)
         .semantics(mergeDescendants = true) { contentDescription = cardCd },
     shape = MaterialTheme.shapes.large,
     border = BorderStroke(width = if (isWinningCard) 2.dp else 1.dp, color = borderColor),

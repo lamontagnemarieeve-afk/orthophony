@@ -1,0 +1,9 @@
+# Project-specific Detekt overrides layered on top of built-in defaults (buildUponDefaultConfig = true).
+
+naming:
+  FunctionNaming:
+    ignoreAnnotated: ['Composable']
+
+style:
+  MaxLineLength:
+    maxLineLength: 120

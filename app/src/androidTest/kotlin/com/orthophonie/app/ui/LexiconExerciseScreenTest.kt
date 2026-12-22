@@ -29,9 +29,9 @@ import com.orthophonie.app.ui.screens.lexicon.LEXICON_OPTION_TAG_PREFIX
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_SUMMARY_TAG
 import com.orthophonie.app.ui.screens.lexicon.LexiconSessionScreen
 import com.orthophonie.app.ui.theme.AppTheme
-import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
+import kotlin.random.Random
 
 class LexiconExerciseScreenTest {
   @get:Rule

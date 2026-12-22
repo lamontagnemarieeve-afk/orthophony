@@ -219,19 +219,24 @@ object GuessWhoDescribeEngine {
       val token = tiles[index]
       when (token.role) {
         DescriptionTileRole.CONNECTOR -> {
-          val next = tiles.getOrNull(index + 1)
-            ?: return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT)
+          val next =
+            tiles.getOrNull(index + 1)
+              ?: return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT)
           if (next.role != DescriptionTileRole.POSITIVE_TRAIT) {
             return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
           }
           traits += next
           index += 2
         }
+
         DescriptionTileRole.NEGATION_TRAIT -> {
           traits += token
           index += 1
         }
-        else -> return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
+
+        else -> {
+          return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
+        }
       }
     }
 

@@ -49,9 +49,9 @@ import com.orthophonie.app.ui.screens.guesswho.GuessWhoDescribeSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoVoiceSessionScreen
 import com.orthophonie.app.ui.theme.AppTheme
-import kotlin.random.Random
 import org.junit.Rule
 import org.junit.Test
+import kotlin.random.Random
 
 class GuessWhoExerciseScreenTest {
   @get:Rule
@@ -136,7 +136,9 @@ class GuessWhoExerciseScreenTest {
       .assertIsNotEnabled()
 
     repeat(sessionState.rounds.size) {
-      val targetId = sessionState.currentRound!!.prompt.targetCharacter.id
+      val targetId =
+        sessionState.currentRound!!
+          .prompt.targetCharacter.id
       composeTestRule
         .onNodeWithTag("$GUESS_WHO_OPTION_TAG_PREFIX${targetId.name}")
         .assertHeightIsAtLeast(48.dp)

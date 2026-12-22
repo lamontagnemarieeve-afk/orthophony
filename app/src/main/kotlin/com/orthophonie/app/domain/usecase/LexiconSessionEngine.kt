@@ -38,6 +38,8 @@ object LexiconSessionEngine {
       IcfDimension.BODY_FUNCTIONS_STRUCTURES,
     )
 
+  private const val MIN_WORDS_FOR_DISTRACTORS = 4
+
   private val LexiconSourceRefs = listOf("SRC-BUCKLEY", "SRC-RONDAL-2013")
 
   fun createSession(
@@ -45,8 +47,8 @@ object LexiconSessionEngine {
     random: Random = Random.Default,
   ): LexiconSessionState {
     val words = theme.words.map { it.id }
-    require(words.size >= 4) {
-      "A lexicon theme needs at least 4 words to build distractors, found ${words.size}."
+    require(words.size >= MIN_WORDS_FOR_DISTRACTORS) {
+      "A lexicon theme needs at least $MIN_WORDS_FOR_DISTRACTORS words to build distractors, found ${words.size}."
     }
 
     val targets = words.shuffled(random).take(DefaultStepProgression.size)

@@ -90,7 +90,9 @@ internal const val GUESS_WHO_VOICE_CLEAR_DEBUG_TAG = "guess_who_voice_clear_debu
 private val VoiceTargetAvatarSize = 96.dp
 private val VoiceCandidateAvatarSize = 60.dp
 private val VoiceSummaryAvatarSize = 68.dp
-private const val VoiceNonMatchingAlpha = 0.38f
+private const val VOICE_NON_MATCHING_ALPHA = 0.38f
+private const val TARGET_PANEL_WEIGHT = 0.42f
+private const val CANDIDATES_PANEL_WEIGHT = 0.58f
 
 @Composable
 fun GuessWhoVoiceSessionScreen(
@@ -219,12 +221,12 @@ private fun GuessWhoVoiceRoundContent(
       VoiceTargetCharacterCard(
         round = round,
         targetName = targetName,
-        modifier = Modifier.weight(0.42f),
+        modifier = Modifier.weight(TARGET_PANEL_WEIGHT),
       )
       VoiceCandidatesBoardCard(
         round = round,
         columns = 2,
-        modifier = Modifier.weight(0.58f),
+        modifier = Modifier.weight(CANDIDATES_PANEL_WEIGHT),
       )
     }
   } else {
@@ -247,17 +249,23 @@ private fun GuessWhoVoiceRoundContent(
   )
 
   when (recognizerState.status) {
-    SpeechRecognitionStatus.PERMISSION_DENIED ->
+    SpeechRecognitionStatus.PERMISSION_DENIED -> {
       ExerciseFeedbackBanner(
         text = stringResource(R.string.guess_who_voice_permission_denied),
         isPositive = false,
       )
-    SpeechRecognitionStatus.UNAVAILABLE ->
+    }
+
+    SpeechRecognitionStatus.UNAVAILABLE -> {
       ExerciseFeedbackBanner(
         text = stringResource(R.string.guess_who_voice_unavailable),
         isPositive = false,
       )
-    else -> Unit
+    }
+
+    else -> {
+      Unit
+    }
   }
 
   round.lastCheckResult?.let { result ->
@@ -436,7 +444,7 @@ private fun VoiceCandidateMiniCard(
   OutlinedCard(
     modifier =
       modifier
-        .alpha(if (isDimmed) VoiceNonMatchingAlpha else 1f)
+        .alpha(if (isDimmed) VOICE_NON_MATCHING_ALPHA else 1f)
         .semantics(mergeDescendants = true) { contentDescription = statusCd },
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(width = if (isHighlightedMatch || isTarget) 2.dp else 1.dp, color = borderColor),
@@ -488,10 +496,17 @@ private fun VoiceInputCard(
 
     val displayedText =
       when {
-        recognizerState.partialText.isNotBlank() ->
+        recognizerState.partialText.isNotBlank() -> {
           stringResource(R.string.guess_who_voice_heard_partial, recognizerState.partialText)
-        !round.lastTranscript.isNullOrBlank() -> round.lastTranscript
-        else -> null
+        }
+
+        !round.lastTranscript.isNullOrBlank() -> {
+          round.lastTranscript
+        }
+
+        else -> {
+          null
+        }
       }
 
     Text(
@@ -765,11 +780,26 @@ private fun engineModeLabel(engineMode: SpeechEngineMode): String =
 @Composable
 private fun statusLabel(state: SpeechRecognitionState): String =
   when (state.status) {
-    SpeechRecognitionStatus.IDLE -> stringResource(R.string.guess_who_voice_debug_status_idle)
-    SpeechRecognitionStatus.LISTENING -> stringResource(R.string.guess_who_voice_debug_status_listening)
-    SpeechRecognitionStatus.PROCESSING -> stringResource(R.string.guess_who_voice_debug_status_processing)
-    SpeechRecognitionStatus.PERMISSION_DENIED -> stringResource(R.string.guess_who_voice_debug_status_permission)
-    SpeechRecognitionStatus.UNAVAILABLE -> stringResource(R.string.guess_who_voice_debug_status_unavailable)
+    SpeechRecognitionStatus.IDLE -> {
+      stringResource(R.string.guess_who_voice_debug_status_idle)
+    }
+
+    SpeechRecognitionStatus.LISTENING -> {
+      stringResource(R.string.guess_who_voice_debug_status_listening)
+    }
+
+    SpeechRecognitionStatus.PROCESSING -> {
+      stringResource(R.string.guess_who_voice_debug_status_processing)
+    }
+
+    SpeechRecognitionStatus.PERMISSION_DENIED -> {
+      stringResource(R.string.guess_who_voice_debug_status_permission)
+    }
+
+    SpeechRecognitionStatus.UNAVAILABLE -> {
+      stringResource(R.string.guess_who_voice_debug_status_unavailable)
+    }
+
     SpeechRecognitionStatus.ERROR -> {
       val code = state.lastErrorCode ?: -1
       val errorText = stringResource(speechErrorMessageRes(code), code)
@@ -818,21 +848,33 @@ private fun voiceFeedbackText(
   targetName: String,
 ): String? =
   when (result) {
-    VoiceCheckResult.Empty -> null
-    is VoiceCheckResult.NoTraitsRecognized ->
+    VoiceCheckResult.Empty -> {
+      null
+    }
+
+    is VoiceCheckResult.NoTraitsRecognized -> {
       stringResource(R.string.guess_who_voice_feedback_no_traits)
-    is VoiceCheckResult.Contradiction ->
+    }
+
+    is VoiceCheckResult.Contradiction -> {
       stringResource(R.string.guess_who_voice_feedback_contradiction)
-    is VoiceCheckResult.DoesNotMatchTarget ->
+    }
+
+    is VoiceCheckResult.DoesNotMatchTarget -> {
       stringResource(R.string.guess_who_voice_feedback_mismatch, targetName)
-    is VoiceCheckResult.Ambiguous ->
+    }
+
+    is VoiceCheckResult.Ambiguous -> {
       pluralStringResource(
         R.plurals.guess_who_voice_feedback_ambiguous,
         result.matchingCharacterIds.size,
         result.matchingCharacterIds.size,
       )
-    is VoiceCheckResult.UniqueMatch ->
+    }
+
+    is VoiceCheckResult.UniqueMatch -> {
       stringResource(R.string.guess_who_voice_feedback_correct, targetName)
+    }
   }
 
 @Composable

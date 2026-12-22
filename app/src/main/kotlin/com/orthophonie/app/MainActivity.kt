@@ -30,19 +30,24 @@ fun OrthophonAppRoot() {
   val navigator = rememberAppNavigator()
   AppNavigationShell(navigator = navigator) { destination, contentPadding ->
     when (destination) {
-      AppDestination.HOME ->
+      AppDestination.HOME -> {
         HomeScreen(
           onNavigateToExercises = { navigator.navigateTo(AppDestination.EXERCISES) },
           contentPadding = contentPadding,
         )
-      AppDestination.EXERCISES ->
+      }
+
+      AppDestination.EXERCISES -> {
         ExercisesScreen(
           contentPadding = contentPadding,
         )
-      AppDestination.SETTINGS ->
+      }
+
+      AppDestination.SETTINGS -> {
         SettingsScreen(
           contentPadding = contentPadding,
         )
+      }
     }
   }
 }

@@ -9,12 +9,12 @@ import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.VerificationStatus
 import com.orthophonie.app.domain.model.VoiceCheckResult
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class GuessWhoVoiceEngineTest {
   private val characters = BuiltInGuessWhoCatalog.getCharacters()
@@ -92,7 +92,10 @@ class GuessWhoVoiceEngineTest {
 
     val mismatch = GuessWhoVoiceEngine.evaluateTranscript("il porte des lunettes", emma, board)
     assertTrue(mismatch is VoiceCheckResult.DoesNotMatchTarget)
-    assertEquals(setOf(GuessWhoCharacterId.NOAH), (mismatch as VoiceCheckResult.DoesNotMatchTarget).matchingCharacterIds)
+    assertEquals(
+      setOf(GuessWhoCharacterId.NOAH),
+      (mismatch as VoiceCheckResult.DoesNotMatchTarget).matchingCharacterIds,
+    )
 
     val ambiguous = GuessWhoVoiceEngine.evaluateTranscript("elle porte des lunettes", emma, board)
     assertTrue(ambiguous is VoiceCheckResult.Ambiguous)
@@ -118,7 +121,12 @@ class GuessWhoVoiceEngineTest {
     val miss = GuessWhoVoiceEngine.submitTranscript(state, veryLongText)
     assertFalse(miss.isUniqueSuccess)
     assertFalse(miss.wasIgnored)
-    assertEquals(GuessWhoVoiceEngine.MAX_TRANSCRIPT_LENGTH, miss.state.currentRound!!.lastTranscript!!.length)
+    assertEquals(
+      GuessWhoVoiceEngine.MAX_TRANSCRIPT_LENGTH,
+      miss.state.currentRound!!
+        .lastTranscript!!
+        .length,
+    )
     assertFalse(miss.state.currentRound!!.isCompleted)
 
     // Even when incomplete, prototype lets user advance so ASR issues never block progress.

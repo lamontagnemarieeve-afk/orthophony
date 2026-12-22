@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ExercisesScreen.kt:item.isAvailable &amp;&amp; onStart != null &amp;&amp; actionLabelRes != null &amp;&amp; actionTag != null</ID>
+    <ID>ComplexCondition:FrenchSpeechRecognizer.kt:AndroidFrenchSpeechRecognizer$destroyed || checkingSupport || detectedMode != SpeechEngineMode.ON_DEVICE || Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.TIRAMISU</ID>
+    <ID>ComplexCondition:FrenchSpeechRecognizer.kt:AndroidFrenchSpeechRecognizer$destroyed || state.isModelDownloadPending || detectedMode != SpeechEngineMode.ON_DEVICE || Build.VERSION.SDK_INT &lt; Build.VERSION_CODES.TIRAMISU</ID>
+    <ID>CyclomaticComplexMethod:ExercisesScreen.kt:@Composable fun ExercisesScreen</ID>
+    <ID>CyclomaticComplexMethod:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun evaluateTiles: DescriptionCheckResult</ID>
+    <ID>CyclomaticComplexMethod:GuessWhoResourceMapper.kt:GuessWhoResourceMapper$@StringRes fun clueRes: Int</ID>
+    <ID>CyclomaticComplexMethod:GuessWhoVoiceEngine.kt:GuessWhoVoiceEngine$fun parseTraits: ParsedVoiceTraits</ID>
+    <ID>CyclomaticComplexMethod:LexiconExerciseScreen.kt:@Composable private fun LexiconRoundContent</ID>
+    <ID>LongMethod:AppNavigationShell.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable private fun DrawerNavigationLayout</ID>
+    <ID>LongMethod:ExercisesScreen.kt:@Composable fun ExercisesScreen</ID>
+    <ID>LongMethod:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun evaluateTiles: DescriptionCheckResult</ID>
+    <ID>LongMethod:GuessWhoDescribeEngineTest.kt:GuessWhoDescribeEngineTest$@Test fun evaluateTiles_checksFrenchSequenceOrderVerbAgreementAndContradictions</ID>
+    <ID>LongMethod:GuessWhoDescribeExerciseScreen.kt:@Composable private fun GuessWhoDescribeRoundContent</ID>
+    <ID>LongMethod:GuessWhoDescribeExerciseScreen.kt:@Composable private fun GuessWhoDescribeSummaryContent</ID>
+    <ID>LongMethod:GuessWhoDescribeExerciseScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun SentenceBuilderCard</ID>
+    <ID>LongMethod:GuessWhoExerciseScreen.kt:@Composable private fun GuessWhoCharacterCard</ID>
+    <ID>LongMethod:GuessWhoExerciseScreen.kt:@Composable private fun GuessWhoRoundContent</ID>
+    <ID>LongMethod:GuessWhoExerciseScreen.kt:@Composable private fun GuessWhoSummaryContent</ID>
+    <ID>LongMethod:GuessWhoVoiceExerciseScreen.kt:@Composable fun GuessWhoVoiceSessionScreen</ID>
+    <ID>LongMethod:GuessWhoVoiceExerciseScreen.kt:@Composable private fun GuessWhoVoiceRoundContent</ID>
+    <ID>LongMethod:GuessWhoVoiceExerciseScreen.kt:@Composable private fun GuessWhoVoiceSummaryContent</ID>
+    <ID>LongMethod:GuessWhoVoiceExerciseScreen.kt:@Composable private fun VoiceInputCard</ID>
+    <ID>LongMethod:GuessWhoVoiceExerciseScreen.kt:@OptIn(ExperimentalLayoutApi::class) @Composable private fun VoiceDebugCard</ID>
+    <ID>LongMethod:HomeScreen.kt:@Composable fun HomeScreen</ID>
+    <ID>LongMethod:LexiconExerciseScreen.kt:@Composable private fun LexiconOptionCard</ID>
+    <ID>LongMethod:LexiconExerciseScreen.kt:@Composable private fun LexiconRoundContent</ID>
+    <ID>LongMethod:LexiconExerciseScreen.kt:@Composable private fun LexiconSessionSummaryContent</ID>
+    <ID>MatchingDeclarationName:Spacing.kt:AppSpacing</ID>
+    <ID>MatchingDeclarationName:WindowLayout.kt:ScreenLayoutType</ID>
+    <ID>ReturnCount:FrenchSpeechPrompter.kt:AndroidFrenchTtsPrompter$override fun speak</ID>
+    <ID>ReturnCount:FrenchSpeechRecognizer.kt:@StringRes fun speechErrorMessageRes: Int</ID>
+    <ID>ReturnCount:FrenchSpeechRecognizer.kt:AndroidFrenchSpeechRecognizer$override fun downloadFrenchModel</ID>
+    <ID>ReturnCount:FrenchSpeechRecognizer.kt:AndroidFrenchSpeechRecognizer$private fun ensureRecognizer: SpeechRecognizer?</ID>
+    <ID>ReturnCount:FrenchSpeechRecognizer.kt:internal fun selectFrenchLocale: String?</ID>
+    <ID>ReturnCount:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun advanceToNextRound: GuessWhoDescribeSessionState</ID>
+    <ID>ReturnCount:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun appendTile: GuessWhoDescribeSessionState</ID>
+    <ID>ReturnCount:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun clearTiles: GuessWhoDescribeSessionState</ID>
+    <ID>ReturnCount:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun evaluateTiles: DescriptionCheckResult</ID>
+    <ID>ReturnCount:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine$fun removeTileAt: GuessWhoDescribeSessionState</ID>
+    <ID>ReturnCount:GuessWhoSessionEngine.kt:GuessWhoSessionEngine$fun advanceToNextRound: GuessWhoSessionState</ID>
+    <ID>ReturnCount:GuessWhoSessionEngine.kt:GuessWhoSessionEngine$fun submitAnswer: GuessWhoAnswerResult</ID>
+    <ID>ReturnCount:GuessWhoVoiceEngine.kt:GuessWhoVoiceEngine$fun evaluateTranscript: VoiceCheckResult</ID>
+    <ID>ReturnCount:GuessWhoVoiceEngine.kt:GuessWhoVoiceEngine$private fun matches: Boolean</ID>
+    <ID>ReturnCount:LexiconSessionEngine.kt:LexiconSessionEngine$fun advanceToNextRound: LexiconSessionState</ID>
+    <ID>ReturnCount:LexiconSessionEngine.kt:LexiconSessionEngine$fun submitAnswer: LexiconAnswerResult</ID>
+    <ID>TooGenericExceptionCaught:FrenchSpeechRecognizer.kt:AndroidFrenchSpeechRecognizer$e: Exception</ID>
+    <ID>TooManyFunctions:FrenchSpeechRecognizer.kt:AndroidFrenchSpeechRecognizer : SpeechRecognizerClient</ID>
+    <ID>TooManyFunctions:GuessWhoDescribeEngine.kt:GuessWhoDescribeEngine</ID>
+    <ID>TooManyFunctions:GuessWhoDescribeExerciseScreen.kt:com.orthophonie.app.ui.screens.guesswho.GuessWhoDescribeExerciseScreen.kt</ID>
+    <ID>TooManyFunctions:GuessWhoVoiceExerciseScreen.kt:com.orthophonie.app.ui.screens.guesswho.GuessWhoVoiceExerciseScreen.kt</ID>
+  </CurrentIssues>
+</SmellBaseline>
