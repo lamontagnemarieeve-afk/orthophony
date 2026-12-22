@@ -155,19 +155,23 @@ object GuessWhoSessionEngine {
   ): GuessWhoClue {
     val candidates =
       when (stepType) {
-        GuessWhoStepType.ONE_TRAIT ->
+        GuessWhoStepType.ONE_TRAIT -> {
           buildList<GuessWhoClue> {
             add(GuessWhoClue.SingleHairColor(target.hairColor))
             if (target.hasGlasses) add(GuessWhoClue.HasGlasses)
             if (target.hasHat) add(GuessWhoClue.HasHat)
           }
-        GuessWhoStepType.TWO_TRAITS ->
+        }
+
+        GuessWhoStepType.TWO_TRAITS -> {
           buildList<GuessWhoClue> {
             add(GuessWhoClue.GenderAndHair(target.gender, target.hairColor))
             if (target.hasGlasses) add(GuessWhoClue.GenderAndAccessory(target.gender, AccessoryTrait.GLASSES))
             if (target.hasHat) add(GuessWhoClue.GenderAndAccessory(target.gender, AccessoryTrait.HAT))
           }
-        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION ->
+        }
+
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION -> {
           listOf(
             GuessWhoClue.GenderAndAccessories(
               gender = target.gender,
@@ -175,6 +179,7 @@ object GuessWhoSessionEngine {
               hasHat = target.hasHat,
             ),
           )
+        }
       }
 
     val validClues =

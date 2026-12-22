@@ -34,7 +34,7 @@ data class AppSpacing(
  */
 fun appSpacingFor(layoutType: ScreenLayoutType): AppSpacing =
   when (layoutType) {
-    ScreenLayoutType.COMPACT ->
+    ScreenLayoutType.COMPACT -> {
       AppSpacing(
         screenHorizontal = 16.dp,
         screenVertical = 20.dp,
@@ -42,7 +42,9 @@ fun appSpacingFor(layoutType: ScreenLayoutType): AppSpacing =
         itemGap = 12.dp,
         cardPadding = 20.dp,
       )
-    ScreenLayoutType.MEDIUM ->
+    }
+
+    ScreenLayoutType.MEDIUM -> {
       AppSpacing(
         screenHorizontal = 32.dp,
         screenVertical = 28.dp,
@@ -50,7 +52,9 @@ fun appSpacingFor(layoutType: ScreenLayoutType): AppSpacing =
         itemGap = 16.dp,
         cardPadding = 24.dp,
       )
-    ScreenLayoutType.EXPANDED ->
+    }
+
+    ScreenLayoutType.EXPANDED -> {
       AppSpacing(
         screenHorizontal = 48.dp,
         screenVertical = 36.dp,
@@ -58,6 +62,7 @@ fun appSpacingFor(layoutType: ScreenLayoutType): AppSpacing =
         itemGap = 20.dp,
         cardPadding = 28.dp,
       )
+    }
   }
 
 val LocalAppSpacing = staticCompositionLocalOf { AppSpacing() }

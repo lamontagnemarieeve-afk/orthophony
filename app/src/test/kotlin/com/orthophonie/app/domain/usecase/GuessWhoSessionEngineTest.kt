@@ -7,11 +7,11 @@ import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
 import com.orthophonie.app.domain.model.VerificationStatus
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class GuessWhoSessionEngineTest {
   @Test
@@ -33,7 +33,13 @@ class GuessWhoSessionEngineTest {
     assertEquals(6, session.rounds.size)
     assertEquals(0, session.currentRoundIndex)
     assertFalse(session.isSessionFinished)
-    assertEquals(6, session.targetCharacters.map { it.id }.distinct().size)
+    assertEquals(
+      6,
+      session.targetCharacters
+        .map { it.id }
+        .distinct()
+        .size,
+    )
 
     assertEquals(
       listOf(
@@ -51,7 +57,13 @@ class GuessWhoSessionEngineTest {
       val clue = round.prompt.clue
       val target = round.prompt.targetCharacter
       assertEquals(round.prompt.stepType.optionCount, round.options.size)
-      assertEquals(round.options.size, round.options.map { it.id }.distinct().size)
+      assertEquals(
+        round.options.size,
+        round.options
+          .map { it.id }
+          .distinct()
+          .size,
+      )
       assertTrue(target in round.options)
 
       val matchingOptions = round.options.filter { clue.matches(it) }
@@ -110,7 +122,9 @@ class GuessWhoSessionEngineTest {
     assertEquals(0, skipped.currentRoundIndex)
 
     repeat(state.rounds.size) { index ->
-      val targetId = state.currentRound!!.prompt.targetCharacter.id
+      val targetId =
+        state.currentRound!!
+          .prompt.targetCharacter.id
       state = GuessWhoSessionEngine.submitAnswer(state, targetId).state
       assertEquals(index + 1, state.completedCount)
       state = GuessWhoSessionEngine.advanceToNextRound(state)

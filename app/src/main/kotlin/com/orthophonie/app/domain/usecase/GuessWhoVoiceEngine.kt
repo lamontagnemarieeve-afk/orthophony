@@ -41,13 +41,13 @@ object GuessWhoVoiceEngine {
   private val BrownRegex = Regex("\\b(brun|brune|bruns|brunes|chatain|chatains|marron|fonce|fonces|foncee|foncees)\\b")
 
   private val NegatedGlassesRegex =
-    Regex("\\b(?:sans|pas\\s+de|pas\\s+d'|ni\\s+de|ni|aucun|aucune|aucunes)\\s+(?:des?\\s+|les?\\s+)?lunettes?\\b")
+    Regex("""\b(?:sans|pas\s+de|pas\s+d'|ni\s+de|ni|aucun|aucune|aucunes)\s+(?:des?\s+|les?\s+)?lunettes?\b""")
   private val PositiveGlassesRegex = Regex("\\blunettes?\\b")
 
   private val NegatedHatRegex =
     Regex(
-      "\\b(?:sans|pas\\s+de|pas\\s+d'|ni\\s+de|ni|aucun|aucune)\\s+" +
-        "(?:un\\s+|une\\s+|des?\\s+|le\\s+|la\\s+|les?\\s+)?(?:chapeaux?|casquettes?|bonnets?)\\b",
+      """\b(?:sans|pas\s+de|pas\s+d'|ni\s+de|ni|aucun|aucune)\s+""" +
+        """(?:un\s+|une\s+|des?\s+|le\s+|la\s+|les?\s+)?(?:chapeaux?|casquettes?|bonnets?)\b""",
     )
   private val PositiveHatRegex = Regex("\\b(?:chapeaux?|casquettes?|bonnets?)\\b")
 

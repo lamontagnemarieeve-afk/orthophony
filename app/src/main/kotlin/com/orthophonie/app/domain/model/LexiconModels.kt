@@ -3,7 +3,9 @@ package com.orthophonie.app.domain.model
 /**
  * Starter lexical themes grounded in everyday functional vocabulary.
  */
-enum class LexiconThemeId(val ontologyKey: String) {
+enum class LexiconThemeId(
+  val ontologyKey: String,
+) {
   HYGIENE("theme.hygiene"),
   ANIMALS("theme.animals"),
 }
@@ -11,7 +13,9 @@ enum class LexiconThemeId(val ontologyKey: String) {
 /**
  * Stable identifiers for concrete vocabulary items decoupled from localized strings.
  */
-enum class LexiconWordId(val themeId: LexiconThemeId) {
+enum class LexiconWordId(
+  val themeId: LexiconThemeId,
+) {
   TOOTHBRUSH(LexiconThemeId.HYGIENE),
   SOAP(LexiconThemeId.HYGIENE),
   TOWEL(LexiconThemeId.HYGIENE),

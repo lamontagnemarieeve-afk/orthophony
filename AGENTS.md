@@ -7,6 +7,8 @@ Run on Windows (`.\gradlew.bat`) or Linux/macOS/CI (`./gradlew`; ensure `JAVA_HO
 
 - **Unit tests & Lint (required before finishing):**
   `.\gradlew.bat testDebugUnitTest lintDebug`
+- **Formatting & static analysis:**
+  `.\gradlew.bat spotlessCheck detekt` (auto-format with `.\gradlew.bat spotlessApply`)
 - **Debug APK build:**
   `.\gradlew.bat assembleDebug`
 - **Instrumented UI tests (when UI changes and an emulator/device is available):**
@@ -22,7 +24,7 @@ All tests and Android Lint warnings/errors must pass cleanly (CI-ready). Never s
 - **Architecture Decision Records (ADRs):** Document significant architectural decisions in `docs/adr/` (e.g., `0001-short-title.md`) using `docs/adr/template.md` (Michael Nygard's format: `Status`, `Context`, `Decision`, `Consequences`). Never edit or delete an accepted ADR when reversing a decision—mark it `Superseded` and create a new ADR.
 - **Domain Ontology:** Consult `docs/ontology/` (`README.md`, `competency-questions.md`, `concepts.md`, `sources.md`) before introducing clinical terms, exercise concepts, or `domain` models, and keep it updated with stable IDs, canonical French (`fr`) terms, and cited evidence as features evolve.
 - **Rebranding Separation:** Keep the internal Kotlin namespace `com.orthophonie.app` decoupled from `APP_APPLICATION_ID` in `gradle.properties` (see `README.md`).
-- **Code Style:** Follow `kotlin.code.style=official` (2-space indentation, matching existing sources and `.idea/codeStyles/Project.xml`).
+- **Code Style:** Follow `.editorconfig` (2-space indentation for `.kt`/`.kts`, 4-space for `.xml`, `max_line_length = 120`, UTF-8, LF) and `.gitattributes` (LF default, CRLF for `.bat`/`.cmd`). Also matches `kotlin.code.style=official` naming/layout conventions and `.idea/codeStyles/Project.xml`.
 - **Localization:** Primary target language is **French (`fr`)**, structured for easy multi-language expansion. Put all user-facing copy in Android string resources (`res/values/strings.xml`, `values-fr/`, etc.)—never hardcode display strings in Kotlin/Compose.
 
 ## Dependency Governance

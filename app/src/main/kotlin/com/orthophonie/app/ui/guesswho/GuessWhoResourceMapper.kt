@@ -26,14 +26,40 @@ data class GuessWhoCharacterResources(
 object GuessWhoResourceMapper {
   fun characterResources(id: GuessWhoCharacterId): GuessWhoCharacterResources =
     when (id) {
-      GuessWhoCharacterId.EMMA -> GuessWhoCharacterResources(R.string.guess_who_name_emma, R.drawable.guess_who_emma)
-      GuessWhoCharacterId.ZOE -> GuessWhoCharacterResources(R.string.guess_who_name_zoe, R.drawable.guess_who_zoe)
-      GuessWhoCharacterId.CLAIRE -> GuessWhoCharacterResources(R.string.guess_who_name_claire, R.drawable.guess_who_claire)
-      GuessWhoCharacterId.JADE -> GuessWhoCharacterResources(R.string.guess_who_name_jade, R.drawable.guess_who_jade)
-      GuessWhoCharacterId.LUCAS -> GuessWhoCharacterResources(R.string.guess_who_name_lucas, R.drawable.guess_who_lucas)
-      GuessWhoCharacterId.NOAH -> GuessWhoCharacterResources(R.string.guess_who_name_noah, R.drawable.guess_who_noah)
-      GuessWhoCharacterId.LEO -> GuessWhoCharacterResources(R.string.guess_who_name_leo, R.drawable.guess_who_leo)
-      GuessWhoCharacterId.HUGO -> GuessWhoCharacterResources(R.string.guess_who_name_hugo, R.drawable.guess_who_hugo)
+      GuessWhoCharacterId.EMMA -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_emma, R.drawable.guess_who_emma)
+      }
+
+      GuessWhoCharacterId.ZOE -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_zoe, R.drawable.guess_who_zoe)
+      }
+
+      GuessWhoCharacterId.CLAIRE -> {
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_claire,
+          R.drawable.guess_who_claire,
+        )
+      }
+
+      GuessWhoCharacterId.JADE -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_jade, R.drawable.guess_who_jade)
+      }
+
+      GuessWhoCharacterId.LUCAS -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_lucas, R.drawable.guess_who_lucas)
+      }
+
+      GuessWhoCharacterId.NOAH -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_noah, R.drawable.guess_who_noah)
+      }
+
+      GuessWhoCharacterId.LEO -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_leo, R.drawable.guess_who_leo)
+      }
+
+      GuessWhoCharacterId.HUGO -> {
+        GuessWhoCharacterResources(R.string.guess_who_name_hugo, R.drawable.guess_who_hugo)
+      }
     }
 
   @StringRes
@@ -47,44 +73,60 @@ object GuessWhoResourceMapper {
   @StringRes
   fun clueRes(clue: GuessWhoClue): Int =
     when (clue) {
-      is GuessWhoClue.SingleHairColor ->
+      is GuessWhoClue.SingleHairColor -> {
         when (clue.hairColor) {
           HairColor.BLOND -> R.string.guess_who_clue_blond_hair
           HairColor.BROWN -> R.string.guess_who_clue_brown_hair
         }
-      GuessWhoClue.HasGlasses -> R.string.guess_who_clue_glasses
-      GuessWhoClue.HasHat -> R.string.guess_who_clue_hat
-      is GuessWhoClue.GenderAndHair ->
+      }
+
+      GuessWhoClue.HasGlasses -> {
+        R.string.guess_who_clue_glasses
+      }
+
+      GuessWhoClue.HasHat -> {
+        R.string.guess_who_clue_hat
+      }
+
+      is GuessWhoClue.GenderAndHair -> {
         when (clue.gender to clue.hairColor) {
           CharacterGender.FEMININE to HairColor.BLOND -> R.string.guess_who_clue_she_blond_hair
           CharacterGender.FEMININE to HairColor.BROWN -> R.string.guess_who_clue_she_brown_hair
           CharacterGender.MASCULINE to HairColor.BLOND -> R.string.guess_who_clue_he_blond_hair
           else -> R.string.guess_who_clue_he_brown_hair
         }
-      is GuessWhoClue.GenderAndAccessory ->
+      }
+
+      is GuessWhoClue.GenderAndAccessory -> {
         when (clue.gender to clue.accessory) {
           CharacterGender.FEMININE to AccessoryTrait.GLASSES -> R.string.guess_who_clue_she_glasses
           CharacterGender.FEMININE to AccessoryTrait.HAT -> R.string.guess_who_clue_she_hat
           CharacterGender.MASCULINE to AccessoryTrait.GLASSES -> R.string.guess_who_clue_he_glasses
           else -> R.string.guess_who_clue_he_hat
         }
-      is GuessWhoClue.GenderAndAccessories ->
+      }
+
+      is GuessWhoClue.GenderAndAccessories -> {
         when (clue.gender) {
-          CharacterGender.FEMININE ->
+          CharacterGender.FEMININE -> {
             when {
               clue.hasGlasses && clue.hasHat -> R.string.guess_who_clue_she_glasses_and_hat
               clue.hasGlasses -> R.string.guess_who_clue_she_glasses_no_hat
               clue.hasHat -> R.string.guess_who_clue_she_hat_no_glasses
               else -> R.string.guess_who_clue_she_neither
             }
-          CharacterGender.MASCULINE ->
+          }
+
+          CharacterGender.MASCULINE -> {
             when {
               clue.hasGlasses && clue.hasHat -> R.string.guess_who_clue_he_glasses_and_hat
               clue.hasGlasses -> R.string.guess_who_clue_he_glasses_no_hat
               clue.hasHat -> R.string.guess_who_clue_he_hat_no_glasses
               else -> R.string.guess_who_clue_he_neither
             }
+          }
         }
+      }
     }
 
   @StringRes

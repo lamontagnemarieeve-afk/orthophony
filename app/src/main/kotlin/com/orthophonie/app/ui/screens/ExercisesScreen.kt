@@ -157,7 +157,10 @@ fun ExercisesScreen(
 
   BackHandler(enabled = subRoute != ExercisesSubRoute.OVERVIEW) {
     when (subRoute) {
-      ExercisesSubRoute.LEXICON_SESSION -> subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
+      ExercisesSubRoute.LEXICON_SESSION -> {
+        subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
+      }
+
       ExercisesSubRoute.MORPHOSYNTAX_SESSION,
       ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION,
       ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION,
@@ -167,22 +170,30 @@ fun ExercisesScreen(
         }
         subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name
       }
+
       ExercisesSubRoute.LEXICON_THEMES,
       ExercisesSubRoute.MORPHOSYNTAX_MODES,
-      -> subRouteName = ExercisesSubRoute.OVERVIEW.name
-      ExercisesSubRoute.OVERVIEW -> Unit
+      -> {
+        subRouteName = ExercisesSubRoute.OVERVIEW.name
+      }
+
+      ExercisesSubRoute.OVERVIEW -> {
+        Unit
+      }
     }
   }
 
   when (subRoute) {
-    ExercisesSubRoute.OVERVIEW ->
+    ExercisesSubRoute.OVERVIEW -> {
       ExercisesOverviewContent(
         modifier = modifier,
         contentPadding = contentPadding,
         onOpenLexicon = { subRouteName = ExercisesSubRoute.LEXICON_THEMES.name },
         onOpenMorphosyntax = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
       )
-    ExercisesSubRoute.LEXICON_THEMES ->
+    }
+
+    ExercisesSubRoute.LEXICON_THEMES -> {
       LexiconThemePickerScreen(
         themes = themes,
         onSelectTheme = { themeId ->
@@ -195,6 +206,8 @@ fun ExercisesScreen(
         modifier = modifier,
         contentPadding = contentPadding,
       )
+    }
+
     ExercisesSubRoute.LEXICON_SESSION -> {
       val activeSession = sessionState
       if (activeSession == null) {
@@ -221,7 +234,8 @@ fun ExercisesScreen(
         )
       }
     }
-    ExercisesSubRoute.MORPHOSYNTAX_MODES ->
+
+    ExercisesSubRoute.MORPHOSYNTAX_MODES -> {
       GuessWhoModePickerScreen(
         onSelectMode = { mode ->
           when (mode) {
@@ -229,10 +243,12 @@ fun ExercisesScreen(
               guessWhoSessionState = GuessWhoSessionEngine.createSession(guessWhoCharacters, random)
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_SESSION.name
             }
+
             GuessWhoMode.DESCRIBE -> {
               guessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(guessWhoCharacters, random)
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION.name
             }
+
             GuessWhoMode.VOICE -> {
               speechRecognizer.clearSessionData()
               guessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(guessWhoCharacters, random)
@@ -244,6 +260,8 @@ fun ExercisesScreen(
         modifier = modifier,
         contentPadding = contentPadding,
       )
+    }
+
     ExercisesSubRoute.MORPHOSYNTAX_SESSION -> {
       val activeGuessWho =
         guessWhoSessionState
@@ -267,6 +285,7 @@ fun ExercisesScreen(
         contentPadding = contentPadding,
       )
     }
+
     ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION -> {
       val activeDescribe =
         guessWhoDescribeSessionState
@@ -299,6 +318,7 @@ fun ExercisesScreen(
         contentPadding = contentPadding,
       )
     }
+
     ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION -> {
       val activeVoice =
         guessWhoVoiceSessionState

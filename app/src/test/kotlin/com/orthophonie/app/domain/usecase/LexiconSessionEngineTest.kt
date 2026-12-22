@@ -10,12 +10,12 @@ import com.orthophonie.app.domain.model.LexiconWord
 import com.orthophonie.app.domain.model.LexiconWordId
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.VerificationStatus
-import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.random.Random
 
 class LexiconSessionEngineTest {
   @Test

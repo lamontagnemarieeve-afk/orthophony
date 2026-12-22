@@ -3,7 +3,9 @@ package com.orthophonie.app.domain.model
 /**
  * Immutable ontology pillar identifiers mapped 1:1 to `docs/ontology/concepts.md`.
  */
-enum class PillarId(val ontologyId: String) {
+enum class PillarId(
+  val ontologyId: String,
+) {
   LEXICON("pillar.lexicon"),
   VERBAL_WORKING_MEMORY("pillar.verbal_working_memory"),
   METAPHONOLOGY_LITERACY("pillar.metaphonology_literacy"),
@@ -15,7 +17,9 @@ enum class PillarId(val ontologyId: String) {
 /**
  * WHO ICF (CIF) dimensions tracked for each clinical target.
  */
-enum class IcfDimension(val ontologyId: String) {
+enum class IcfDimension(
+  val ontologyId: String,
+) {
   BODY_FUNCTIONS_STRUCTURES("icf.body_functions_structures"),
   ACTIVITIES_PARTICIPATION("icf.activities_participation"),
   ENVIRONMENTAL_FACTORS("icf.environmental_factors"),
@@ -25,7 +29,9 @@ enum class IcfDimension(val ontologyId: String) {
 /**
  * Autonomy classification determining whether an activity can be verified on-device.
  */
-enum class InteractionTier(val ontologyId: String) {
+enum class InteractionTier(
+  val ontologyId: String,
+) {
   INDEPENDENT_APP_VERIFIABLE("interaction.independent_app_verifiable"),
   HYBRID_PARTNER_ASSISTED("interaction.hybrid_partner_assisted"),
   FUTURE_SENSOR_GATED("interaction.future_sensor_gated"),
@@ -34,7 +40,9 @@ enum class InteractionTier(val ontologyId: String) {
 /**
  * Multimodal supports paired with clinical exercises to reduce working-memory load.
  */
-enum class SupportModality(val ontologyId: String) {
+enum class SupportModality(
+  val ontologyId: String,
+) {
   SPOKEN_AUDIO("modality.spoken_audio"),
   AAC_PICTOGRAM("modality.aac_pictogram"),
   ORTHOGRAPHIC_PRINT("modality.orthographic_print"),

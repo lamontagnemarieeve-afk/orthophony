@@ -66,9 +66,7 @@ class AppNavigator(
 }
 
 @Composable
-fun rememberAppNavigator(
-  initialDestination: AppDestination = AppDestination.HOME,
-): AppNavigator =
+fun rememberAppNavigator(initialDestination: AppDestination = AppDestination.HOME): AppNavigator =
   rememberSaveable(initialDestination, saver = AppNavigator.Saver) {
     AppNavigator(initialDestination = initialDestination)
   }

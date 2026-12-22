@@ -76,7 +76,9 @@ internal const val GUESS_WHO_DESCRIBE_FEEDBACK_TAG = "guess_who_describe_feedbac
 private val TargetAvatarSize = 96.dp
 private val CandidateAvatarSize = 60.dp
 private val SummaryAvatarSize = 68.dp
-private const val NonMatchingCandidateAlpha = 0.38f
+private const val NON_MATCHING_CANDIDATE_ALPHA = 0.38f
+private const val TARGET_PANEL_WEIGHT = 0.42f
+private const val CANDIDATES_PANEL_WEIGHT = 0.58f
 
 private val TileBankGroups =
   listOf(
@@ -153,7 +155,10 @@ private fun GuessWhoDescribeRoundContent(
   val spacing = AppTheme.spacing
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val targetName = stringResource(GuessWhoResourceMapper.characterResources(round.targetCharacter.id).nameRes)
-  val sentenceText = round.selectedTiles.map { stringResource(GuessWhoResourceMapper.tileLabelRes(it)) }.joinToString(" ")
+  val sentenceText =
+    round.selectedTiles
+      .map { stringResource(GuessWhoResourceMapper.tileLabelRes(it)) }
+      .joinToString(" ")
 
   LaunchedEffect(round.index, round.isCompleted) {
     if (round.isCompleted && sentenceText.isNotBlank()) {
@@ -182,12 +187,12 @@ private fun GuessWhoDescribeRoundContent(
       TargetCharacterCard(
         round = round,
         targetName = targetName,
-        modifier = Modifier.weight(0.42f),
+        modifier = Modifier.weight(TARGET_PANEL_WEIGHT),
       )
       CandidatesBoardCard(
         round = round,
         columns = 2,
-        modifier = Modifier.weight(0.58f),
+        modifier = Modifier.weight(CANDIDATES_PANEL_WEIGHT),
       )
     }
   } else {
@@ -382,7 +387,7 @@ private fun CandidateMiniCard(
   OutlinedCard(
     modifier =
       modifier
-        .alpha(if (isDimmed) NonMatchingCandidateAlpha else 1f)
+        .alpha(if (isDimmed) NON_MATCHING_CANDIDATE_ALPHA else 1f)
         .semantics(mergeDescendants = true) { contentDescription = statusCd },
     shape = MaterialTheme.shapes.medium,
     border = BorderStroke(width = if (isHighlightedMatch || isTarget) 2.dp else 1.dp, color = borderColor),
@@ -562,15 +567,23 @@ private fun WordTileChip(
   val spacing = AppTheme.spacing
   val (containerColor, contentColor) =
     when (role) {
-      DescriptionTileRole.SUBJECT ->
+      DescriptionTileRole.SUBJECT -> {
         MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-      DescriptionTileRole.VERB ->
+      }
+
+      DescriptionTileRole.VERB -> {
         MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-      DescriptionTileRole.POSITIVE_TRAIT ->
+      }
+
+      DescriptionTileRole.POSITIVE_TRAIT -> {
         MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+      }
+
       DescriptionTileRole.CONNECTOR,
       DescriptionTileRole.NEGATION_TRAIT,
-      -> MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+      -> {
+        MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+      }
     }
 
   Surface(
@@ -604,19 +617,29 @@ private fun describeFeedbackText(
   targetName: String,
 ): String? =
   when (result) {
-    DescriptionCheckResult.Empty -> null
-    is DescriptionCheckResult.SyntaxProblem ->
+    DescriptionCheckResult.Empty -> {
+      null
+    }
+
+    is DescriptionCheckResult.SyntaxProblem -> {
       stringResource(GuessWhoResourceMapper.syntaxIssueRes(result.issue))
-    is DescriptionCheckResult.DoesNotMatchTarget ->
+    }
+
+    is DescriptionCheckResult.DoesNotMatchTarget -> {
       stringResource(R.string.guess_who_describe_feedback_mismatch, targetName)
-    is DescriptionCheckResult.Ambiguous ->
+    }
+
+    is DescriptionCheckResult.Ambiguous -> {
       pluralStringResource(
         R.plurals.guess_who_describe_feedback_ambiguous,
         result.matchingCharacterIds.size,
         result.matchingCharacterIds.size,
       )
-    is DescriptionCheckResult.UniqueMatch ->
+    }
+
+    is DescriptionCheckResult.UniqueMatch -> {
       stringResource(R.string.guess_who_describe_feedback_correct, targetName)
+    }
   }
 
 @Composable

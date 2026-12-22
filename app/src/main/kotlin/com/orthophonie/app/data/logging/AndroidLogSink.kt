@@ -17,16 +17,25 @@ class AndroidLogSink(
     if (!isLoggable(event.level)) return
     val throwable = event.throwable
     when (event.level) {
-      LogLevel.VERBOSE ->
+      LogLevel.VERBOSE -> {
         if (throwable != null) Log.v(event.tag, event.message, throwable) else Log.v(event.tag, event.message)
-      LogLevel.DEBUG ->
+      }
+
+      LogLevel.DEBUG -> {
         if (throwable != null) Log.d(event.tag, event.message, throwable) else Log.d(event.tag, event.message)
-      LogLevel.INFO ->
+      }
+
+      LogLevel.INFO -> {
         if (throwable != null) Log.i(event.tag, event.message, throwable) else Log.i(event.tag, event.message)
-      LogLevel.WARN ->
+      }
+
+      LogLevel.WARN -> {
         if (throwable != null) Log.w(event.tag, event.message, throwable) else Log.w(event.tag, event.message)
-      LogLevel.ERROR ->
+      }
+
+      LogLevel.ERROR -> {
         if (throwable != null) Log.e(event.tag, event.message, throwable) else Log.e(event.tag, event.message)
+      }
     }
   }
 }

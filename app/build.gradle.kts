@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.compose.compiler)
+  alias(libs.plugins.detekt)
 }
 
 android {
@@ -50,6 +51,13 @@ kotlin {
   compilerOptions {
     jvmTarget.set(JvmTarget.JVM_17)
   }
+}
+
+detekt {
+  buildUponDefaultConfig = true
+  allRules = false
+  config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+  baseline.set(rootProject.file("config/detekt/baseline.xml"))
 }
 
 dependencies {

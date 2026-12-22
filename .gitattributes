@@ -1,0 +1,17 @@
+# Normalize line endings to LF by default across all platforms.
+* text=auto eol=lf
+
+# Windows batch scripts require CRLF.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Unix shell scripts must always use LF.
+*.sh text eol=lf
+gradlew text eol=lf
+
+# Binary assets.
+*.webp binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.jar binary
