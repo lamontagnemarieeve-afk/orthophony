@@ -2,9 +2,7 @@ package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionCheckResult
-import com.orthophonie.app.domain.model.DescriptionSyntaxIssue
 import com.orthophonie.app.domain.model.DescriptionTileId
-import com.orthophonie.app.domain.model.DescriptionTileRole
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoDescribeRound
@@ -17,13 +15,18 @@ import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
 import com.orthophonie.app.domain.model.VerificationStatus
+import com.orthophonie.app.domain.morphosyntax.DescriptionGrammar
+import com.orthophonie.app.domain.morphosyntax.DescriptionGrammarResult
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
 import kotlin.random.Random
 
 /**
  * Pure Kotlin state machine for the expressive tile-built "Who is it?" (*Qui est-ce ?*) session.
  *
- * Combines `primitive.sequence_ordering` (grammatical French tile order) with deterministic
- * uniqueness checking against the round's candidate board.
+ * Open/Closed with respect to language: delegates clause validation and minimal clue generation
+ * to the active [MorphosyntaxLanguagePack]'s [DescriptionGrammar], while enforcing language-neutral
+ * candidate uniqueness checking.
  */
 object GuessWhoDescribeEngine {
   private const val TARGET_ID = "target.expressive_attribute_description"
@@ -63,17 +66,19 @@ object GuessWhoDescribeEngine {
   fun createSession(
     characters: List<GuessWhoCharacter>,
     random: Random = Random.Default,
+    languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(),
   ): GuessWhoDescribeSessionState {
     require(characters.size >= DefaultStepProgression.size) {
       "A Guess Who describe session needs at least ${DefaultStepProgression.size} characters, found ${characters.size}."
     }
 
+    val grammar = languagePack.descriptionGrammar
     val targets = characters.shuffled(random).take(DefaultStepProgression.size)
     val totalRounds = targets.size
     val rounds =
       targets.mapIndexed { index, target ->
         val stepType = DefaultStepProgression[index]
-        val candidates = pickCandidates(target, stepType, characters, random)
+        val candidates = pickCandidates(target, stepType, characters, grammar, random)
         GuessWhoDescribeRound(
           index = index,
           totalRounds = totalRounds,
@@ -84,7 +89,10 @@ object GuessWhoDescribeEngine {
         )
       }
 
-    return GuessWhoDescribeSessionState(rounds = rounds)
+    return GuessWhoDescribeSessionState(
+      rounds = rounds,
+      languageCode = languagePack.languageCode,
+    )
   }
 
   fun appendTile(
@@ -126,7 +134,10 @@ object GuessWhoDescribeEngine {
     }
   }
 
-  fun submitDescription(state: GuessWhoDescribeSessionState): GuessWhoDescribeSubmitResult {
+  fun submitDescription(
+    state: GuessWhoDescribeSessionState,
+    languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(state.languageCode),
+  ): GuessWhoDescribeSubmitResult {
     val round = state.currentRound
     if (round == null || round.isCompleted) {
       return GuessWhoDescribeSubmitResult(
@@ -137,7 +148,13 @@ object GuessWhoDescribeEngine {
       )
     }
 
-    val result = evaluateTiles(round.selectedTiles, round.targetCharacter, round.candidates)
+    val result =
+      evaluateTiles(
+        tiles = round.selectedTiles,
+        target = round.targetCharacter,
+        candidates = round.candidates,
+        grammar = languagePack.descriptionGrammar,
+      )
     val isUniqueSuccess = result is DescriptionCheckResult.UniqueMatch
     val isFailureAttempt = result !is DescriptionCheckResult.Empty && !isUniqueSuccess
 
@@ -170,100 +187,25 @@ object GuessWhoDescribeEngine {
   }
 
   /**
-   * Validates basic French tile order (`SUBJECT VERB TRAIT (AND TRAIT | NEGATION)*`),
-   * verb/trait agreement, contradictions, and uniqueness across [candidates].
+   * Validates tile order and semantics via [grammar], then checks uniqueness across [candidates].
    */
   fun evaluateTiles(
     tiles: List<DescriptionTileId>,
     target: GuessWhoCharacter,
     candidates: List<GuessWhoCharacter>,
+    grammar: DescriptionGrammar = MorphosyntaxLanguageRegistry.resolve().descriptionGrammar,
   ): DescriptionCheckResult {
     if (tiles.isEmpty()) return DescriptionCheckResult.Empty
 
-    val first = tiles[0]
-    if (first.role != DescriptionTileRole.SUBJECT) {
-      val issue =
-        if (tiles.any { it.role == DescriptionTileRole.SUBJECT }) {
-          DescriptionSyntaxIssue.WRONG_ORDER
-        } else {
-          DescriptionSyntaxIssue.MISSING_SUBJECT
-        }
-      return DescriptionCheckResult.SyntaxProblem(issue)
-    }
-
-    if (tiles.size == 1) {
-      return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_VERB)
-    }
-    val verb = tiles[1]
-    if (verb.role != DescriptionTileRole.VERB) {
-      val issue =
-        if (tiles.drop(1).any { it.role == DescriptionTileRole.VERB }) {
-          DescriptionSyntaxIssue.WRONG_ORDER
-        } else {
-          DescriptionSyntaxIssue.MISSING_VERB
-        }
-      return DescriptionCheckResult.SyntaxProblem(issue)
-    }
-
-    if (tiles.size == 2) {
-      return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT)
-    }
-    val firstTrait = tiles[2]
-    if (firstTrait.role != DescriptionTileRole.POSITIVE_TRAIT) {
-      return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
-    }
-
-    val traits = mutableListOf(firstTrait)
-    var index = 3
-    while (index < tiles.size) {
-      val token = tiles[index]
-      when (token.role) {
-        DescriptionTileRole.CONNECTOR -> {
-          val next =
-            tiles.getOrNull(index + 1)
-              ?: return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_TRAIT)
-          if (next.role != DescriptionTileRole.POSITIVE_TRAIT) {
-            return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
-          }
-          traits += next
-          index += 2
-        }
-
-        DescriptionTileRole.NEGATION_TRAIT -> {
-          traits += token
-          index += 1
-        }
-
-        else -> {
-          return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
-        }
+    val parsed =
+      when (val validation = grammar.validate(tiles)) {
+        is DescriptionGrammarResult.SyntaxProblem -> return DescriptionCheckResult.SyntaxProblem(validation.issue)
+        is DescriptionGrammarResult.Valid -> validation
       }
-    }
 
-    if (verb == DescriptionTileId.VERB_WEARS &&
-      traits.any { it == DescriptionTileId.TRAIT_BLOND_HAIR || it == DescriptionTileId.TRAIT_BROWN_HAIR }
-    ) {
-      return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.VERB_TRAIT_MISMATCH)
-    }
-
-    if (traits.size != traits.distinct().size) {
-      return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.DUPLICATE_TRAIT)
-    }
-
-    val traitSet = traits.toSet()
-    val hasContradiction =
-      (DescriptionTileId.TRAIT_BLOND_HAIR in traitSet && DescriptionTileId.TRAIT_BROWN_HAIR in traitSet) ||
-        (DescriptionTileId.TRAIT_GLASSES in traitSet && DescriptionTileId.TRAIT_NO_GLASSES in traitSet) ||
-        (DescriptionTileId.TRAIT_HAT in traitSet && DescriptionTileId.TRAIT_NO_HAT in traitSet)
-    if (hasContradiction) {
-      return DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.CONTRADICTION)
-    }
-
-    val expectedGender =
-      if (first == DescriptionTileId.SUBJECT_HE) CharacterGender.MASCULINE else CharacterGender.FEMININE
     val matchingIds =
       candidates
-        .filter { candidate -> matchesCharacter(candidate, expectedGender, traitSet) }
+        .filter { candidate -> matchesCharacter(candidate, parsed.gender, parsed.traits) }
         .map { it.id }
         .toSet()
 
@@ -297,13 +239,14 @@ object GuessWhoDescribeEngine {
     target: GuessWhoCharacter,
     stepType: GuessWhoDescribeStepType,
     characters: List<GuessWhoCharacter>,
+    grammar: DescriptionGrammar,
     random: Random,
   ): List<GuessWhoCharacter> {
     val others = characters.filter { it.id != target.id }
     val selectedDistractors =
       when (stepType) {
-        GuessWhoDescribeStepType.SIMPLE_CLAUSE -> pickSimpleClauseDistractors(target, others, random)
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION -> pickCompoundDistractors(target, others, random)
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE -> pickSimpleClauseDistractors(target, others, grammar, random)
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION -> pickCompoundDistractors(target, others, grammar, random)
       }
     return (listOf(target) + selectedDistractors).shuffled(random)
   }
@@ -311,9 +254,10 @@ object GuessWhoDescribeEngine {
   private fun pickSimpleClauseDistractors(
     target: GuessWhoCharacter,
     others: List<GuessWhoCharacter>,
+    grammar: DescriptionGrammar,
     random: Random,
   ): List<GuessWhoCharacter> {
-    val simpleClues = simplePositiveCluesFor(target)
+    val simpleClues = grammar.simplePositiveCluesFor(target)
     val pairs =
       buildList {
         for (i in others.indices) {
@@ -322,7 +266,7 @@ object GuessWhoDescribeEngine {
             val board = listOf(target) + pair
             val hasUniqueSimpleClue =
               simpleClues.any { tiles ->
-                evaluateTiles(tiles, target, board) is DescriptionCheckResult.UniqueMatch
+                evaluateTiles(tiles, target, board, grammar) is DescriptionCheckResult.UniqueMatch
               }
             if (hasUniqueSimpleClue && pair.any { it.gender == target.gender }) {
               add(pair)
@@ -339,9 +283,10 @@ object GuessWhoDescribeEngine {
   private fun pickCompoundDistractors(
     target: GuessWhoCharacter,
     others: List<GuessWhoCharacter>,
+    grammar: DescriptionGrammar,
     random: Random,
   ): List<GuessWhoCharacter> {
-    val simpleClues = simplePositiveCluesFor(target)
+    val simpleClues = grammar.simplePositiveCluesFor(target)
     val triples =
       buildList {
         for (i in others.indices) {
@@ -351,7 +296,7 @@ object GuessWhoDescribeEngine {
               val board = listOf(target) + triple
               val noSimpleClueIsUnique =
                 simpleClues.none { tiles ->
-                  evaluateTiles(tiles, target, board) is DescriptionCheckResult.UniqueMatch
+                  evaluateTiles(tiles, target, board, grammar) is DescriptionCheckResult.UniqueMatch
                 }
               if (noSimpleClueIsUnique) {
                 add(triple)
@@ -364,26 +309,6 @@ object GuessWhoDescribeEngine {
       "No valid compound/negation candidate board for ${target.id}."
     }
     return triples.random(random)
-  }
-
-  private fun simplePositiveCluesFor(target: GuessWhoCharacter): List<List<DescriptionTileId>> {
-    val subject =
-      if (target.gender == CharacterGender.MASCULINE) {
-        DescriptionTileId.SUBJECT_HE
-      } else {
-        DescriptionTileId.SUBJECT_SHE
-      }
-    val hairTile =
-      if (target.hairColor == HairColor.BLOND) {
-        DescriptionTileId.TRAIT_BLOND_HAIR
-      } else {
-        DescriptionTileId.TRAIT_BROWN_HAIR
-      }
-    return buildList {
-      add(listOf(subject, DescriptionTileId.VERB_HAS, hairTile))
-      if (target.hasGlasses) add(listOf(subject, DescriptionTileId.VERB_WEARS, DescriptionTileId.TRAIT_GLASSES))
-      if (target.hasHat) add(listOf(subject, DescriptionTileId.VERB_WEARS, DescriptionTileId.TRAIT_HAT))
-    }
   }
 
   private fun updateCurrentRound(

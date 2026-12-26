@@ -94,6 +94,7 @@ data class GuessWhoDescribeSessionState(
   val rounds: List<GuessWhoDescribeRound>,
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
+  val languageCode: String = "fr",
 ) {
   val currentRound: GuessWhoDescribeRound?
     get() = if (isSessionFinished) null else rounds.getOrNull(currentRoundIndex)

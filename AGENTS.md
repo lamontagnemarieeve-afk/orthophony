@@ -27,7 +27,7 @@ All tests and Android Lint warnings/errors must pass cleanly (CI-ready). Never s
 - **Domain Ontology:** Consult `docs/ontology/` (`README.md`, `competency-questions.md`, `concepts.md`, `sources.md`) before introducing clinical terms, exercise concepts, or `domain` models, and keep it updated with stable IDs, canonical French (`fr`) terms, and cited evidence as features evolve.
 - **Rebranding Separation:** Keep the internal Kotlin namespace `com.orthophonie.app` decoupled from `APP_APPLICATION_ID` in `gradle.properties` (see `README.md`).
 - **Code Style:** Follow `.editorconfig` (2-space indentation for `.kt`/`.kts`, 4-space for `.xml`, `max_line_length = 120`, UTF-8, LF) and `.gitattributes` (LF default, CRLF for `.bat`/`.cmd`). Also matches `kotlin.code.style=official` naming/layout conventions and `.idea/codeStyles/Project.xml`.
-- **Localization:** Primary target language is **French (`fr`)**, structured for easy multi-language expansion. Put all user-facing copy in Android string resources (`res/values/strings.xml`, `values-fr/`, etc.)—never hardcode display strings in Kotlin/Compose.
+- **Localization:** Primary target language is **French (`fr`)** as the unqualified default in `res/values/strings.xml` (`tools:locale="fr"` paired with `unqualifiedResLocale=fr` in `res/resources.properties` and `generateLocaleConfig = true`). Never hardcode display strings in Kotlin/Compose. Add new languages via `res/values-<lang>/strings.xml`—`LocalizationCompletenessTest` and Android Lint enforce completeness, placeholder parity, plurals, and accessibility checks.
 
 ## Dependency Governance
 - Manage all dependencies and plugin versions centrally in `gradle/libs.versions.toml`.

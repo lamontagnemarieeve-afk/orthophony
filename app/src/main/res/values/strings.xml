@@ -1,6 +1,6 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <!-- Primary brand name: update here when rebranding the application. -->
-    <string name="app_name">OrthophonApp</string>
+    <string name="app_name" translatable="false">OrthophonApp</string>
 
     <!-- Navigation labels, titles, and TalkBack descriptions -->
     <string name="nav_home">Accueil</string>
@@ -87,6 +87,8 @@
     <string name="exercises_open_morphosyntax">Choisir</string>
 
     <!-- Guess Who mode picker -->
+    <!-- BCP-47 language code matching the localized morphosyntax tile/clue strings. -->
+    <string name="morphosyntax_language_tag">fr</string>
     <string name="guess_who_hub_title">Jeu de « Qui est-ce ? »</string>
     <string name="guess_who_hub_subtitle">Choisis comment tu veux jouer : écouter des indices, construire une phrase avec des tuiles, ou décrire à la voix.</string>
     <string name="guess_who_mode_receptive_title">Comprendre les indices</string>
@@ -118,6 +120,7 @@
     <string name="guess_who_summary_title">Bravo, partie terminée !</string>
     <plurals name="guess_who_summary_subtitle">
         <item quantity="one">Tu as retrouvé %1$d personnage grâce aux indices :</item>
+        <item quantity="many">Tu as retrouvé %1$d de personnages grâce aux indices :</item>
         <item quantity="other">Tu as retrouvé %1$d personnages grâce aux indices :</item>
     </plurals>
     <string name="guess_who_restart_session">Rejouer</string>
@@ -206,13 +209,15 @@
     <string name="guess_who_describe_issue_contradiction">Ces deux indices ne peuvent pas être vrais en même temps.</string>
     <string name="guess_who_describe_feedback_mismatch">Cette phrase ne correspond pas à %1$s. Regarde bien l’image.</string>
     <plurals name="guess_who_describe_feedback_ambiguous">
-        <item quantity="one">Ajoute un autre indice pour rendre la description unique.</item>
+        <item quantity="one">Pas encore unique : %1$d personnage correspond. Ajoute un indice.</item>
+        <item quantity="many">Pas encore unique : %1$d de personnages correspondent. Ajoute un indice.</item>
         <item quantity="other">Pas encore unique : %1$d personnages correspondent. Ajoute un indice.</item>
     </plurals>
     <string name="guess_who_describe_feedback_correct">Bravo ! Ta phrase décrit uniquement %1$s.</string>
     <string name="guess_who_describe_summary_title">Bravo, partie terminée !</string>
     <plurals name="guess_who_describe_summary_subtitle">
         <item quantity="one">Tu as construit %1$d description unique :</item>
+        <item quantity="many">Tu as construit %1$d de descriptions uniques :</item>
         <item quantity="other">Tu as construit %1$d descriptions uniques :</item>
     </plurals>
     <string name="guess_who_describe_candidate_match_cd">%1$s, correspond à ta phrase</string>
@@ -234,7 +239,8 @@
     <string name="guess_who_voice_feedback_contradiction">Deux indices opposés ont été détectés. Essaie de répéter calmement.</string>
     <string name="guess_who_voice_feedback_mismatch">D’après ce qui a été compris, cela ne correspond pas à %1$s.</string>
     <plurals name="guess_who_voice_feedback_ambiguous">
-        <item quantity="one">D’après ce qui a été compris, ajoute un autre indice pour être unique.</item>
+        <item quantity="one">Pas encore unique : %1$d personnage correspond à ce qui a été compris.</item>
+        <item quantity="many">Pas encore unique : %1$d de personnages correspondent à ce qui a été compris.</item>
         <item quantity="other">Pas encore unique : %1$d personnages correspondent à ce qui a été compris.</item>
     </plurals>
     <string name="guess_who_voice_feedback_correct">Bravo ! Ce qui a été compris décrit uniquement %1$s.</string>
@@ -242,6 +248,7 @@
     <string name="guess_who_voice_summary_title">Essai vocal terminé !</string>
     <plurals name="guess_who_voice_summary_subtitle">
         <item quantity="one">Tu as parcouru %1$d personnage (%2$d reconnu de façon unique) :</item>
+        <item quantity="many">Tu as parcouru %1$d de personnages (%2$d reconnus de façon unique) :</item>
         <item quantity="other">Tu as parcouru %1$d personnages (%2$d reconnus de façon unique) :</item>
     </plurals>
 

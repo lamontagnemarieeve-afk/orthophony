@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.testing.Test
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -43,6 +45,10 @@ android {
     shaders = false
   }
 
+  androidResources {
+    generateLocaleConfig = true
+  }
+
   packaging {
     resources {
       excludes += "/META-INF/{AL2.0,LGPL2.1}"
@@ -54,6 +60,24 @@ android {
     warningsAsErrors = true
     abortOnError = true
     baseline = rootProject.file("config/lint/baseline.xml")
+    error +=
+      setOf(
+        "MissingTranslation",
+        "ExtraTranslation",
+        "MissingQuantity",
+        "ImpliedQuantity",
+        "MissingDefaultResource",
+        "StringFormatMatches",
+        "StringFormatCount",
+        "StringFormatInvalid",
+        "StringEscaping",
+        "Untranslatable",
+        "LocaleFolder",
+        "ContentDescription",
+        "KeyboardInaccessibleWidget",
+        "ClickableViewAccessibility",
+        "LabelFor",
+      )
   }
 }
 
@@ -68,6 +92,11 @@ detekt {
   allRules = false
   config.setFrom(rootProject.file("config/detekt/detekt.yml"))
   baseline.set(rootProject.file("config/detekt/baseline.xml"))
+}
+
+// Re-run LocalizationCompletenessTest when only XML or resources.properties files change.
+tasks.withType<Test>().configureEach {
+  inputs.dir(layout.projectDirectory.dir("src/main/res")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {

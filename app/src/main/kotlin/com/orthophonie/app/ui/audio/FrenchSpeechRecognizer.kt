@@ -25,6 +25,7 @@ import com.orthophonie.app.R
 import com.orthophonie.app.domain.logging.AppLog
 import com.orthophonie.app.domain.logging.d
 import com.orthophonie.app.domain.logging.w
+import com.orthophonie.app.domain.morphosyntax.normalizeLanguageTag
 import java.util.Locale
 
 enum class SpeechEngineMode {
@@ -55,8 +56,8 @@ data class SpeechRecognitionState(
   val engineMode: SpeechEngineMode = SpeechEngineMode.UNAVAILABLE,
   val status: SpeechRecognitionStatus = SpeechRecognitionStatus.IDLE,
   val requestedLocale: String = DEFAULT_LOCALE,
-  val installedFrenchLocales: List<String> = emptyList(),
-  val downloadableFrenchLocale: String? = null,
+  val installedLocales: List<String> = emptyList(),
+  val downloadableLocale: String? = null,
   val isModelDownloadPending: Boolean = false,
   val isLanguageSupportChecked: Boolean = false,
   val partialText: String = "",
@@ -72,6 +73,7 @@ data class SpeechRecognitionState(
     get() = hypotheses.firstOrNull()?.text?.takeIf { it.isNotBlank() }
 
   companion object {
+    const val DEFAULT_LANGUAGE_CODE = "fr"
     const val DEFAULT_LOCALE = "fr-FR"
     const val MAX_EVENTS = 8
   }
@@ -91,7 +93,7 @@ interface SpeechRecognizerClient {
 
   fun checkLanguageSupport() = Unit
 
-  fun downloadFrenchModel() = Unit
+  fun downloadModel() = Unit
 }
 
 /**
@@ -122,6 +124,8 @@ object NoOpSpeechRecognizerClient : SpeechRecognizerClient {
  */
 class AndroidFrenchSpeechRecognizer(
   context: Context,
+  private val languageCode: String = SpeechRecognitionState.DEFAULT_LANGUAGE_CODE,
+  private val defaultLocale: String = SpeechRecognitionState.DEFAULT_LOCALE,
 ) : SpeechRecognizerClient {
   private val log = AppLog.logger<AndroidFrenchSpeechRecognizer>()
   private val appContext = context.applicationContext
@@ -138,6 +142,7 @@ class AndroidFrenchSpeechRecognizer(
   override var state: SpeechRecognitionState by mutableStateOf(
     SpeechRecognitionState(
       engineMode = detectedMode,
+      requestedLocale = defaultLocale,
       status =
         if (detectedMode == SpeechEngineMode.UNAVAILABLE) {
           SpeechRecognitionStatus.UNAVAILABLE
@@ -397,18 +402,15 @@ class AndroidFrenchSpeechRecognizer(
     checkRecognitionSupportApi33(instance)
   }
 
-  override fun downloadFrenchModel() {
-    if (
-      destroyed ||
-      state.isModelDownloadPending ||
-      detectedMode != SpeechEngineMode.ON_DEVICE ||
-      Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
-    ) {
-      return
+  override fun downloadModel() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+      val ready = !destroyed && !state.isModelDownloadPending && detectedMode == SpeechEngineMode.ON_DEVICE
+      val locale = if (ready) state.downloadableLocale else null
+      val instance = if (locale != null) ensureRecognizer() else null
+      if (locale != null && instance != null) {
+        triggerModelDownloadApi33(instance, locale)
+      }
     }
-    val locale = state.downloadableFrenchLocale ?: return
-    val instance = ensureRecognizer() ?: return
-    triggerModelDownloadApi33(instance, locale)
   }
 
   fun destroy() {
@@ -429,28 +431,28 @@ class AndroidFrenchSpeechRecognizer(
             checkingSupport = false
             if (destroyed) return
             val deviceTag = Locale.getDefault().toLanguageTag()
-            val installedFrench = filterFrenchLocales(support.installedOnDeviceLanguages)
-            val pendingFrench = filterFrenchLocales(support.pendingOnDeviceLanguages)
-            val supportedFrench = filterFrenchLocales(support.supportedOnDeviceLanguages)
-            val chosenInstalled = selectFrenchLocale(installedFrench, deviceTag)
-            val chosenPending = selectFrenchLocale(pendingFrench, deviceTag)
+            val installed = filterLocalesForLanguage(support.installedOnDeviceLanguages, languageCode)
+            val pending = filterLocalesForLanguage(support.pendingOnDeviceLanguages, languageCode)
+            val supported = filterLocalesForLanguage(support.supportedOnDeviceLanguages, languageCode)
+            val chosenInstalled = selectLocaleForLanguage(installed, languageCode, defaultLocale, deviceTag)
+            val chosenPending = selectLocaleForLanguage(pending, languageCode, defaultLocale, deviceTag)
             val chosenDownloadable =
               if (chosenInstalled == null) {
-                chosenPending ?: selectFrenchLocale(supportedFrench, deviceTag)
+                chosenPending ?: selectLocaleForLanguage(supported, languageCode, defaultLocale, deviceTag)
               } else {
                 null
               }
             updateState {
               it.copy(
-                requestedLocale = chosenInstalled ?: chosenDownloadable ?: SpeechRecognitionState.DEFAULT_LOCALE,
-                installedFrenchLocales = installedFrench,
-                downloadableFrenchLocale = chosenDownloadable,
+                requestedLocale = chosenInstalled ?: chosenDownloadable ?: defaultLocale,
+                installedLocales = installed,
+                downloadableLocale = chosenDownloadable,
                 isModelDownloadPending = chosenInstalled == null && chosenPending != null,
                 isLanguageSupportChecked = true,
                 events =
                   appendEvent(
                     it.events,
-                    "support(fr=${installedFrench.size},dl=${chosenDownloadable ?: "none"})",
+                    "support($languageCode=${installed.size},dl=${chosenDownloadable ?: "none"})",
                   ),
               )
             }
@@ -622,31 +624,51 @@ class AndroidFrenchSpeechRecognizer(
   }
 }
 
-internal fun filterFrenchLocales(languages: List<String>): List<String> =
-  languages.filter { tag ->
-    val normalized = tag.trim().replace('_', '-').lowercase(Locale.ROOT)
-    normalized == "fr" || normalized.startsWith("fr-")
+internal fun filterLocalesForLanguage(
+  languages: List<String>,
+  languageCode: String,
+): List<String> {
+  val primary = normalizeLanguageTag(languageCode).substringBefore('-')
+  if (primary.isEmpty()) return emptyList()
+  return languages.filter { tag ->
+    val normalized = normalizeLanguageTag(tag)
+    normalized == primary || normalized.startsWith("$primary-")
   }
+}
+
+internal fun selectLocaleForLanguage(
+  languages: List<String>,
+  languageCode: String,
+  preferredLocaleTag: String? = null,
+  deviceLocaleTag: String? = null,
+): String? {
+  val primary = normalizeLanguageTag(languageCode).substringBefore('-')
+  val matching = filterLocalesForLanguage(languages, primary)
+  val normalizedDevice = deviceLocaleTag?.let(::normalizeLanguageTag)
+  val deviceMatch =
+    normalizedDevice
+      ?.takeIf { it == primary || it.startsWith("$primary-") }
+      ?.let { target -> matching.firstOrNull { normalizeLanguageTag(it) == target } }
+  val preferredMatch =
+    preferredLocaleTag
+      ?.let(::normalizeLanguageTag)
+      ?.let { target -> matching.firstOrNull { normalizeLanguageTag(it) == target } }
+  return deviceMatch ?: preferredMatch ?: matching.firstOrNull()
+}
+
+internal fun filterFrenchLocales(languages: List<String>): List<String> =
+  filterLocalesForLanguage(languages, SpeechRecognitionState.DEFAULT_LANGUAGE_CODE)
 
 internal fun selectFrenchLocale(
   languages: List<String>,
   deviceLocaleTag: String? = null,
-): String? {
-  val french = filterFrenchLocales(languages)
-  if (french.isEmpty()) return null
-  val normalizedDevice = deviceLocaleTag?.trim()?.replace('_', '-')?.lowercase(Locale.ROOT)
-  if (normalizedDevice != null && (normalizedDevice == "fr" || normalizedDevice.startsWith("fr-"))) {
-    french
-      .firstOrNull { it.trim().replace('_', '-').lowercase(Locale.ROOT) == normalizedDevice }
-      ?.let { return it }
-  }
-  french
-    .firstOrNull {
-      it.trim().replace('_', '-').lowercase(Locale.ROOT) ==
-        SpeechRecognitionState.DEFAULT_LOCALE.lowercase(Locale.ROOT)
-    }?.let { return it }
-  return french.first()
-}
+): String? =
+  selectLocaleForLanguage(
+    languages = languages,
+    languageCode = SpeechRecognitionState.DEFAULT_LANGUAGE_CODE,
+    preferredLocaleTag = SpeechRecognitionState.DEFAULT_LOCALE,
+    deviceLocaleTag = deviceLocaleTag,
+  )
 
 @StringRes
 fun speechErrorMessageRes(errorCode: Int): Int {
@@ -671,11 +693,28 @@ fun speechErrorMessageRes(errorCode: Int): Int {
 }
 
 @Composable
-fun rememberFrenchSpeechRecognizer(): SpeechRecognizerClient {
+fun rememberSpeechRecognizer(
+  languageCode: String,
+  defaultLocale: String,
+): SpeechRecognizerClient {
   val context = LocalContext.current
-  val client = remember(context) { AndroidFrenchSpeechRecognizer(context) }
+  val client =
+    remember(context, languageCode, defaultLocale) {
+      AndroidFrenchSpeechRecognizer(
+        context = context,
+        languageCode = languageCode,
+        defaultLocale = defaultLocale,
+      )
+    }
   DisposableEffect(client) {
     onDispose { client.destroy() }
   }
   return client
 }
+
+@Composable
+fun rememberFrenchSpeechRecognizer(): SpeechRecognizerClient =
+  rememberSpeechRecognizer(
+    languageCode = SpeechRecognitionState.DEFAULT_LANGUAGE_CODE,
+    defaultLocale = SpeechRecognitionState.DEFAULT_LOCALE,
+  )

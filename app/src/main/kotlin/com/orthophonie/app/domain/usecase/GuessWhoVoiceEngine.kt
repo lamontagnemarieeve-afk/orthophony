@@ -1,12 +1,10 @@
 package com.orthophonie.app.domain.usecase
 
-import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoVoiceRound
 import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.GuessWhoVoiceSubmitResult
-import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.IcfDimension
 import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.ParsedVoiceTraits
@@ -14,42 +12,21 @@ import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
 import com.orthophonie.app.domain.model.VerificationStatus
 import com.orthophonie.app.domain.model.VoiceCheckResult
-import java.text.Normalizer
-import java.util.Locale
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
+import com.orthophonie.app.domain.morphosyntax.VoiceTraitParser
 import kotlin.random.Random
 
 /**
- * Pure Kotlin state machine and lightweight French trait extractor for the experimental
- * voice-recognition "Who is it?" (*Qui est-ce ?*) mode.
+ * Pure Kotlin state machine for the experimental voice-recognition "Who is it?" (*Qui est-ce ?*) mode.
  *
- * Reuses candidate board generation from [GuessWhoDescribeEngine] so every round has a
- * guaranteed solvable set of distractors, while keeping evaluation intentionally simple
- * and transparent for debugging.
+ * Open/Closed with respect to language: delegates transcript trait extraction to the active
+ * [MorphosyntaxLanguagePack]'s [VoiceTraitParser] while centrally enforcing transcript length caps
+ * and deterministic uniqueness evaluation.
  */
 object GuessWhoVoiceEngine {
   private const val TARGET_ID = "target.expressive_voice_description"
   const val MAX_TRANSCRIPT_LENGTH = 300
-
-  private val CombiningMarksRegex = Regex("\\p{InCombiningDiacriticalMarks}+")
-  private val NonWordRegex = Regex("[^a-z0-9'\\s]")
-  private val WhitespaceRegex = Regex("\\s+")
-
-  private val MasculineRegex = Regex("\\b(il|garcon|homme|monsieur|gars)\\b")
-  private val FeminineRegex = Regex("\\b(elle|fille|femme|dame)\\b")
-
-  private val BlondRegex = Regex("\\b(blond|blonde|blonds|blondes)\\b")
-  private val BrownRegex = Regex("\\b(brun|brune|bruns|brunes|chatain|chatains|marron|fonce|fonces|foncee|foncees)\\b")
-
-  private val NegatedGlassesRegex =
-    Regex("""\b(?:sans|pas\s+de|pas\s+d'|ni\s+de|ni|aucun|aucune|aucunes)\s+(?:des?\s+|les?\s+)?lunettes?\b""")
-  private val PositiveGlassesRegex = Regex("\\blunettes?\\b")
-
-  private val NegatedHatRegex =
-    Regex(
-      """\b(?:sans|pas\s+de|pas\s+d'|ni\s+de|ni|aucun|aucune)\s+""" +
-        """(?:un\s+|une\s+|des?\s+|le\s+|la\s+|les?\s+)?(?:chapeaux?|casquettes?|bonnets?)\b""",
-    )
-  private val PositiveHatRegex = Regex("\\b(?:chapeaux?|casquettes?|bonnets?)\\b")
 
   private val Metadata =
     ExerciseMetadata(
@@ -74,8 +51,9 @@ object GuessWhoVoiceEngine {
   fun createSession(
     characters: List<GuessWhoCharacter>,
     random: Random = Random.Default,
+    languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(),
   ): GuessWhoVoiceSessionState {
-    val describeSession = GuessWhoDescribeEngine.createSession(characters, random)
+    val describeSession = GuessWhoDescribeEngine.createSession(characters, random, languagePack)
     val rounds =
       describeSession.rounds.map { round ->
         GuessWhoVoiceRound(
@@ -87,12 +65,16 @@ object GuessWhoVoiceEngine {
           metadata = Metadata,
         )
       }
-    return GuessWhoVoiceSessionState(rounds = rounds)
+    return GuessWhoVoiceSessionState(
+      rounds = rounds,
+      languageCode = languagePack.languageCode,
+    )
   }
 
   fun submitTranscript(
     state: GuessWhoVoiceSessionState,
     transcript: String,
+    languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(state.languageCode),
   ): GuessWhoVoiceSubmitResult {
     val round = state.currentRound
     if (round == null || round.isCompleted) {
@@ -104,7 +86,13 @@ object GuessWhoVoiceEngine {
       )
     }
 
-    val result = evaluateTranscript(transcript, round.targetCharacter, round.candidates)
+    val result =
+      evaluateTranscript(
+        rawText = transcript,
+        target = round.targetCharacter,
+        candidates = round.candidates,
+        parser = languagePack.voiceTraitParser,
+      )
     val isUniqueSuccess = result is VoiceCheckResult.UniqueMatch
     val updatedState =
       updateCurrentRound(state) {
@@ -140,11 +128,12 @@ object GuessWhoVoiceEngine {
     rawText: String,
     target: GuessWhoCharacter,
     candidates: List<GuessWhoCharacter>,
+    parser: VoiceTraitParser = MorphosyntaxLanguageRegistry.resolve().voiceTraitParser,
   ): VoiceCheckResult {
     val trimmed = rawText.take(MAX_TRANSCRIPT_LENGTH).trim()
     if (trimmed.isEmpty()) return VoiceCheckResult.Empty
 
-    val parsed = parseTraits(trimmed)
+    val parsed = parseTraits(trimmed, parser)
     if (parsed.hasContradiction) {
       return VoiceCheckResult.Contradiction(parsed)
     }
@@ -165,80 +154,12 @@ object GuessWhoVoiceEngine {
     }
   }
 
-  fun parseTraits(rawText: String): ParsedVoiceTraits {
+  fun parseTraits(
+    rawText: String,
+    parser: VoiceTraitParser = MorphosyntaxLanguageRegistry.resolve().voiceTraitParser,
+  ): ParsedVoiceTraits {
     val capped = rawText.take(MAX_TRANSCRIPT_LENGTH).trim()
-    val normalized = normalize(capped)
-
-    val hasMasculine = MasculineRegex.containsMatchIn(normalized)
-    val hasFeminine = FeminineRegex.containsMatchIn(normalized)
-
-    val hasBlond = BlondRegex.containsMatchIn(normalized)
-    val hasBrown = BrownRegex.containsMatchIn(normalized)
-
-    val hasNegatedGlasses = NegatedGlassesRegex.containsMatchIn(normalized)
-    val withoutNegatedGlasses = NegatedGlassesRegex.replace(normalized, " ")
-    val hasPositiveGlasses = PositiveGlassesRegex.containsMatchIn(withoutNegatedGlasses)
-
-    val hasNegatedHat = NegatedHatRegex.containsMatchIn(normalized)
-    val withoutNegatedHat = NegatedHatRegex.replace(normalized, " ")
-    val hasPositiveHat = PositiveHatRegex.containsMatchIn(withoutNegatedHat)
-
-    val hasContradiction =
-      (hasMasculine && hasFeminine) ||
-        (hasBlond && hasBrown) ||
-        (hasNegatedGlasses && hasPositiveGlasses) ||
-        (hasNegatedHat && hasPositiveHat)
-
-    val gender =
-      when {
-        hasMasculine && !hasFeminine -> CharacterGender.MASCULINE
-        hasFeminine && !hasMasculine -> CharacterGender.FEMININE
-        else -> null
-      }
-    val hairColor =
-      when {
-        hasBlond && !hasBrown -> HairColor.BLOND
-        hasBrown && !hasBlond -> HairColor.BROWN
-        else -> null
-      }
-    val hasGlasses =
-      when {
-        hasPositiveGlasses && !hasNegatedGlasses -> true
-        hasNegatedGlasses && !hasPositiveGlasses -> false
-        else -> null
-      }
-    val hasHat =
-      when {
-        hasPositiveHat && !hasNegatedHat -> true
-        hasNegatedHat && !hasPositiveHat -> false
-        else -> null
-      }
-
-    return ParsedVoiceTraits(
-      rawText = capped,
-      normalizedText = normalized,
-      gender = gender,
-      hairColor = hairColor,
-      hasGlasses = hasGlasses,
-      hasHat = hasHat,
-      hasContradiction = hasContradiction,
-    )
-  }
-
-  private fun normalize(text: String): String {
-    val lowercase =
-      text
-        .lowercase(Locale.FRENCH)
-        .replace('’', '\'')
-        .replace('‘', '\'')
-    val deAccented =
-      Normalizer
-        .normalize(lowercase, Normalizer.Form.NFD)
-        .replace(CombiningMarksRegex, "")
-    return deAccented
-      .replace(NonWordRegex, " ")
-      .replace(WhitespaceRegex, " ")
-      .trim()
+    return parser.parseTraits(capped)
   }
 
   private fun matches(
