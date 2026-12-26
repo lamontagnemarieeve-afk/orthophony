@@ -29,4 +29,19 @@ class FrenchSpeechRecognizerTest {
     assertNull(selectFrenchLocale(listOf("en-US", "de-DE"), deviceLocaleTag = "fr-FR"))
     assertNull(selectFrenchLocale(emptyList(), deviceLocaleTag = "fr-CA"))
   }
+
+  @Test
+  fun filterAndSelectLocaleForLanguage_supportsOtherLanguages() {
+    val locales = listOf("fr-FR", "en-GB", "en-US", "es-ES", "en")
+    assertEquals(listOf("en-GB", "en-US", "en"), filterLocalesForLanguage(locales, "en"))
+    assertEquals(
+      "en-GB",
+      selectLocaleForLanguage(locales, languageCode = "en", preferredLocaleTag = "en-US", deviceLocaleTag = "en-GB"),
+    )
+    assertEquals(
+      "en-US",
+      selectLocaleForLanguage(locales, languageCode = "en", preferredLocaleTag = "en-US", deviceLocaleTag = "fr-FR"),
+    )
+    assertNull(selectLocaleForLanguage(locales, languageCode = "de", preferredLocaleTag = "de-DE"))
+  }
 }

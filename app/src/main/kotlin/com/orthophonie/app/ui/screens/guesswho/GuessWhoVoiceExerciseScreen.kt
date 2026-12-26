@@ -176,7 +176,7 @@ fun GuessWhoVoiceSessionScreen(
         round = currentRound,
         recognizerState = recognizerState,
         onMicButtonClick = onMicButtonClick,
-        onDownloadFrenchModel = speechRecognizer::downloadFrenchModel,
+        onDownloadModel = speechRecognizer::downloadModel,
         onClearDebug = speechRecognizer::clearSessionData,
         onNextRound = {
           speechRecognizer.stopListening()
@@ -192,7 +192,7 @@ private fun GuessWhoVoiceRoundContent(
   round: GuessWhoVoiceRound,
   recognizerState: SpeechRecognitionState,
   onMicButtonClick: () -> Unit,
-  onDownloadFrenchModel: () -> Unit,
+  onDownloadModel: () -> Unit,
   onClearDebug: () -> Unit,
   onNextRound: () -> Unit,
 ) {
@@ -282,7 +282,7 @@ private fun GuessWhoVoiceRoundContent(
   VoiceDebugCard(
     recognizerState = recognizerState,
     lastCheckResult = round.lastCheckResult,
-    onDownloadFrenchModel = onDownloadFrenchModel,
+    onDownloadModel = onDownloadModel,
     onClearDebug = onClearDebug,
   )
 
@@ -570,7 +570,7 @@ private fun VoiceInputCard(
 private fun VoiceDebugCard(
   recognizerState: SpeechRecognitionState,
   lastCheckResult: VoiceCheckResult?,
-  onDownloadFrenchModel: () -> Unit,
+  onDownloadModel: () -> Unit,
   onClearDebug: () -> Unit,
 ) {
   val spacing = AppTheme.spacing
@@ -637,8 +637,8 @@ private fun VoiceDebugCard(
 
       if (recognizerState.engineMode == SpeechEngineMode.ON_DEVICE && recognizerState.isLanguageSupportChecked) {
         val installedLabel =
-          if (recognizerState.installedFrenchLocales.isNotEmpty()) {
-            recognizerState.installedFrenchLocales.joinToString(", ")
+          if (recognizerState.installedLocales.isNotEmpty()) {
+            recognizerState.installedLocales.joinToString(", ")
           } else {
             stringResource(R.string.guess_who_voice_debug_installed_locales_none)
           }
@@ -647,11 +647,11 @@ private fun VoiceDebugCard(
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurface,
         )
-        val downloadableLocale = recognizerState.downloadableFrenchLocale
-        if (downloadableLocale != null && recognizerState.installedFrenchLocales.isEmpty()) {
+        val downloadableLocale = recognizerState.downloadableLocale
+        if (downloadableLocale != null && recognizerState.installedLocales.isEmpty()) {
           val downloadCd = stringResource(R.string.guess_who_voice_download_model_cd, downloadableLocale)
           OutlinedButton(
-            onClick = onDownloadFrenchModel,
+            onClick = onDownloadModel,
             enabled = !recognizerState.isModelDownloadPending,
             modifier =
               Modifier

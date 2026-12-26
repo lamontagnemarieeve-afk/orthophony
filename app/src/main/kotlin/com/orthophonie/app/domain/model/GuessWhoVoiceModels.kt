@@ -1,7 +1,7 @@
 package com.orthophonie.app.domain.model
 
 /**
- * Structured character traits extracted from a recognized French utterance.
+ * Structured character traits extracted from a recognized utterance.
  * Null fields mean the trait was not mentioned or not recognized.
  */
 data class ParsedVoiceTraits(
@@ -63,6 +63,7 @@ data class GuessWhoVoiceSessionState(
   val rounds: List<GuessWhoVoiceRound>,
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
+  val languageCode: String = "fr",
 ) {
   val currentRound: GuessWhoVoiceRound?
     get() = if (isSessionFinished) null else rounds.getOrNull(currentRoundIndex)

@@ -30,6 +30,8 @@ import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
 import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
@@ -39,8 +41,8 @@ import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.audio.SpeechRecognizerClient
-import com.orthophonie.app.ui.audio.rememberFrenchSpeechPrompter
-import com.orthophonie.app.ui.audio.rememberFrenchSpeechRecognizer
+import com.orthophonie.app.ui.audio.rememberSpeechPrompter
+import com.orthophonie.app.ui.audio.rememberSpeechRecognizer
 import com.orthophonie.app.ui.components.AppCategoryChip
 import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppPrimaryButton
@@ -121,8 +123,14 @@ fun ExercisesScreen(
   contentPadding: PaddingValues = PaddingValues(),
   catalogRepository: LexiconCatalogRepository = BuiltInLexiconCatalog,
   guessWhoCatalogRepository: GuessWhoCatalogRepository = BuiltInGuessWhoCatalog,
-  speechPrompter: SpeechPrompter = rememberFrenchSpeechPrompter(),
-  speechRecognizer: SpeechRecognizerClient = rememberFrenchSpeechRecognizer(),
+  morphosyntaxLanguagePack: MorphosyntaxLanguagePack =
+    MorphosyntaxLanguageRegistry.resolve(stringResource(R.string.morphosyntax_language_tag)),
+  speechPrompter: SpeechPrompter = rememberSpeechPrompter(morphosyntaxLanguagePack.defaultSpeechLocale),
+  speechRecognizer: SpeechRecognizerClient =
+    rememberSpeechRecognizer(
+      languageCode = morphosyntaxLanguagePack.languageCode,
+      defaultLocale = morphosyntaxLanguagePack.defaultSpeechLocale,
+    ),
   random: Random = Random.Default,
 ) {
   var subRouteName by rememberSaveable { mutableStateOf(ExercisesSubRoute.OVERVIEW.name) }
@@ -245,13 +253,23 @@ fun ExercisesScreen(
             }
 
             GuessWhoMode.DESCRIBE -> {
-              guessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(guessWhoCharacters, random)
+              guessWhoDescribeSessionState =
+                GuessWhoDescribeEngine.createSession(
+                  characters = guessWhoCharacters,
+                  random = random,
+                  languagePack = morphosyntaxLanguagePack,
+                )
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION.name
             }
 
             GuessWhoMode.VOICE -> {
               speechRecognizer.clearSessionData()
-              guessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(guessWhoCharacters, random)
+              guessWhoVoiceSessionState =
+                GuessWhoVoiceEngine.createSession(
+                  characters = guessWhoCharacters,
+                  random = random,
+                  languagePack = morphosyntaxLanguagePack,
+                )
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION.name
             }
           }
@@ -289,12 +307,18 @@ fun ExercisesScreen(
     ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION -> {
       val activeDescribe =
         guessWhoDescribeSessionState
-          ?: GuessWhoDescribeEngine.createSession(guessWhoCharacters, random).also {
-            guessWhoDescribeSessionState = it
-          }
+          ?: GuessWhoDescribeEngine
+            .createSession(
+              characters = guessWhoCharacters,
+              random = random,
+              languagePack = morphosyntaxLanguagePack,
+            ).also {
+              guessWhoDescribeSessionState = it
+            }
       GuessWhoDescribeSessionScreen(
         sessionState = activeDescribe,
         speechPrompter = speechPrompter,
+        tileBankGroups = morphosyntaxLanguagePack.descriptionGrammar.tileBankGroups,
         onAppendTile = { tileId ->
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.appendTile(activeDescribe, tileId)
         },
@@ -305,13 +329,19 @@ fun ExercisesScreen(
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.clearTiles(activeDescribe)
         },
         onCheckDescription = {
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.submitDescription(activeDescribe).state
+          guessWhoDescribeSessionState =
+            GuessWhoDescribeEngine.submitDescription(activeDescribe, morphosyntaxLanguagePack).state
         },
         onNextRound = {
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.advanceToNextRound(activeDescribe)
         },
         onRestartSession = {
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(guessWhoCharacters, random)
+          guessWhoDescribeSessionState =
+            GuessWhoDescribeEngine.createSession(
+              characters = guessWhoCharacters,
+              random = random,
+              languagePack = morphosyntaxLanguagePack,
+            )
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
         modifier = modifier,
@@ -322,22 +352,33 @@ fun ExercisesScreen(
     ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION -> {
       val activeVoice =
         guessWhoVoiceSessionState
-          ?: GuessWhoVoiceEngine.createSession(guessWhoCharacters, random).also {
-            guessWhoVoiceSessionState = it
-          }
+          ?: GuessWhoVoiceEngine
+            .createSession(
+              characters = guessWhoCharacters,
+              random = random,
+              languagePack = morphosyntaxLanguagePack,
+            ).also {
+              guessWhoVoiceSessionState = it
+            }
       GuessWhoVoiceSessionScreen(
         sessionState = activeVoice,
         speechPrompter = speechPrompter,
         speechRecognizer = speechRecognizer,
         onSubmitTranscript = { transcript ->
           val latest = guessWhoVoiceSessionState ?: activeVoice
-          guessWhoVoiceSessionState = GuessWhoVoiceEngine.submitTranscript(latest, transcript).state
+          guessWhoVoiceSessionState =
+            GuessWhoVoiceEngine.submitTranscript(latest, transcript, morphosyntaxLanguagePack).state
         },
         onNextRound = {
           guessWhoVoiceSessionState = GuessWhoVoiceEngine.advanceToNextRound(activeVoice)
         },
         onRestartSession = {
-          guessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(guessWhoCharacters, random)
+          guessWhoVoiceSessionState =
+            GuessWhoVoiceEngine.createSession(
+              characters = guessWhoCharacters,
+              random = random,
+              languagePack = morphosyntaxLanguagePack,
+            )
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
         modifier = modifier,

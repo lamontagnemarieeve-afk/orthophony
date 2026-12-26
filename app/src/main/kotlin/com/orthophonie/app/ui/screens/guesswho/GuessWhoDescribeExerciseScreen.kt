@@ -48,6 +48,7 @@ import com.orthophonie.app.domain.model.DescriptionTileRole
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoDescribeRound
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
@@ -80,20 +81,6 @@ private const val NON_MATCHING_CANDIDATE_ALPHA = 0.38f
 private const val TARGET_PANEL_WEIGHT = 0.42f
 private const val CANDIDATES_PANEL_WEIGHT = 0.58f
 
-private val TileBankGroups =
-  listOf(
-    listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.SUBJECT_SHE),
-    listOf(DescriptionTileId.VERB_HAS, DescriptionTileId.VERB_WEARS),
-    listOf(
-      DescriptionTileId.TRAIT_BLOND_HAIR,
-      DescriptionTileId.TRAIT_BROWN_HAIR,
-      DescriptionTileId.TRAIT_GLASSES,
-      DescriptionTileId.TRAIT_HAT,
-    ),
-    listOf(DescriptionTileId.CONNECTOR_AND),
-    listOf(DescriptionTileId.TRAIT_NO_GLASSES, DescriptionTileId.TRAIT_NO_HAT),
-  )
-
 @Composable
 fun GuessWhoDescribeSessionScreen(
   sessionState: GuessWhoDescribeSessionState,
@@ -107,6 +94,8 @@ fun GuessWhoDescribeSessionScreen(
   onNavigateBack: () -> Unit,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
+  tileBankGroups: List<List<DescriptionTileId>> =
+    MorphosyntaxLanguageRegistry.resolve(sessionState.languageCode).descriptionGrammar.tileBankGroups,
 ) {
   val spacing = AppTheme.spacing
   val currentRound = sessionState.currentRound
@@ -131,6 +120,7 @@ fun GuessWhoDescribeSessionScreen(
     } else {
       GuessWhoDescribeRoundContent(
         round = currentRound,
+        tileBankGroups = tileBankGroups,
         speechPrompter = speechPrompter,
         onAppendTile = onAppendTile,
         onRemoveTileAt = onRemoveTileAt,
@@ -145,6 +135,7 @@ fun GuessWhoDescribeSessionScreen(
 @Composable
 private fun GuessWhoDescribeRoundContent(
   round: GuessWhoDescribeRound,
+  tileBankGroups: List<List<DescriptionTileId>>,
   speechPrompter: SpeechPrompter,
   onAppendTile: (DescriptionTileId) -> Unit,
   onRemoveTileAt: (Int) -> Unit,
@@ -218,6 +209,7 @@ private fun GuessWhoDescribeRoundContent(
 
   if (!round.isCompleted) {
     TileBankCard(
+      tileBankGroups = tileBankGroups,
       enabled = round.selectedTiles.size < GuessWhoDescribeEngine.MAX_SELECTED_TILES,
       speechPrompter = speechPrompter,
       onAppendTile = onAppendTile,
@@ -516,13 +508,15 @@ private fun SentenceBuilderCard(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TileBankCard(
+  tileBankGroups: List<List<DescriptionTileId>>,
   enabled: Boolean,
   speechPrompter: SpeechPrompter,
   onAppendTile: (DescriptionTileId) -> Unit,
 ) {
   val spacing = AppTheme.spacing
   AppElevatedCard(modifier = Modifier.fillMaxWidth()) {
-    TileBankGroups.forEach { group ->
+    tileBankGroups.forEach { group ->
+      if (group.isEmpty()) return@forEach
       val role = group.first().role
       Column(verticalArrangement = Arrangement.spacedBy(spacing.xxs)) {
         Text(

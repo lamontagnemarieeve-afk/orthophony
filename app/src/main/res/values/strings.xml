@@ -87,6 +87,8 @@
     <string name="exercises_open_morphosyntax">Choisir</string>
 
     <!-- Guess Who mode picker -->
+    <!-- BCP-47 language code matching the localized morphosyntax tile/clue strings. -->
+    <string name="morphosyntax_language_tag">fr</string>
     <string name="guess_who_hub_title">Jeu de « Qui est-ce ? »</string>
     <string name="guess_who_hub_subtitle">Choisis comment tu veux jouer : écouter des indices, construire une phrase avec des tuiles, ou décrire à la voix.</string>
     <string name="guess_who_mode_receptive_title">Comprendre les indices</string>
