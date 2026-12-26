@@ -16,10 +16,13 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
 import com.orthophonie.app.domain.model.LexiconThemeId
+import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
+import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
@@ -43,7 +46,11 @@ class LexiconExerciseScreenTest {
       AppTheme(layoutType = ScreenLayoutType.COMPACT) {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
           ExercisesScreen(
+            catalogRepository = BuiltInLexiconCatalog,
+            guessWhoCatalogRepository = BuiltInGuessWhoCatalog,
+            morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
+            speechRecognizer = NoOpSpeechRecognizerClient,
             random = Random(42),
           )
         }

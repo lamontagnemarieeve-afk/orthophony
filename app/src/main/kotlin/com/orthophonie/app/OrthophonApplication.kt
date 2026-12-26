@@ -21,6 +21,9 @@ class OrthophonApplication : Application() {
   val crashReportStore: LocalCrashReportStore =
     LocalCrashReportStore(directoryProvider = { noBackupFilesDir })
 
+  /** Process-wide manual DI container created lazily with application context only. */
+  val appContainer: AppContainer by lazy { createAppContainer(this) }
+
   override fun onCreate() {
     super.onCreate()
     if (BuildConfig.DEBUG) {

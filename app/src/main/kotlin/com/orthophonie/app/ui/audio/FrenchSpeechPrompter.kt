@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import com.orthophonie.app.domain.logging.AppLog
 import com.orthophonie.app.domain.logging.d
 import com.orthophonie.app.domain.logging.w
@@ -23,6 +22,8 @@ interface SpeechPrompter {
   val isAvailable: Boolean
 
   fun speak(text: String)
+
+  fun release() = Unit
 }
 
 /**
@@ -90,6 +91,8 @@ class AndroidFrenchTtsPrompter(
     speakNow(engine, text)
   }
 
+  override fun release() = shutdown()
+
   fun shutdown() {
     pendingText = null
     isReady = false
@@ -113,15 +116,13 @@ class AndroidFrenchTtsPrompter(
 }
 
 @Composable
-fun rememberSpeechPrompter(localeTag: String): SpeechPrompter {
-  val context = LocalContext.current
-  val locale = remember(localeTag) { Locale.forLanguageTag(localeTag) }
-  val prompter = remember(context, localeTag) { AndroidFrenchTtsPrompter(context, locale) }
+fun rememberSpeechPrompter(
+  localeTag: String,
+  factory: (localeTag: String) -> SpeechPrompter,
+): SpeechPrompter {
+  val prompter = remember(localeTag, factory) { factory(localeTag) }
   DisposableEffect(prompter) {
-    onDispose { prompter.shutdown() }
+    onDispose { prompter.release() }
   }
   return prompter
 }
-
-@Composable
-fun rememberFrenchSpeechPrompter(): SpeechPrompter = rememberSpeechPrompter(SpeechRecognitionState.DEFAULT_LOCALE)

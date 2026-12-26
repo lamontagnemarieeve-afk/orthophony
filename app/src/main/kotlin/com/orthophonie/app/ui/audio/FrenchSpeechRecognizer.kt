@@ -19,7 +19,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import com.orthophonie.app.R
 import com.orthophonie.app.domain.logging.AppLog
@@ -94,6 +93,8 @@ interface SpeechRecognizerClient {
   fun checkLanguageSupport() = Unit
 
   fun downloadModel() = Unit
+
+  fun release() = Unit
 }
 
 /**
@@ -413,6 +414,8 @@ class AndroidFrenchSpeechRecognizer(
     }
   }
 
+  override fun release() = destroy()
+
   fun destroy() {
     destroyed = true
     activeCallback = null
@@ -696,25 +699,11 @@ fun speechErrorMessageRes(errorCode: Int): Int {
 fun rememberSpeechRecognizer(
   languageCode: String,
   defaultLocale: String,
+  factory: (languageCode: String, defaultLocale: String) -> SpeechRecognizerClient,
 ): SpeechRecognizerClient {
-  val context = LocalContext.current
-  val client =
-    remember(context, languageCode, defaultLocale) {
-      AndroidFrenchSpeechRecognizer(
-        context = context,
-        languageCode = languageCode,
-        defaultLocale = defaultLocale,
-      )
-    }
+  val client = remember(languageCode, defaultLocale, factory) { factory(languageCode, defaultLocale) }
   DisposableEffect(client) {
-    onDispose { client.destroy() }
+    onDispose { client.release() }
   }
   return client
 }
-
-@Composable
-fun rememberFrenchSpeechRecognizer(): SpeechRecognizerClient =
-  rememberSpeechRecognizer(
-    languageCode = SpeechRecognitionState.DEFAULT_LANGUAGE_CODE,
-    defaultLocale = SpeechRecognitionState.DEFAULT_LOCALE,
-  )

@@ -22,8 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.orthophonie.app.R
-import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
-import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.model.GuessWhoSessionState
 import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
@@ -31,7 +29,6 @@ import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
-import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
 import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
@@ -41,8 +38,6 @@ import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.audio.SpeechRecognizerClient
-import com.orthophonie.app.ui.audio.rememberSpeechPrompter
-import com.orthophonie.app.ui.audio.rememberSpeechRecognizer
 import com.orthophonie.app.ui.components.AppCategoryChip
 import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppPrimaryButton
@@ -119,18 +114,13 @@ private val StarterExerciseDomains =
 
 @Composable
 fun ExercisesScreen(
+  catalogRepository: LexiconCatalogRepository,
+  guessWhoCatalogRepository: GuessWhoCatalogRepository,
+  morphosyntaxLanguagePack: MorphosyntaxLanguagePack,
+  speechPrompter: SpeechPrompter,
+  speechRecognizer: SpeechRecognizerClient,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
-  catalogRepository: LexiconCatalogRepository = BuiltInLexiconCatalog,
-  guessWhoCatalogRepository: GuessWhoCatalogRepository = BuiltInGuessWhoCatalog,
-  morphosyntaxLanguagePack: MorphosyntaxLanguagePack =
-    MorphosyntaxLanguageRegistry.resolve(stringResource(R.string.morphosyntax_language_tag)),
-  speechPrompter: SpeechPrompter = rememberSpeechPrompter(morphosyntaxLanguagePack.defaultSpeechLocale),
-  speechRecognizer: SpeechRecognizerClient =
-    rememberSpeechRecognizer(
-      languageCode = morphosyntaxLanguagePack.languageCode,
-      defaultLocale = morphosyntaxLanguagePack.defaultSpeechLocale,
-    ),
   random: Random = Random.Default,
 ) {
   var subRouteName by rememberSaveable { mutableStateOf(ExercisesSubRoute.OVERVIEW.name) }
