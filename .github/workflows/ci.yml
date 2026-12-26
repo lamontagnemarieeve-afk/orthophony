@@ -32,8 +32,8 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Run checks, tests, lint, and debug build
-        run: ./gradlew spotlessCheck detekt testDebugUnitTest lintDebug assembleDebug
+      - name: Run checks, tests, coverage, lint, and debug build
+        run: ./gradlew spotlessCheck detekt testDebugUnitTest createDebugUnitTestCoverageReport lintDebug assembleDebug
 
       - name: Publish test and static analysis summary
         if: always()
@@ -85,6 +85,42 @@ jobs:
               rows.append(f"| Unit tests (`testDebugUnitTest`) | {status} | {details} |")
           else:
               rows.append("| Unit tests (`testDebugUnitTest`) | ⏭️ Not run | No JUnit XML reports found |")
+
+          # Coverage (JaCoCo XML)
+          cov_path = Path("app/build/reports/coverage/test/debug/report.xml")
+          if cov_path.exists():
+              root = ET.parse(cov_path).getroot()
+              def pct(counters, ctype):
+                  for c in counters:
+                      if c.attrib.get("type") == ctype:
+                          missed = int(c.attrib.get("missed", 0))
+                          covered = int(c.attrib.get("covered", 0))
+                          total = missed + covered
+                          return f"{(covered / total * 100):.1f}%" if total else "n/a"
+                  return "n/a"
+              overall_counters = root.findall("counter")
+              dom_line_m = dom_line_c = dom_branch_m = dom_branch_c = 0
+              for pkg in root.findall("package"):
+                  if pkg.attrib.get("name", "").startswith("com/orthophonie/app/domain"):
+                      for c in pkg.findall("counter"):
+                          if c.attrib.get("type") == "LINE":
+                              dom_line_m += int(c.attrib.get("missed", 0))
+                              dom_line_c += int(c.attrib.get("covered", 0))
+                          elif c.attrib.get("type") == "BRANCH":
+                              dom_branch_m += int(c.attrib.get("missed", 0))
+                              dom_branch_c += int(c.attrib.get("covered", 0))
+              dom_line = f"{(dom_line_c / (dom_line_m + dom_line_c) * 100):.1f}%" if (dom_line_m + dom_line_c) else "n/a"
+              dom_branch = (
+                  f"{(dom_branch_c / (dom_branch_m + dom_branch_c) * 100):.1f}%"
+                  if (dom_branch_m + dom_branch_c) else "n/a"
+              )
+              details = (
+                  f"overall lines {pct(overall_counters, 'LINE')} / branches {pct(overall_counters, 'BRANCH')}; "
+                  f"domain lines {dom_line} / branches {dom_branch}"
+              )
+              rows.append(f"| Coverage (`createDebugUnitTestCoverageReport`) | ℹ️ Report | {details} |")
+          else:
+              rows.append("| Coverage (`createDebugUnitTestCoverageReport`) | ⏭️ Not run | No report found |")
 
           # Detekt (Checkstyle XML)
           detekt_path = Path("app/build/reports/detekt/detekt.xml")
