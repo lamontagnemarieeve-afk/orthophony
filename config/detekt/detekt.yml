@@ -7,3 +7,16 @@ naming:
 style:
   MaxLineLength:
     maxLineLength: 120
+  # shortcut: checks imports only (not FQN refs); upgrade to Konsist/ArchUnit for multi-module or FQN checks.
+  ForbiddenImport:
+    active: true
+    includes: ['**/src/main/**/domain/**']
+    forbiddenImports:
+      - value: 'android.*'
+        reason: 'Domain must stay pure Kotlin with no Android framework imports.'
+      - value: 'androidx.*'
+        reason: 'Domain must stay pure Kotlin with no AndroidX imports.'
+      - value: 'com.orthophonie.app.data.*'
+        reason: 'Domain must not depend on the data layer.'
+      - value: 'com.orthophonie.app.ui.*'
+        reason: 'Domain must not depend on the ui layer.'
