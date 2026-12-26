@@ -17,9 +17,11 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.HairColor
+import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
@@ -63,6 +65,9 @@ class GuessWhoExerciseScreenTest {
       AppTheme(layoutType = ScreenLayoutType.COMPACT) {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
           ExercisesScreen(
+            catalogRepository = BuiltInLexiconCatalog,
+            guessWhoCatalogRepository = BuiltInGuessWhoCatalog,
+            morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
             random = Random(42),

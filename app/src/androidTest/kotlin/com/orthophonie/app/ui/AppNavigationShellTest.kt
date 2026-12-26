@@ -13,18 +13,29 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.orthophonie.app.AppContainer
 import com.orthophonie.app.OrthophonAppRoot
 import com.orthophonie.app.R
+import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
+import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.navigation.NAV_BAR_TEST_TAG
 import com.orthophonie.app.ui.navigation.NAV_DRAWER_TEST_TAG
 import com.orthophonie.app.ui.navigation.NAV_RAIL_TEST_TAG
 import com.orthophonie.app.ui.theme.AppTheme
 import org.junit.Rule
 import org.junit.Test
+import kotlin.random.Random
 
 class AppNavigationShellTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  private val testAppContainer =
+    AppContainer(
+      speechPrompterFactory = { NoOpSpeechPrompter },
+      speechRecognizerFactory = { _, _ -> NoOpSpeechRecognizerClient },
+      random = Random(42),
+    )
 
   private fun setContentAtSize(
     width: Dp,
@@ -33,7 +44,7 @@ class AppNavigationShellTest {
     composeTestRule.setContent {
       AppTheme {
         Box(modifier = Modifier.size(width = width, height = height)) {
-          OrthophonAppRoot()
+          OrthophonAppRoot(appContainer = testAppContainer)
         }
       }
     }
