@@ -11,8 +11,12 @@ Android speech-therapy (*orthophonie*) app built with Kotlin, Jetpack Compose, a
   - Purple Material 3 light/dark palette (`BrandColors.kt`).
   - Adaptive 4dp-grid spacing & layout tokens (`Spacing.kt`, accessed via `AppTheme.spacing`).
   - Rounded shape hierarchy (`Shape.kt`), scalable typography (`Type.kt`), and shared accessible components (`ScreenContentContainer`, `AppSurfaceComponents.kt`).
-- **French-first localization** in `app/src/main/res/values/strings.xml`.
+- **French-first localization** in `app/src/main/res/values/strings.xml` (`unqualifiedResLocale=fr` in `app/src/main/res/resources.properties`, auto-generated per-app locale config via `generateLocaleConfig = true`, and automated completeness checks via `LocalizationCompletenessTest` + Android Lint).
 - Placeholder adaptive launcher icon (`@mipmap/ic_launcher`).
+
+## Adding a Language
+1. Add `app/src/main/res/values-<lang>/strings.xml` (e.g., `values-en/strings.xml` or `values-es-rMX/strings.xml`) translating all keys except those marked `translatable="false"`.
+2. Run `.\gradlew.bat testDebugUnitTest lintDebug` to verify completeness, format placeholders, plurals, and accessibility lint rules. AGP automatically includes the new locale in the generated `localeConfig`.
 
 ## Rebranding Guide
 The project keeps internal code symbols generic (`com.orthophonie.app`, `AppTheme`, `Theme.App`) so rebranding only requires updating configuration and resources:

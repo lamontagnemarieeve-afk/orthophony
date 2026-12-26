@@ -56,37 +56,4 @@
             column="10"/>
     </issue>
 
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;mots&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;lexicon_start_theme&quot;>Commencer (%1$d mots)&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="43"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;sur&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;lexicon_progress&quot;>Étape %1$d sur %2$d&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="64"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="PluralsCandidate"
-        message="Formatting %d followed by words (&quot;mots&quot;): This should probably be a plural rather than a string"
-        errorLine1="    &lt;string name=&quot;lexicon_summary_subtitle&quot;>Tu as exploré %1$d mots avec succès :&lt;/string>"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/strings.xml"
-            line="77"
-            column="5"/>
-    </issue>
-
 </issues>
