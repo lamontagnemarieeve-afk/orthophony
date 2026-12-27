@@ -11,6 +11,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -20,6 +21,7 @@ import com.orthophonie.app.domain.logging.LogEvent
 import com.orthophonie.app.domain.logging.LogLevel
 import com.orthophonie.app.domain.logging.RingBufferLogSink
 import com.orthophonie.app.domain.logging.SanitizedCrashReport
+import com.orthophonie.app.ui.devmode.DEV_MODE_LOGS_FULLSCREEN_TAG
 import com.orthophonie.app.ui.devmode.DevModeSection
 import com.orthophonie.app.ui.theme.AppTheme
 import org.junit.After
@@ -61,8 +63,18 @@ class DevModeSectionTest {
       .onNodeWithContentDescription(activity.getString(R.string.dev_mode_crash_clear_cd))
       .assertIsNotEnabled()
     composeTestRule
+      .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_open_cd))
+      .performScrollTo()
+      .assertIsEnabled()
+      .performClick()
+    composeTestRule.onNodeWithTag(DEV_MODE_LOGS_FULLSCREEN_TAG).assertIsDisplayed()
+    composeTestRule
       .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_clear_cd))
       .assertIsNotEnabled()
+    composeTestRule
+      .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_close_cd))
+      .performClick()
+    composeTestRule.onNodeWithTag(DEV_MODE_LOGS_FULLSCREEN_TAG).assertDoesNotExist()
   }
 
   @Test
@@ -89,31 +101,31 @@ class DevModeSectionTest {
         .isNotEmpty()
     }
     composeTestRule.onNodeWithText("exception=java.lang.IllegalStateException", substring = true).assertIsDisplayed()
+
     composeTestRule
-      .onNodeWithText("I/DemoTag: first event", substring = true)
+      .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_open_cd))
       .performScrollTo()
-      .assertIsDisplayed()
+      .performClick()
+    composeTestRule.onNodeWithTag(DEV_MODE_LOGS_FULLSCREEN_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithText("I/DemoTag: first event", substring = true).assertIsDisplayed()
 
     logBuffer.write(LogEvent(level = LogLevel.WARN, tag = "DemoTag", message = "second event"))
     composeTestRule
       .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_refresh_cd))
-      .performScrollTo()
       .performClick()
-    composeTestRule
-      .onNodeWithText("W/DemoTag: second event", substring = true)
-      .performScrollTo()
-      .assertIsDisplayed()
+    composeTestRule.onNodeWithText("W/DemoTag: second event", substring = true).assertIsDisplayed()
 
     composeTestRule
       .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_clear_cd))
-      .performScrollTo()
       .assertIsEnabled()
       .performClick()
     assertTrue(logBuffer.snapshot().isEmpty())
+    composeTestRule.onNodeWithText(activity.getString(R.string.dev_mode_logs_empty)).assertIsDisplayed()
+
     composeTestRule
-      .onNodeWithText(activity.getString(R.string.dev_mode_logs_empty))
-      .performScrollTo()
-      .assertIsDisplayed()
+      .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_close_cd))
+      .performClick()
+    composeTestRule.onNodeWithTag(DEV_MODE_LOGS_FULLSCREEN_TAG).assertDoesNotExist()
 
     composeTestRule
       .onNodeWithContentDescription(activity.getString(R.string.dev_mode_crash_clear_cd))
