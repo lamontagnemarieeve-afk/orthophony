@@ -1,0 +1,21 @@
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
+    <string name="dev_mode_section_title" translatable="false">Mode développeur</string>
+    <string name="dev_mode_section_subtitle" translatable="false">Outils de diagnostic locaux, exclus de la version de production.</string>
+    <string name="dev_mode_badge" translatable="false">DEBUG</string>
+
+    <string name="dev_mode_crash_title" translatable="false">Dernier rapport de plantage</string>
+    <string name="dev_mode_crash_empty" translatable="false">Aucun rapport de plantage enregistré.</string>
+    <string name="dev_mode_crash_refresh" translatable="false">Actualiser</string>
+    <string name="dev_mode_crash_refresh_cd" translatable="false">Actualiser le dernier rapport de plantage</string>
+    <string name="dev_mode_crash_clear" translatable="false">Effacer</string>
+    <string name="dev_mode_crash_clear_cd" translatable="false">Effacer le dernier rapport de plantage</string>
+
+    <string name="dev_mode_logs_title" translatable="false">Journaux en mémoire</string>
+    <string name="dev_mode_logs_count" translatable="false">%1$d / %2$d</string>
+    <string name="dev_mode_logs_empty" translatable="false">Aucun journal enregistré dans cette session.</string>
+    <string name="dev_mode_logs_unavailable" translatable="false">Le tampon de journaux n’est pas actif.</string>
+    <string name="dev_mode_logs_refresh" translatable="false">Actualiser</string>
+    <string name="dev_mode_logs_refresh_cd" translatable="false">Actualiser les journaux en mémoire</string>
+    <string name="dev_mode_logs_clear" translatable="false">Vider</string>
+    <string name="dev_mode_logs_clear_cd" translatable="false">Vider les journaux en mémoire</string>
+</resources>

@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
 import com.orthophonie.app.ui.audio.rememberSpeechPrompter
 import com.orthophonie.app.ui.audio.rememberSpeechRecognizer
+import com.orthophonie.app.ui.devmode.rememberDevModeContent
 import com.orthophonie.app.ui.navigation.AppDestination
 import com.orthophonie.app.ui.navigation.AppNavigationShell
 import com.orthophonie.app.ui.navigation.rememberAppNavigator
@@ -21,17 +22,24 @@ class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
-    val appContainer = (application as OrthophonApplication).appContainer
+    val app = application as OrthophonApplication
     setContent {
       AppTheme {
-        OrthophonAppRoot(appContainer = appContainer)
+        val devToolsContent = rememberDevModeContent(app)
+        OrthophonAppRoot(
+          appContainer = app.appContainer,
+          devToolsContent = devToolsContent,
+        )
       }
     }
   }
 }
 
 @Composable
-fun OrthophonAppRoot(appContainer: AppContainer) {
+fun OrthophonAppRoot(
+  appContainer: AppContainer,
+  devToolsContent: (@Composable () -> Unit)? = null,
+) {
   val navigator = rememberAppNavigator()
   AppNavigationShell(navigator = navigator) { destination, contentPadding ->
     when (destination) {
@@ -73,6 +81,7 @@ fun OrthophonAppRoot(appContainer: AppContainer) {
       AppDestination.SETTINGS -> {
         SettingsScreen(
           contentPadding = contentPadding,
+          devToolsContent = devToolsContent,
         )
       }
     }
