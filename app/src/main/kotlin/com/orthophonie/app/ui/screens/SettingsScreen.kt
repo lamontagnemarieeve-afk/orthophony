@@ -21,6 +21,7 @@ import com.orthophonie.app.ui.theme.AppTheme
 fun SettingsScreen(
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
+  devToolsContent: (@Composable () -> Unit)? = null,
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val spacing = AppTheme.spacing
@@ -72,6 +73,7 @@ fun SettingsScreen(
         }
       },
     )
+    devToolsContent?.invoke()
   }
 }
 
