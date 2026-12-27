@@ -146,7 +146,8 @@ object GuessWhoSessionEngine {
     }
   }
 
-  private fun pickClueFor(
+  private fun
+    pickClueFor(
     target: GuessWhoCharacter,
     stepType: GuessWhoStepType,
     characters: List<GuessWhoCharacter>,

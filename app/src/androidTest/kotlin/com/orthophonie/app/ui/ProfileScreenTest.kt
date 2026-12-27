@@ -1,7 +1,10 @@
 package com.orthophonie.app.ui
 
 import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertContentDescriptionContains
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -10,6 +13,8 @@ import com.orthophonie.app.R
 import com.orthophonie.app.domain.model.EvaluationRecord
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.computePillarEvaluations
+import com.orthophonie.app.ui.components.PROFILE_RADAR_CANVAS_TAG
+import com.orthophonie.app.ui.components.PROFILE_RADAR_CARD_TAG
 import com.orthophonie.app.ui.screens.ProfileScreen
 import com.orthophonie.app.ui.screens.pillarCardTag
 import com.orthophonie.app.ui.theme.AppTheme
@@ -31,6 +36,9 @@ class ProfileScreenTest {
 
     val activity = composeTestRule.activity
     composeTestRule.onNodeWithText(activity.getString(R.string.profile_section_title)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PROFILE_RADAR_CARD_TAG).performScrollTo().assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PROFILE_RADAR_CANVAS_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithText(activity.getString(R.string.profile_radar_empty_hint)).assertIsDisplayed()
     PillarId.entries.forEach { pillarId ->
       composeTestRule.onNodeWithTag(pillarCardTag(pillarId)).performScrollTo().assertIsDisplayed()
     }
@@ -53,7 +61,16 @@ class ProfileScreenTest {
     }
 
     val activity = composeTestRule.activity
-    composeTestRule.onNodeWithText(activity.getString(R.string.profile_percent_value, 80)).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(PROFILE_RADAR_CARD_TAG).assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag(PROFILE_RADAR_CANVAS_TAG)
+      .assertContentDescriptionContains(activity.getString(R.string.pillar_lexicon_title))
+    composeTestRule.onNodeWithTag(pillarCardTag(PillarId.LEXICON)).performScrollTo()
+    composeTestRule
+      .onNode(
+        hasTestTag(pillarCardTag(PillarId.LEXICON)) and
+          hasText(activity.getString(R.string.profile_percent_value, 80), substring = true),
+      ).assertIsDisplayed()
     composeTestRule
       .onNodeWithText(activity.resources.getQuantityString(R.plurals.profile_all_time_total, 60, 60))
       .assertIsDisplayed()

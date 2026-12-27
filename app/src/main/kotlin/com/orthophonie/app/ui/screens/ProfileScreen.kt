@@ -29,6 +29,8 @@ import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.components.AppCategoryChip
 import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppSectionHeader
+import com.orthophonie.app.ui.components.PillarRadarChartCard
+import com.orthophonie.app.ui.components.PillarRadarEntry
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.theme.AppTheme
 
@@ -54,6 +56,21 @@ fun ProfileScreen(
     AppSectionHeader(
       title = stringResource(R.string.profile_section_title),
       subtitle = stringResource(R.string.profile_section_subtitle, windowSize),
+    )
+
+    val radarEntries =
+      evaluations.map { evaluation ->
+        PillarRadarEntry(
+          label = stringResource(evaluation.pillarId.titleRes()),
+          shortLabel = stringResource(evaluation.pillarId.shortTitleRes()),
+          percent = evaluation.recentFirstTryPercent,
+          fraction = evaluation.recentFirstTryFraction,
+        )
+      }
+    PillarRadarChartCard(
+      entries = radarEntries,
+      isWide = isWide,
+      modifier = Modifier.fillMaxWidth(),
     )
 
     if (isWide) {
@@ -214,6 +231,17 @@ private fun PillarId.titleRes(): Int =
     PillarId.MORPHOSYNTAX -> R.string.pillar_morphosyntax_title
     PillarId.PHONOLOGY_INTELLIGIBILITY -> R.string.pillar_phonology_intelligibility_title
     PillarId.PRAGMATICS_PARTICIPATION -> R.string.pillar_pragmatics_participation_title
+  }
+
+@StringRes
+private fun PillarId.shortTitleRes(): Int =
+  when (this) {
+    PillarId.LEXICON -> R.string.pillar_lexicon_short
+    PillarId.VERBAL_WORKING_MEMORY -> R.string.pillar_memory_short
+    PillarId.METAPHONOLOGY_LITERACY -> R.string.pillar_phonology_literacy_short
+    PillarId.MORPHOSYNTAX -> R.string.pillar_morphosyntax_short
+    PillarId.PHONOLOGY_INTELLIGIBILITY -> R.string.pillar_phonology_intelligibility_short
+    PillarId.PRAGMATICS_PARTICIPATION -> R.string.pillar_pragmatics_participation_short
   }
 
 @Preview(name = "Phone", showBackground = true, widthDp = 412, heightDp = 915)
