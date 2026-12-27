@@ -94,12 +94,14 @@ object GuessWhoVoiceEngine {
         parser = languagePack.voiceTraitParser,
       )
     val isUniqueSuccess = result is VoiceCheckResult.UniqueMatch
+    val isFailureAttempt = result !is VoiceCheckResult.Empty && !isUniqueSuccess
     val updatedState =
       updateCurrentRound(state) {
         it.copy(
           lastTranscript = transcript.take(MAX_TRANSCRIPT_LENGTH).trim(),
           lastCheckResult = result,
           isCompleted = isUniqueSuccess,
+          hadIncorrectAttempt = it.hadIncorrectAttempt || isFailureAttempt,
         )
       }
     return GuessWhoVoiceSubmitResult(

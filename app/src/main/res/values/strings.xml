@@ -7,12 +7,15 @@
     <string name="nav_home_cd">Onglet Accueil</string>
     <string name="nav_exercises">Exercices</string>
     <string name="nav_exercises_cd">Onglet Exercices</string>
+    <string name="nav_profile">Profil</string>
+    <string name="nav_profile_cd">Onglet Profil</string>
     <string name="nav_settings">Paramètres</string>
     <string name="nav_settings_cd">Onglet Paramètres</string>
 
     <!-- Screen top bar titles -->
     <string name="home_title">Accueil</string>
     <string name="exercises_title">Exercices</string>
+    <string name="profile_title">Profil</string>
     <string name="settings_title">Paramètres</string>
 
     <!-- Home screen -->
@@ -300,6 +303,28 @@
     <string name="guess_who_voice_error_language_not_supported">Langue non prise en charge (%1$d)</string>
     <string name="guess_who_voice_error_language_unavailable">Pack français hors ligne manquant (%1$d)</string>
     <string name="guess_who_voice_error_unknown">Code inconnu (%1$d)</string>
+
+    <!-- Profile screen -->
+    <string name="pillar_phonology_intelligibility_title">Phonologie et intelligibilité de la parole</string>
+    <string name="pillar_pragmatics_participation_title">Pragmatique et participation fonctionnelle</string>
+    <string name="profile_section_title">Évaluation par domaine</string>
+    <string name="profile_section_subtitle">Taux de réussite au premier essai sur les %1$d dernières étapes par domaine. Ces repères sont descriptifs et restent enregistrés localement sur cet appareil.</string>
+    <string name="profile_badge_available">Disponible</string>
+    <string name="profile_badge_soon">Bientôt</string>
+    <string name="profile_percent_value">%1$d %%</string>
+    <string name="profile_no_data">Pas encore évalué</string>
+    <string name="profile_not_available">Pas encore disponible</string>
+    <string name="profile_progress_cd">%1$s : %2$d %% de réussite au premier essai</string>
+    <plurals name="profile_recent_summary">
+        <item quantity="one">Réussite au premier essai : %1$d / %2$d étape récente</item>
+        <item quantity="many">Réussite au premier essai : %1$d / %2$d d’étapes récentes</item>
+        <item quantity="other">Réussite au premier essai : %1$d / %2$d étapes récentes</item>
+    </plurals>
+    <plurals name="profile_all_time_total">
+        <item quantity="one">Total depuis le début : %1$d étape</item>
+        <item quantity="many">Total depuis le début : %1$d d’étapes</item>
+        <item quantity="other">Total depuis le début : %1$d étapes</item>
+    </plurals>
 
     <!-- Settings screen -->
     <string name="settings_accessibility_section">Accessibilité et affichage</string>

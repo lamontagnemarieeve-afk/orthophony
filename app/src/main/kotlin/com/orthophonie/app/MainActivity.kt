@@ -4,9 +4,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.res.stringResource
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.computePillarEvaluations
 import com.orthophonie.app.ui.audio.rememberSpeechPrompter
 import com.orthophonie.app.ui.audio.rememberSpeechRecognizer
 import com.orthophonie.app.ui.devmode.rememberDevModeContent
@@ -15,8 +22,10 @@ import com.orthophonie.app.ui.navigation.AppNavigationShell
 import com.orthophonie.app.ui.navigation.rememberAppNavigator
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.HomeScreen
+import com.orthophonie.app.ui.screens.ProfileScreen
 import com.orthophonie.app.ui.screens.SettingsScreen
 import com.orthophonie.app.ui.theme.AppTheme
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,6 +50,14 @@ fun OrthophonAppRoot(
   devToolsContent: (@Composable () -> Unit)? = null,
 ) {
   val navigator = rememberAppNavigator()
+  val evaluationScope = rememberCoroutineScope()
+  val evaluationRecords by appContainer.evaluationRepository.records.collectAsState()
+  val pillarEvaluations = remember(evaluationRecords) { computePillarEvaluations(evaluationRecords) }
+
+  LaunchedEffect(appContainer.evaluationRepository) {
+    appContainer.evaluationRepository.load()
+  }
+
   AppNavigationShell(navigator = navigator) { destination, contentPadding ->
     when (destination) {
       AppDestination.HOME -> {
@@ -51,30 +68,21 @@ fun OrthophonAppRoot(
       }
 
       AppDestination.EXERCISES -> {
-        val languageTag = stringResource(R.string.morphosyntax_language_tag)
-        val morphosyntaxLanguagePack =
-          remember(appContainer, languageTag) {
-            appContainer.resolveMorphosyntaxLanguagePack(languageTag)
-          }
-        val speechPrompter =
-          rememberSpeechPrompter(
-            localeTag = morphosyntaxLanguagePack.defaultSpeechLocale,
-            factory = appContainer.speechPrompterFactory,
-          )
-        val speechRecognizer =
-          rememberSpeechRecognizer(
-            languageCode = morphosyntaxLanguagePack.languageCode,
-            defaultLocale = morphosyntaxLanguagePack.defaultSpeechLocale,
-            factory = appContainer.speechRecognizerFactory,
-          )
-        ExercisesScreen(
-          catalogRepository = appContainer.lexiconCatalogRepository,
-          guessWhoCatalogRepository = appContainer.guessWhoCatalogRepository,
-          morphosyntaxLanguagePack = morphosyntaxLanguagePack,
-          speechPrompter = speechPrompter,
-          speechRecognizer = speechRecognizer,
+        ExercisesDestinationContent(
+          appContainer = appContainer,
           contentPadding = contentPadding,
-          random = appContainer.random,
+          onRoundEvaluated = { pillarId, firstTrySuccess ->
+            evaluationScope.launch {
+              appContainer.evaluationRepository.recordRound(pillarId, firstTrySuccess)
+            }
+          },
+        )
+      }
+
+      AppDestination.PROFILE -> {
+        ProfileScreen(
+          evaluations = pillarEvaluations,
+          contentPadding = contentPadding,
         )
       }
 
@@ -86,4 +94,38 @@ fun OrthophonAppRoot(
       }
     }
   }
+}
+
+@Composable
+private fun ExercisesDestinationContent(
+  appContainer: AppContainer,
+  contentPadding: PaddingValues,
+  onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit,
+) {
+  val languageTag = stringResource(R.string.morphosyntax_language_tag)
+  val morphosyntaxLanguagePack =
+    remember(appContainer, languageTag) {
+      appContainer.resolveMorphosyntaxLanguagePack(languageTag)
+    }
+  val speechPrompter =
+    rememberSpeechPrompter(
+      localeTag = morphosyntaxLanguagePack.defaultSpeechLocale,
+      factory = appContainer.speechPrompterFactory,
+    )
+  val speechRecognizer =
+    rememberSpeechRecognizer(
+      languageCode = morphosyntaxLanguagePack.languageCode,
+      defaultLocale = morphosyntaxLanguagePack.defaultSpeechLocale,
+      factory = appContainer.speechRecognizerFactory,
+    )
+  ExercisesScreen(
+    catalogRepository = appContainer.lexiconCatalogRepository,
+    guessWhoCatalogRepository = appContainer.guessWhoCatalogRepository,
+    morphosyntaxLanguagePack = morphosyntaxLanguagePack,
+    speechPrompter = speechPrompter,
+    speechRecognizer = speechRecognizer,
+    contentPadding = contentPadding,
+    random = appContainer.random,
+    onRoundEvaluated = onRoundEvaluated,
+  )
 }

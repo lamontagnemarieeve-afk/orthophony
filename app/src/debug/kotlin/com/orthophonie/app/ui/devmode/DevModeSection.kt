@@ -27,6 +27,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +51,7 @@ import com.orthophonie.app.data.logging.LocalCrashReportStore
 import com.orthophonie.app.domain.logging.BufferedLogEntry
 import com.orthophonie.app.domain.logging.LogLevel
 import com.orthophonie.app.domain.logging.RingBufferLogSink
+import com.orthophonie.app.domain.repository.EvaluationRepository
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.components.AdaptiveTwoPane
 import com.orthophonie.app.ui.components.AppCategoryChip
@@ -69,6 +71,7 @@ internal const val DEV_MODE_SECTION_TAG = "dev_mode_section"
 internal const val DEV_MODE_CRASH_REPORT_TAG = "dev_mode_crash_report"
 internal const val DEV_MODE_LOGS_TAG = "dev_mode_logs"
 internal const val DEV_MODE_LOGS_FULLSCREEN_TAG = "dev_mode_logs_fullscreen"
+internal const val DEV_MODE_EVALUATION_TAG = "dev_mode_evaluation"
 
 private const val LOG_TIME_PATTERN = "HH:mm:ss.SSS"
 
@@ -82,6 +85,7 @@ fun DevModeSection(
   logBuffer: RingBufferLogSink?,
   crashReportStore: LocalCrashReportStore,
   modifier: Modifier = Modifier,
+  evaluationRepository: EvaluationRepository? = null,
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val scope = rememberCoroutineScope()
@@ -137,6 +141,19 @@ fun DevModeSection(
       )
     },
   )
+
+  if (evaluationRepository != null) {
+    val evaluationRecords by evaluationRepository.records.collectAsState()
+    LaunchedEffect(evaluationRepository) {
+      evaluationRepository.load()
+    }
+    EvaluationResetCard(
+      recordCount = evaluationRecords.size,
+      onReset = {
+        scope.launch { evaluationRepository.reset() }
+      },
+    )
+  }
 
   if (showLogsViewer && logBuffer != null) {
     FullScreenLogsDialog(
@@ -386,6 +403,47 @@ private fun FullScreenLogsDialog(
           }
         }
       }
+    }
+  }
+}
+
+@Composable
+private fun EvaluationResetCard(
+  recordCount: Int,
+  onReset: () -> Unit,
+) {
+  val spacing = AppTheme.spacing
+  val resetContentDescription = stringResource(R.string.dev_mode_eval_reset_cd)
+  AppOutlinedCard(modifier = Modifier.testTag(DEV_MODE_EVALUATION_TAG)) {
+    Text(
+      text = stringResource(R.string.dev_mode_eval_title),
+      style = MaterialTheme.typography.titleMedium,
+      color = MaterialTheme.colorScheme.onSurface,
+    )
+    Text(
+      text =
+        if (recordCount == 0) {
+          stringResource(R.string.dev_mode_eval_empty)
+        } else {
+          stringResource(R.string.dev_mode_eval_count, recordCount)
+        },
+      style = MaterialTheme.typography.bodyMedium,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedButton(
+      onClick = onReset,
+      enabled = recordCount > 0,
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .heightIn(min = spacing.minTouchTarget)
+          .semantics { contentDescription = resetContentDescription },
+      shape = MaterialTheme.shapes.medium,
+    ) {
+      Text(
+        text = stringResource(R.string.dev_mode_eval_reset),
+        style = MaterialTheme.typography.labelLarge,
+      )
     }
   }
 }

@@ -128,11 +128,13 @@ class GuessWhoVoiceEngineTest {
         .length,
     )
     assertFalse(miss.state.currentRound!!.isCompleted)
+    assertTrue(miss.state.currentRound!!.hadIncorrectAttempt)
 
     // Even when incomplete, prototype lets user advance so ASR issues never block progress.
     state = GuessWhoVoiceEngine.advanceToNextRound(miss.state)
     assertEquals(1, state.currentRoundIndex)
     assertEquals(0, state.completedCount)
+    assertFalse(state.currentRound!!.hadIncorrectAttempt)
 
     // Complete remaining rounds with full spoken descriptions.
     while (!state.isSessionFinished) {

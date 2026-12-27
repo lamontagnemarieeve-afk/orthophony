@@ -21,4 +21,10 @@
     <string name="dev_mode_logs_open" translatable="false">Ouvrir les journaux</string>
     <string name="dev_mode_logs_open_cd" translatable="false">Ouvrir les journaux en plein écran</string>
     <string name="dev_mode_logs_close_cd" translatable="false">Fermer les journaux</string>
+
+    <string name="dev_mode_eval_title" translatable="false">Évaluation du profil</string>
+    <string name="dev_mode_eval_empty" translatable="false">Aucune étape enregistrée.</string>
+    <string name="dev_mode_eval_count" translatable="false">%1$d étapes enregistrées</string>
+    <string name="dev_mode_eval_reset" translatable="false">Réinitialiser l’évaluation</string>
+    <string name="dev_mode_eval_reset_cd" translatable="false">Réinitialiser l’évaluation du profil</string>
 </resources>

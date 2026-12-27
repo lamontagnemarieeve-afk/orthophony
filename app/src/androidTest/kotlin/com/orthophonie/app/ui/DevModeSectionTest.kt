@@ -21,6 +21,9 @@ import com.orthophonie.app.domain.logging.LogEvent
 import com.orthophonie.app.domain.logging.LogLevel
 import com.orthophonie.app.domain.logging.RingBufferLogSink
 import com.orthophonie.app.domain.logging.SanitizedCrashReport
+import com.orthophonie.app.domain.model.EvaluationRecord
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.repository.InMemoryEvaluationRepository
 import com.orthophonie.app.ui.devmode.DEV_MODE_LOGS_FULLSCREEN_TAG
 import com.orthophonie.app.ui.devmode.DevModeSection
 import com.orthophonie.app.ui.theme.AppTheme
@@ -39,12 +42,14 @@ class DevModeSectionTest {
   private lateinit var tempDir: File
   private lateinit var crashStore: LocalCrashReportStore
   private lateinit var logBuffer: RingBufferLogSink
+  private lateinit var evaluationRepository: InMemoryEvaluationRepository
 
   @Before
   fun setUp() {
     tempDir = File(composeTestRule.activity.cacheDir, "dev_mode_test_${System.nanoTime()}").apply { mkdirs() }
     crashStore = LocalCrashReportStore(directoryProvider = { tempDir })
     logBuffer = RingBufferLogSink(capacity = 10, minLevel = LogLevel.DEBUG, clockMs = { 1_000L })
+    evaluationRepository = InMemoryEvaluationRepository()
   }
 
   @After
@@ -75,6 +80,14 @@ class DevModeSectionTest {
       .onNodeWithContentDescription(activity.getString(R.string.dev_mode_logs_close_cd))
       .performClick()
     composeTestRule.onNodeWithTag(DEV_MODE_LOGS_FULLSCREEN_TAG).assertDoesNotExist()
+    composeTestRule
+      .onNodeWithText(activity.getString(R.string.dev_mode_eval_empty))
+      .performScrollTo()
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithContentDescription(activity.getString(R.string.dev_mode_eval_reset_cd))
+      .performScrollTo()
+      .assertIsNotEnabled()
   }
 
   @Test
@@ -90,6 +103,14 @@ class DevModeSectionTest {
       )
     crashStore.save(report)
     logBuffer.write(LogEvent(level = LogLevel.INFO, tag = "DemoTag", message = "first event"))
+    evaluationRepository =
+      InMemoryEvaluationRepository(
+        initialRecords =
+          listOf(
+            EvaluationRecord(PillarId.LEXICON, firstTrySuccess = true, timestampMs = 1_000L),
+            EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = false, timestampMs = 2_000L),
+          ),
+      )
 
     setDevModeContent()
 
@@ -138,6 +159,22 @@ class DevModeSectionTest {
       .onNodeWithText(activity.getString(R.string.dev_mode_crash_empty))
       .performScrollTo()
       .assertIsDisplayed()
+
+    composeTestRule
+      .onNodeWithText(activity.getString(R.string.dev_mode_eval_count, 2))
+      .performScrollTo()
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithContentDescription(activity.getString(R.string.dev_mode_eval_reset_cd))
+      .performScrollTo()
+      .assertIsEnabled()
+      .performClick()
+    composeTestRule.waitUntil(timeoutMillis = 5_000) { evaluationRepository.records.value.isEmpty() }
+    assertTrue(evaluationRepository.records.value.isEmpty())
+    composeTestRule
+      .onNodeWithText(activity.getString(R.string.dev_mode_eval_empty))
+      .performScrollTo()
+      .assertIsDisplayed()
   }
 
   private fun setDevModeContent() {
@@ -147,6 +184,7 @@ class DevModeSectionTest {
           DevModeSection(
             logBuffer = logBuffer,
             crashReportStore = crashStore,
+            evaluationRepository = evaluationRepository,
           )
         }
       }

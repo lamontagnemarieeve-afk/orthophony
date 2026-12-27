@@ -1,0 +1,61 @@
+package com.orthophonie.app.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
+import com.orthophonie.app.R
+import com.orthophonie.app.domain.model.EvaluationRecord
+import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.computePillarEvaluations
+import com.orthophonie.app.ui.screens.ProfileScreen
+import com.orthophonie.app.ui.screens.pillarCardTag
+import com.orthophonie.app.ui.theme.AppTheme
+import org.junit.Rule
+import org.junit.Test
+
+class ProfileScreenTest {
+  @get:Rule
+  val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  @Test
+  fun emptyState_displaysAllSixPillarsWithNeutralPlaceholders() {
+    val evaluations = computePillarEvaluations(emptyList())
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        ProfileScreen(evaluations = evaluations)
+      }
+    }
+
+    val activity = composeTestRule.activity
+    composeTestRule.onNodeWithText(activity.getString(R.string.profile_section_title)).assertIsDisplayed()
+    PillarId.entries.forEach { pillarId ->
+      composeTestRule.onNodeWithTag(pillarCardTag(pillarId)).performScrollTo().assertIsDisplayed()
+    }
+  }
+
+  @Test
+  fun populatedState_displaysPercentagesAndAllTimeTotalWhenAboveWindow() {
+    val records =
+      buildList {
+        repeat(60) { index ->
+          add(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = index >= 20, timestampMs = index.toLong()))
+        }
+      }
+    val evaluations = computePillarEvaluations(records)
+
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
+        ProfileScreen(evaluations = evaluations)
+      }
+    }
+
+    val activity = composeTestRule.activity
+    composeTestRule.onNodeWithText(activity.getString(R.string.profile_percent_value, 80)).assertIsDisplayed()
+    composeTestRule
+      .onNodeWithText(activity.resources.getQuantityString(R.plurals.profile_all_time_total, 60, 60))
+      .assertIsDisplayed()
+  }
+}
