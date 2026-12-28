@@ -34,7 +34,7 @@ Competency Questions define the functional scope of the OrthophonApp ontology. E
 
 - **CQ-PROG-01:** Among the clinical pillars, what is the priority order from easiest to practice/verify independently to most dependent on hybrid human interaction?
 - **CQ-PROG-02:** What immutable concept IDs will future `domain/` Kotlin models reference, and how do those IDs stay decoupled from localized `fr` UI labels?
-- **CQ-PROG-03:** What minimum metadata must a future exercise definition carry (e.g., `pillarId`, `icfDimension`, `interactionTier`, `modalityIds`, `learningPhase`, `designPrincipleIds`, `sourceRef`, `verificationStatus`) before it can be implemented in code?
+- **CQ-PROG-03:** What minimum metadata must a future exercise definition carry (e.g., `pillarId`, `icfDimension`, `interactionTier`, `modalityIds`, `learningPhase`, `designPrincipleIds`, `calibrationIds`, `sourceRef`, `verificationStatus`) before it can be implemented in code?
 
 ---
 
@@ -47,3 +47,13 @@ Competency Questions define the functional scope of the OrthophonApp ontology. E
 - **CQ-DES-05:** How does the exercise foster **intrinsic motivation** (autonomy, competence, relatedness) while avoiding extrinsic traps (pointsification, competitive leaderboards, punitive error or streak loops)?
 - **CQ-DES-06:** How are **active dosage** dimensions (active response trials, session duration, frequency, cumulative dose) framed without inventing unverified numeric cutoffs?
 - **CQ-DES-07:** How does the exercise bridge in-app success to **real-world generalization** (varied stimuli/contexts and optional `interaction.hybrid_partner_assisted` caregiver co-engagement)?
+
+---
+
+## 6. Down Syndrome (*Trisomie 21*) Exercise Design Calibrations
+
+- **CQ-CAL-01:** How are `design.spaced_retrieval` and `design.variability_interleaving` calibrated against `profile.verbal_stm_bottleneck`, cognitive-shifting costs, frustration, and task avoidance / learned helplessness?
+- **CQ-CAL-02:** How are `design.scaffolding_fading` and `design.informative_feedback` calibrated using `profile.visual_strength`, orthographic pairing (`modality.orthographic_print`), paced audio, and fluctuating conductive hearing / otitis media (`profile.oromotor_and_hearing_factors`)?
+- **CQ-CAL-03:** Which supports should be **faded** to prevent prompt dependency versus **retained** as accessibility accommodations (e.g., clear audio replay, print pairing, visual redundancy during hearing variability)?
+- **CQ-CAL-04:** How are `design.active_dosage` and UI/sensory pacing calibrated for attention profile differences (auditory sustained and visual selective attention vs. visual sustained attention), fatigue, and predictability without inventing unverified numeric cutoffs?
+- **CQ-CAL-05:** How are `design.intrinsic_motivation` and `design.transfer_co_engagement` calibrated to leverage `profile.social_pragmatic_intent` while guarding against social-distraction avoidance or adult over-rescue on hard items?
