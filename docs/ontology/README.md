@@ -10,6 +10,7 @@ For the architectural rationale, see [ADR-0001: Domain Ontology Structure and Cl
 - [`concepts.md`](concepts.md) — Core entity model, interaction tiers, WHO ICF (*CIF*) mapping, multimodal/AAC supports, clinical pillars, active therapeutic targets (`target.*`, synced 1:1 with `domain/`), general exercise design principles (`design.*`), and pediatric Down syndrome calibrations (`calibration.ds_*`).
 - [`sources.md`](sources.md) — Peer-reviewed literature and clinical body guidelines backing every active clinical and learning-science construct.
 - [`target-catalog.md`](target-catalog.md) — Optional `Draft` backlog of planned `target.*` exercise ideas and supporting references (kept separate from `concepts.md` until promoted into code).
+- [`carryover-prompts.md`](carryover-prompts.md) — `Draft` low-burden `interaction.hybrid_partner_assisted` routine prompt specs (`prompt.*` / `generalizationPromptId`) linked to active targets for `calibration.ds_partner_generalization_bridge`.
 
 ## Current Clinical Scope
 
