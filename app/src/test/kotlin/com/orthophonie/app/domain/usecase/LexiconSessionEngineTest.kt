@@ -1,14 +1,19 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
+import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.LexiconStepType
 import com.orthophonie.app.domain.model.LexiconTheme
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.LexiconWord
 import com.orthophonie.app.domain.model.LexiconWordId
 import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -67,11 +72,38 @@ class LexiconSessionEngineTest {
 
       val metadata = round.prompt.metadata
       assertEquals(PillarId.LEXICON, metadata.pillarId)
+      assertEquals(round.prompt.stepType.targetId, metadata.targetId)
       assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+      assertEquals(InteractionPrimitive.RECEPTIVE_CHOICE, metadata.primitiveId)
+      assertEquals(round.prompt.stepType.learningPhase, metadata.learningPhase)
+      assertTrue(DesignPrincipleId.SCAFFOLDING_FADING in metadata.designPrincipleIds)
       assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
       assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
       assertTrue(metadata.sourceRefs.containsAll(listOf("SRC-BUCKLEY", "SRC-RONDAL-2013")))
+      if (round.prompt.stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO) {
+        assertTrue(DesignIssue.AUDIO_ONLY_PROMPT_RISK in metadata.knownDesignIssues)
+      } else {
+        assertFalse(DesignIssue.AUDIO_ONLY_PROMPT_RISK in metadata.knownDesignIssues)
+      }
     }
+    assertEquals(
+      TargetId.LEXICAL_MATCHING,
+      session.rounds
+        .first()
+        .prompt.metadata.targetId,
+    )
+    assertEquals(
+      LearningPhase.ACQUISITION,
+      session.rounds
+        .first()
+        .prompt.metadata.learningPhase,
+    )
+    assertEquals(
+      LearningPhase.CONSOLIDATION,
+      session.rounds
+        .last()
+        .prompt.metadata.learningPhase,
+    )
   }
 
   @Test

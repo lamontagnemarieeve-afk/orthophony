@@ -1,6 +1,9 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.domain.model.AccessoryTrait
+import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoAnswerResult
 import com.orthophonie.app.domain.model.GuessWhoCharacter
@@ -11,9 +14,12 @@ import com.orthophonie.app.domain.model.GuessWhoRoundPrompt
 import com.orthophonie.app.domain.model.GuessWhoSessionState
 import com.orthophonie.app.domain.model.GuessWhoStepType
 import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import kotlin.random.Random
 
@@ -24,8 +30,6 @@ import kotlin.random.Random
  * and non-punitive errorless elimination on incorrect taps.
  */
 object GuessWhoSessionEngine {
-  private const val TARGET_ID = "target.receptive_attribute_identification"
-
   private val DefaultStepProgression =
     listOf(
       GuessWhoStepType.ONE_TRAIT,
@@ -55,12 +59,39 @@ object GuessWhoSessionEngine {
   private val Metadata =
     ExerciseMetadata(
       pillarId = PillarId.MORPHOSYNTAX,
-      targetId = TARGET_ID,
+      targetId = TargetId.RECEPTIVE_ATTRIBUTE_IDENTIFICATION,
       icfDimensions = MorphosyntaxIcfDimensions,
       interactionTier = InteractionTier.INDEPENDENT_APP_VERIFIABLE,
+      primitiveId = InteractionPrimitive.RECEPTIVE_CHOICE,
       modalityIds = MorphosyntaxModalities,
+      learningPhase = LearningPhase.ACQUISITION,
+      designPrincipleIds =
+        setOf(
+          DesignPrincipleId.SCAFFOLDING_FADING,
+          DesignPrincipleId.INFORMATIVE_FEEDBACK,
+          DesignPrincipleId.INTRINSIC_MOTIVATION,
+          DesignPrincipleId.ACTIVE_DOSAGE,
+        ),
+      calibrationIds =
+        setOf(
+          CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING,
+          CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
+          CalibrationId.DS_SENSORY_COGNITIVE_PACING,
+          CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+        ),
       sourceRefs = MorphosyntaxSourceRefs,
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
+      knownDesignIssues =
+        setOf(
+          DesignIssue.SHORT_TERM_FLUENCY_TRAP,
+          DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
+          DesignIssue.UNINFORMATIVE_FEEDBACK,
+          DesignIssue.NO_STEP_DOWN_FALLBACK,
+          DesignIssue.HARDCODED_DOSAGE,
+          DesignIssue.NO_TRANSFER_BRIDGE,
+          // Clues render text + TTS without attribute pictograms.
+          DesignIssue.MISSING_DECLARED_MODALITY,
+        ),
     )
 
   fun createSession(

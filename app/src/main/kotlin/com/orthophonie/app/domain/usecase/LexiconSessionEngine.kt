@@ -1,7 +1,11 @@
 package com.orthophonie.app.domain.usecase
 
+import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.LexiconAnswerResult
 import com.orthophonie.app.domain.model.LexiconOption
@@ -41,6 +45,32 @@ object LexiconSessionEngine {
   private const val MIN_WORDS_FOR_DISTRACTORS = 4
 
   private val LexiconSourceRefs = listOf("SRC-BUCKLEY", "SRC-RONDAL-2013")
+
+  private val LexiconDesignPrinciples =
+    setOf(
+      DesignPrincipleId.SCAFFOLDING_FADING,
+      DesignPrincipleId.INFORMATIVE_FEEDBACK,
+      DesignPrincipleId.INTRINSIC_MOTIVATION,
+      DesignPrincipleId.ACTIVE_DOSAGE,
+    )
+
+  private val LexiconCalibrations =
+    setOf(
+      CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING,
+      CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
+      CalibrationId.DS_SENSORY_COGNITIVE_PACING,
+      CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+    )
+
+  private val BaseDesignIssues =
+    setOf(
+      DesignIssue.SHORT_TERM_FLUENCY_TRAP,
+      DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
+      DesignIssue.UNINFORMATIVE_FEEDBACK,
+      DesignIssue.NO_STEP_DOWN_FALLBACK,
+      DesignIssue.HARDCODED_DOSAGE,
+      DesignIssue.NO_TRANSFER_BRIDGE,
+    )
 
   fun createSession(
     theme: LexiconTheme,
@@ -140,14 +170,27 @@ object LexiconSessionEngine {
     }
   }
 
-  private fun metadataFor(stepType: LexiconStepType): ExerciseMetadata =
-    ExerciseMetadata(
+  private fun metadataFor(stepType: LexiconStepType): ExerciseMetadata {
+    val issues =
+      if (stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO) {
+        // Hides written word when TTS is available (conductive hearing / OME risk).
+        BaseDesignIssues + DesignIssue.AUDIO_ONLY_PROMPT_RISK
+      } else {
+        BaseDesignIssues
+      }
+    return ExerciseMetadata(
       pillarId = PillarId.LEXICON,
       targetId = stepType.targetId,
       icfDimensions = LexiconIcfDimensions,
       interactionTier = InteractionTier.INDEPENDENT_APP_VERIFIABLE,
+      primitiveId = InteractionPrimitive.RECEPTIVE_CHOICE,
       modalityIds = stepType.modalities,
+      learningPhase = stepType.learningPhase,
+      designPrincipleIds = LexiconDesignPrinciples,
+      calibrationIds = LexiconCalibrations,
       sourceRefs = LexiconSourceRefs,
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
+      knownDesignIssues = issues,
     )
+  }
 }
