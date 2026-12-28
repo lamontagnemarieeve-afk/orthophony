@@ -97,17 +97,17 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 ### `SRC-WISHART-1993`
 - **Source:** Jennifer G. Wishart (1993) — *Learning the hard way: Avoidance strategies in young children with Down syndrome*. *Down Syndrome Research and Practice*, 1(2), 47–55 (DOI: `10.3104/reviews.10`).
 - **Role in Ontology:** Documents task avoidance strategies, social distraction, and fragile persistence when young children with Down syndrome encounter difficult or poorly scaffolded learning demands.
-- **Used by:** `calibration.ds_paced_spaced_retrieval`, `calibration.ds_graduated_variability`, `calibration.ds_social_competence_motivation`.
+- **Used by:** `profile.avoidance_mastery_motivation`, `calibration.ds_paced_spaced_retrieval`, `calibration.ds_graduated_variability`, `calibration.ds_social_competence_motivation`.
 
 ### `SRC-FIDLER-2006`
 - **Source:** Deborah J. Fidler (2006) — *The emergence of a syndrome-specific personality profile in young children with Down syndrome*. *Down Syndrome Research and Practice*, 10(2), 53–60 (DOI: `10.3104/reprints.305`).
 - **Role in Ontology:** Synthesizes the emerging motivational-personality profile in Down syndrome: relative social strengths paired with lower task persistence on challenging items and over-reliance on social behaviors to solicit adult help or deflect difficulty.
-- **Used by:** `calibration.ds_graduated_variability`, `calibration.ds_social_competence_motivation`.
+- **Used by:** `profile.avoidance_mastery_motivation`, `calibration.ds_graduated_variability`, `calibration.ds_social_competence_motivation`.
 
 ### `SRC-GILMORE-2009`
 - **Source:** Linda Gilmore & Monica Cuskelly (2009) — *A longitudinal study of motivation and competence in children with Down syndrome: Early childhood to early adolescence*. *Journal of Intellectual Disability Research*, 53(5), 484–492 (DOI: `10.1111/j.1365-2788.2009.01166.x`).
 - **Role in Ontology:** Longitudinal evidence linking mastery motivation (persistence and engagement on right-sized challenges) to competence outcomes in children with Down syndrome.
-- **Used by:** `calibration.ds_paced_spaced_retrieval`, `calibration.ds_social_competence_motivation`.
+- **Used by:** `profile.avoidance_mastery_motivation`, `calibration.ds_paced_spaced_retrieval`, `calibration.ds_social_competence_motivation`.
 
 ### `SRC-BADDELEY-2007`
 - **Source:** Alan Baddeley & Christopher Jarrold (2007) — *Working memory and Down syndrome*. *Journal of Intellectual Disability Research*, 51(12), 925–931 (DOI: `10.1111/j.1365-2788.2007.00979.x`).
@@ -132,12 +132,12 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 ### `SRC-COSTANZO-2013`
 - **Source:** Floriana Costanzo, Cristiana Varuzza, Deny Menghini, Francesca Addona, Tiziana Gianesini, & Stefano Vicari (2013) — *Executive functions in intellectual disabilities: A comparison between Williams syndrome and Down syndrome*. *Research in Developmental Disabilities*, 34(5), 1770–1780 (DOI: `10.1016/j.ridd.2013.01.024`).
 - **Role in Ontology:** Profiles attention and executive strengths/vulnerabilities in Down syndrome: weaknesses in auditory sustained attention, visual selective attention, shifting, and working memory alongside relatively preserved visual sustained attention.
-- **Used by:** `calibration.ds_short_predictable_dosage`, `calibration.ds_sensory_cognitive_pacing`.
+- **Used by:** `profile.executive_attention_profile`, `calibration.ds_short_predictable_dosage`, `calibration.ds_sensory_cognitive_pacing`.
 
 ### `SRC-TUNGATE-2021`
 - **Source:** Andrew S. Tungate & Frances A. Conners (2021) — *Executive function in Down syndrome: A meta-analysis*. *Research in Developmental Disabilities*, 108, 103802 (DOI: `10.1016/j.ridd.2020.103802`).
 - **Role in Ontology:** Meta-analysis (57 studies) showing large impairments in shifting/cognitive flexibility and verbal working memory/STM (very large) versus moderate impairment in inhibition relative to mental age — informing predictability and graduated interleaving.
-- **Used by:** `calibration.ds_graduated_variability`, `calibration.ds_short_predictable_dosage`.
+- **Used by:** `profile.executive_attention_profile`, `calibration.ds_graduated_variability`, `calibration.ds_short_predictable_dosage`.
 
 ### `SRC-KAISER-2013`
 - **Source:** Ann P. Kaiser & Megan Y. Roberts (2013) — *Parent-implemented enhanced milieu teaching with preschool children who have intellectual disabilities*. *Journal of Speech, Language, and Hearing Research*, 56(1), 295–309 (DOI: `10.1044/1092-4388(2012/11-0231)`).

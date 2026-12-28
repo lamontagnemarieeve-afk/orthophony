@@ -8,7 +8,7 @@ Competency Questions define the functional scope of the OrthophonApp ontology. E
 
 - **CQ-CLIN-01:** Which clinical pillars of *orthophonie* are relevant to pediatric Down syndrome (*trisomie 21*), and what are their canonical French (`fr`) terms?
 - **CQ-CLIN-02:** For a given clinical pillar or therapeutic target, which **WHO ICF (*CIF*)** dimension(s) does it address (*Body Functions/Structures*, *Activities & Participation*, *Environmental Factors*, *Personal Factors*)?
-- **CQ-CLIN-03:** Which cognitive-linguistic profile traits in Down syndrome (e.g., visual processing strengths vs. auditory-verbal short-term memory bottlenecks, expressive-receptive gap, oral-motor hypotonia) justify a target's scaffolding or presentation?
+- **CQ-CLIN-03:** Which cognitive-linguistic profile traits in Down syndrome (e.g., visual processing strengths vs. auditory-verbal short-term memory bottlenecks, expressive-receptive gap, oral-motor hypotonia, executive/attention profile, mastery motivation vs. task avoidance) justify a target's scaffolding or presentation?
 - **CQ-CLIN-04:** Which peer-reviewed study or recognized clinical guideline in [`sources.md`](sources.md) supports each concept or progression rule, and is its status `Draft` or `Clinically Verified`?
 
 ---
