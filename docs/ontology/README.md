@@ -7,8 +7,9 @@ For the architectural rationale, see [ADR-0001: Domain Ontology Structure and Cl
 ## Files in This Ontology
 
 - [`competency-questions.md`](competency-questions.md) — Concrete questions the ontology must answer; drives scope and prevents over-modeling.
-- [`concepts.md`](concepts.md) — Core entity model, interaction tiers, WHO ICF (*CIF*) mapping, multimodal/AAC supports, clinical pillars, general exercise design principles (`design.*`), and pediatric Down syndrome calibrations (`calibration.ds_*`).
-- [`sources.md`](sources.md) — Peer-reviewed literature and clinical body guidelines backing every clinical and learning-science construct.
+- [`concepts.md`](concepts.md) — Core entity model, interaction tiers, WHO ICF (*CIF*) mapping, multimodal/AAC supports, clinical pillars, active therapeutic targets (`target.*`, synced 1:1 with `domain/`), general exercise design principles (`design.*`), and pediatric Down syndrome calibrations (`calibration.ds_*`).
+- [`sources.md`](sources.md) — Peer-reviewed literature and clinical body guidelines backing every active clinical and learning-science construct.
+- [`target-catalog.md`](target-catalog.md) — Optional `Draft` backlog of planned `target.*` exercise ideas and supporting references (kept separate from `concepts.md` until promoted into code).
 
 ## Current Clinical Scope
 

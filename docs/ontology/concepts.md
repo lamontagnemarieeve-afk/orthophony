@@ -118,6 +118,8 @@ Interaction primitives bridge clinical targets to accessible Jetpack Compose pat
 | `target.expressive_attribute_description` | Description expressive par tuiles (*Qui est-ce ?*) | `pillar.morphosyntax` | `independent_app_verifiable` (`primitive.sequence_ordering`) | `orthographic_print`, `aac_pictogram`, `spoken_audio` | `Clinically Verified` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
 | `target.expressive_voice_description` | Description expressive à la voix — prototype (*Qui est-ce ?*) | `pillar.morphosyntax` | `future_sensor_gated` (capture vocale + vérification d'unicité; voir [`voice-recognition-stride.md`](../security/voice-recognition-stride.md)) | `spoken_audio`, `aac_pictogram`, `orthographic_print` | `Draft` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
 
+> Planned, unimplemented exercise ideas (`Draft`) live in [`target-catalog.md`](target-catalog.md) and are promoted here (and into `TargetId`) only when built.
+
 ---
 
 ## 9. Exercise Design & Lasting Learning (`design.*`)
