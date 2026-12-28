@@ -66,6 +66,12 @@ class AppNavigationShellTest {
     val exercisesHeading = composeTestRule.activity.getString(R.string.exercises_section_title)
     composeTestRule.onNodeWithText(exercisesHeading).assertIsDisplayed()
 
+    // Tapping Profile tab navigates to Profile.
+    val profileCd = composeTestRule.activity.getString(R.string.nav_profile_cd)
+    composeTestRule.onNodeWithContentDescription(profileCd).performClick()
+    val profileHeading = composeTestRule.activity.getString(R.string.profile_section_title)
+    composeTestRule.onNodeWithText(profileHeading).assertIsDisplayed()
+
     // Tapping Settings tab navigates to Settings.
     val settingsCd = composeTestRule.activity.getString(R.string.nav_settings_cd)
     composeTestRule.onNodeWithContentDescription(settingsCd).performClick()

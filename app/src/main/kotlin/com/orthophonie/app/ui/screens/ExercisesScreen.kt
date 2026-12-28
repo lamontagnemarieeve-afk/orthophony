@@ -122,6 +122,7 @@ fun ExercisesScreen(
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
   random: Random = Random.Default,
+  onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit = { _, _ -> },
 ) {
   var subRouteName by rememberSaveable { mutableStateOf(ExercisesSubRoute.OVERVIEW.name) }
   var activeThemeName by rememberSaveable { mutableStateOf<String?>(null) }
@@ -215,7 +216,12 @@ fun ExercisesScreen(
           sessionState = activeSession,
           speechPrompter = speechPrompter,
           onSelectOption = { selectedWordId ->
-            sessionState = LexiconSessionEngine.submitAnswer(activeSession, selectedWordId).state
+            val previousRound = activeSession.currentRound
+            val result = LexiconSessionEngine.submitAnswer(activeSession, selectedWordId)
+            sessionState = result.state
+            if (!result.wasIgnored && result.isCorrect && previousRound != null) {
+              onRoundEvaluated(PillarId.LEXICON, !previousRound.hadIncorrectAttempt)
+            }
           },
           onNextRound = {
             sessionState = LexiconSessionEngine.advanceToNextRound(activeSession)
@@ -280,7 +286,12 @@ fun ExercisesScreen(
         sessionState = activeGuessWho,
         speechPrompter = speechPrompter,
         onSelectCharacter = { selectedId ->
-          guessWhoSessionState = GuessWhoSessionEngine.submitAnswer(activeGuessWho, selectedId).state
+          val previousRound = activeGuessWho.currentRound
+          val result = GuessWhoSessionEngine.submitAnswer(activeGuessWho, selectedId)
+          guessWhoSessionState = result.state
+          if (!result.wasIgnored && result.isCorrect && previousRound != null) {
+            onRoundEvaluated(PillarId.MORPHOSYNTAX, !previousRound.hadIncorrectAttempt)
+          }
         },
         onNextRound = {
           guessWhoSessionState = GuessWhoSessionEngine.advanceToNextRound(activeGuessWho)
@@ -319,8 +330,12 @@ fun ExercisesScreen(
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.clearTiles(activeDescribe)
         },
         onCheckDescription = {
-          guessWhoDescribeSessionState =
-            GuessWhoDescribeEngine.submitDescription(activeDescribe, morphosyntaxLanguagePack).state
+          val previousRound = activeDescribe.currentRound
+          val result = GuessWhoDescribeEngine.submitDescription(activeDescribe, morphosyntaxLanguagePack)
+          guessWhoDescribeSessionState = result.state
+          if (!result.wasIgnored && result.isUniqueSuccess && previousRound != null) {
+            onRoundEvaluated(PillarId.MORPHOSYNTAX, !previousRound.hadIncorrectAttempt)
+          }
         },
         onNextRound = {
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.advanceToNextRound(activeDescribe)
@@ -356,11 +371,20 @@ fun ExercisesScreen(
         speechRecognizer = speechRecognizer,
         onSubmitTranscript = { transcript ->
           val latest = guessWhoVoiceSessionState ?: activeVoice
-          guessWhoVoiceSessionState =
-            GuessWhoVoiceEngine.submitTranscript(latest, transcript, morphosyntaxLanguagePack).state
+          val previousRound = latest.currentRound
+          val result = GuessWhoVoiceEngine.submitTranscript(latest, transcript, morphosyntaxLanguagePack)
+          guessWhoVoiceSessionState = result.state
+          if (!result.wasIgnored && result.isUniqueSuccess && previousRound != null) {
+            onRoundEvaluated(PillarId.MORPHOSYNTAX, !previousRound.hadIncorrectAttempt)
+          }
         },
         onNextRound = {
-          guessWhoVoiceSessionState = GuessWhoVoiceEngine.advanceToNextRound(activeVoice)
+          val latest = guessWhoVoiceSessionState ?: activeVoice
+          val round = latest.currentRound
+          if (round != null && !round.isCompleted && round.hadIncorrectAttempt) {
+            onRoundEvaluated(PillarId.MORPHOSYNTAX, false)
+          }
+          guessWhoVoiceSessionState = GuessWhoVoiceEngine.advanceToNextRound(latest)
         },
         onRestartSession = {
           guessWhoVoiceSessionState =

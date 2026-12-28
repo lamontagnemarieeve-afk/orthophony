@@ -1,11 +1,15 @@
 package com.orthophonie.app
 
 import android.content.Context
+import com.orthophonie.app.data.evaluation.LocalEvaluationRepository
+import com.orthophonie.app.data.evaluation.LocalEvaluationStore
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
+import com.orthophonie.app.domain.repository.EvaluationRepository
 import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
+import com.orthophonie.app.domain.repository.InMemoryEvaluationRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
 import com.orthophonie.app.ui.audio.AndroidFrenchSpeechRecognizer
 import com.orthophonie.app.ui.audio.AndroidFrenchTtsPrompter
@@ -21,6 +25,7 @@ import kotlin.random.Random
 data class AppContainer(
   val lexiconCatalogRepository: LexiconCatalogRepository = BuiltInLexiconCatalog,
   val guessWhoCatalogRepository: GuessWhoCatalogRepository = BuiltInGuessWhoCatalog,
+  val evaluationRepository: EvaluationRepository = InMemoryEvaluationRepository(),
   val resolveMorphosyntaxLanguagePack: (languageTag: String) -> MorphosyntaxLanguagePack =
     MorphosyntaxLanguageRegistry::resolve,
   val speechPrompterFactory: (localeTag: String) -> SpeechPrompter,
@@ -29,11 +34,14 @@ data class AppContainer(
 )
 
 /**
- * Builds the production [AppContainer] backed by built-in catalogs and Android speech services.
+ * Builds the production [AppContainer] backed by built-in catalogs, offline evaluation storage,
+ * and Android speech services.
  */
 fun createAppContainer(context: Context): AppContainer {
   val appContext = context.applicationContext
+  val evaluationStore = LocalEvaluationStore(directoryProvider = { appContext.noBackupFilesDir })
   return AppContainer(
+    evaluationRepository = LocalEvaluationRepository(store = evaluationStore),
     speechPrompterFactory = { localeTag ->
       AndroidFrenchTtsPrompter(appContext, Locale.forLanguageTag(localeTag))
     },

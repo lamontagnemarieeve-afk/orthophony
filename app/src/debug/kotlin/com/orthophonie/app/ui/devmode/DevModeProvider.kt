@@ -11,5 +11,6 @@ fun rememberDevModeContent(application: OrthophonApplication): (@Composable () -
     DevModeSection(
       logBuffer = application.debugLogBuffer,
       crashReportStore = application.crashReportStore,
+      evaluationRepository = application.appContainer.evaluationRepository,
     )
   }

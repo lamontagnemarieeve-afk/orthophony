@@ -57,6 +57,7 @@ data class GuessWhoVoiceRound(
   val lastTranscript: String? = null,
   val lastCheckResult: VoiceCheckResult? = null,
   val isCompleted: Boolean = false,
+  val hadIncorrectAttempt: Boolean = false,
 )
 
 data class GuessWhoVoiceSessionState(

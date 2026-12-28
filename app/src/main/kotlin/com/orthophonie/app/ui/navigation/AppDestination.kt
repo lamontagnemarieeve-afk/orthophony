@@ -25,6 +25,12 @@ enum class AppDestination(
     contentDescriptionRes = R.string.nav_exercises_cd,
     iconRes = R.drawable.ic_nav_exercises,
   ),
+  PROFILE(
+    labelRes = R.string.nav_profile,
+    titleRes = R.string.profile_title,
+    contentDescriptionRes = R.string.nav_profile_cd,
+    iconRes = R.drawable.ic_nav_profile,
+  ),
   SETTINGS(
     labelRes = R.string.nav_settings,
     titleRes = R.string.settings_title,

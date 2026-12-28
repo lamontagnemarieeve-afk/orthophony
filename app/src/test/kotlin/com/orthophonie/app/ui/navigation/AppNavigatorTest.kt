@@ -23,6 +23,10 @@ class AppNavigatorTest {
     assertEquals(listOf(AppDestination.HOME, AppDestination.EXERCISES), navigator.backStack)
 
     // Switching to another top-level destination keeps Home as the root back target.
+    navigator.navigateTo(AppDestination.PROFILE)
+    assertEquals(AppDestination.PROFILE, navigator.currentDestination)
+    assertEquals(listOf(AppDestination.HOME, AppDestination.PROFILE), navigator.backStack)
+
     navigator.navigateTo(AppDestination.SETTINGS)
     assertEquals(AppDestination.SETTINGS, navigator.currentDestination)
     assertEquals(listOf(AppDestination.HOME, AppDestination.SETTINGS), navigator.backStack)
