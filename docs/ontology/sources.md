@@ -38,6 +38,119 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 
 ---
 
+## Exercise Design & Learning Science References
+
+### `SRC-SODERSTROM-2015`
+- **Source:** Nicholas C. Soderstrom & Robert A. Bjork (2015) — *Learning Versus Performance: An Integrative Review*. *Perspectives on Psychological Science*, 10(2), 176–199.
+- **Role in Ontology:** Establishes the core distinction between short-term *performance* during practice and durable *learning* (retention and transfer), grounding *desirable difficulties* such as spacing, interleaving, and retrieval practice.
+- **Used by:** `design.phase_consolidation`, `design.phase_generalization`, `design.spaced_retrieval`, `design.variability_interleaving`.
+
+### `SRC-LEONARD-2019`
+- **Source:** Laurence B. Leonard, Jeffrey D. Karpicke, Patricia Deevy, et al. (2019) — *Retrieval-Based Word Learning in Young Typically Developing Children and Children With Developmental Language Disorder I: The Benefits of Repeated Retrieval*. *Journal of Speech, Language, and Hearing Research*, 62(4), 932–943 (DOI: `10.1044/2018_JSLHR-L-18-0070`).
+- **Role in Ontology:** Demonstrates that repeated spaced retrieval improves novel word-form and word-meaning retention over passive restudy in children with and without developmental language disorder (DLD).
+- **Used by:** `design.spaced_retrieval`.
+
+### `SRC-BOUNDY-2025`
+- **Source:** Laura Boundy, Emily Croft, & Kelly Burgoyne (2025) — *Retrieval practice supports word learning in children with Down syndrome*. *Learning and Instruction*, 95, 102048 (DOI: `10.1016/j.learninstruc.2024.102048`).
+- **Role in Ontology:** Extends retrieval-practice evidence directly to children with Down syndrome, confirming benefits for word learning and meaning retention compared to restudy.
+- **Used by:** `design.spaced_retrieval`, `calibration.ds_paced_spaced_retrieval`.
+
+### `SRC-MAAS-2008`
+- **Source:** Edwin Maas et al. (2008) — *Principles of motor learning in treatment of motor speech disorders*. *American Journal of Speech-Language Pathology*, 17(3), 277–298.
+- **Role in Ontology:** Organizes speech intervention around practice conditions (constant vs. variable, blocked vs. random/interleaved) and feedback conditions (Knowledge of Results vs. Knowledge of Performance, high vs. faded frequency) to distinguish acquisition performance from retention/generalization; requires developmental pacing when applied to young children.
+- **Used by:** `design.phase_acquisition`, `design.phase_consolidation`, `design.variability_interleaving`, `design.informative_feedback`, `design.transfer_co_engagement`.
+
+### `SRC-WOOD-1976`
+- **Source:** Wood, Bruner, & Ross (1976) — *The role of tutoring in problem solving*. *Journal of Child Psychology and Psychiatry*, 17(2), 89–100.
+- **Role in Ontology:** Foundational definition of instructional *scaffolding* — structuring a task so a learner can succeed at emerging skills and gradually transferring responsibility as competence grows.
+- **Used by:** `design.phase_acquisition`, `design.scaffolding_fading`.
+
+### `SRC-DUFFY-1994`
+- **Source:** Louise Duffy & Jennifer G. Wishart (1994) — *The stability and transferability of errorless learning in children with Down syndrome*. *Down Syndrome Research and Practice*, 2(2), 51–58.
+- **Role in Ontology:** Shows that errorless learning supports initial acquisition in children with Down syndrome, while cautioning that overly rigid errorless practice limits transfer to novel contexts — justifying systematic fading toward generalization.
+- **Used by:** `design.scaffolding_fading`, `design.phase_generalization`, `design.transfer_co_engagement`.
+
+### `SRC-RYAN-2020`
+- **Source:** Richard M. Ryan & Edward L. Deci (2020) — *Intrinsic and extrinsic motivation from a self-determination theory perspective: Definitions, theory, practices, and future directions*. *Contemporary Educational Psychology*, 61, 101860.
+- **Role in Ontology:** Grounds intrinsic and internalized motivation in three basic psychological needs — *autonomy*, *competence*, and *relatedness* — and warns against controlling reward/punishment models.
+- **Used by:** `design.intrinsic_motivation`.
+
+### `SRC-SAILER-2020`
+- **Source:** Michael Sailer & Lisa Homner (2020) — *The Gamification of Learning: a Meta-analysis*. *Educational Psychology Review*, 32(1), 77–112 (DOI: `10.1007/s10648-019-09498-w`).
+- **Role in Ontology:** Meta-analytic evidence on gamification effects on cognitive, motivational, and behavioral learning outcomes; supports pairing meaningful game design (narrative, competence feedback, collaborative elements) with caution against relying solely on extrinsic rewards or social competition.
+- **Used by:** `design.intrinsic_motivation`.
+
+### `SRC-WARREN-2007`
+- **Source:** Warren, Fey, & Yoder (2007) — *Differential treatment intensity research: A missing link to creating optimally effective communication interventions*. *Mental Retardation and Developmental Disabilities Research Reviews*, 13(1), 70–77.
+- **Role in Ontology:** Provides the treatment-intensity vocabulary separating dose (teaching episodes/active trials), dose form, dose frequency, session duration, and cumulative intervention intensity.
+- **Used by:** `design.active_dosage`.
+
+### `SRC-ROBERTS-2011`
+- **Source:** Megan Y. Roberts & Ann P. Kaiser (2011) — *The Effectiveness of Parent-Implemented Language Interventions: A Meta-Analysis*. *American Journal of Speech-Language Pathology*, 20(3), 180–199.
+- **Role in Ontology:** Meta-analytic evidence supporting caregiver-implemented and co-engaged language strategies to multiply practice opportunities and reinforce functional generalization in natural routines.
+- **Used by:** `design.phase_generalization`, `design.transfer_co_engagement`.
+
+---
+
+## Down Syndrome (*Trisomie 21*) Calibration References
+
+### `SRC-WISHART-1993`
+- **Source:** Jennifer G. Wishart (1993) — *Learning the hard way: Avoidance strategies in young children with Down syndrome*. *Down Syndrome Research and Practice*, 1(2), 47–55 (DOI: `10.3104/reviews.10`).
+- **Role in Ontology:** Documents task avoidance strategies, social distraction, and fragile persistence when young children with Down syndrome encounter difficult or poorly scaffolded learning demands.
+- **Used by:** `profile.avoidance_mastery_motivation`, `calibration.ds_paced_spaced_retrieval`, `calibration.ds_graduated_variability`, `calibration.ds_social_competence_motivation`.
+
+### `SRC-FIDLER-2006`
+- **Source:** Deborah J. Fidler (2006) — *The emergence of a syndrome-specific personality profile in young children with Down syndrome*. *Down Syndrome Research and Practice*, 10(2), 53–60 (DOI: `10.3104/reprints.305`).
+- **Role in Ontology:** Synthesizes the emerging motivational-personality profile in Down syndrome: relative social strengths paired with lower task persistence on challenging items and over-reliance on social behaviors to solicit adult help or deflect difficulty.
+- **Used by:** `profile.avoidance_mastery_motivation`, `calibration.ds_graduated_variability`, `calibration.ds_social_competence_motivation`.
+
+### `SRC-GILMORE-2009`
+- **Source:** Linda Gilmore & Monica Cuskelly (2009) — *A longitudinal study of motivation and competence in children with Down syndrome: Early childhood to early adolescence*. *Journal of Intellectual Disability Research*, 53(5), 484–492 (DOI: `10.1111/j.1365-2788.2009.01166.x`).
+- **Role in Ontology:** Longitudinal evidence linking mastery motivation (persistence and engagement on right-sized challenges) to competence outcomes in children with Down syndrome.
+- **Used by:** `profile.avoidance_mastery_motivation`, `calibration.ds_paced_spaced_retrieval`, `calibration.ds_social_competence_motivation`.
+
+### `SRC-BADDELEY-2007`
+- **Source:** Alan Baddeley & Christopher Jarrold (2007) — *Working memory and Down syndrome*. *Journal of Intellectual Disability Research*, 51(12), 925–931 (DOI: `10.1111/j.1365-2788.2007.00979.x`).
+- **Role in Ontology:** Establishes the dissociation between impaired phonological-loop / verbal short-term memory and relatively stronger visuospatial short-term memory in Down syndrome.
+- **Used by:** `calibration.ds_paced_spaced_retrieval`, `calibration.ds_visual_orthographic_scaffolding`, `calibration.ds_clear_audio_visual_feedback`.
+
+### `SRC-MENGONI-2013`
+- **Source:** Silvana E. Mengoni, Hannah Nash, & Charles Hulme (2013) — *The benefit of orthographic support for oral vocabulary learning in children with Down syndrome*. *Journal of Child Language*, 40(1), 221–243 (DOI: `10.1017/S0305000912000396`).
+- **Role in Ontology:** Shows that pairing written word forms with pictures and spoken input facilitates oral vocabulary learning in children with Down syndrome to the same extent as reading-matched typically developing peers.
+- **Used by:** `calibration.ds_visual_orthographic_scaffolding`.
+
+### `SRC-LAWS-2014`
+- **Source:** Glynis Laws & Amanda Hall (2014) — *Early hearing loss and language abilities in children with Down syndrome*. *International Journal of Language & Communication Disorders*, 49(3), 333–342 (DOI: `10.1111/1460-6984.12077`).
+- **Role in Ontology:** Demonstrates the downstream impact of early and fluctuating hearing loss on spoken language comprehension and expression in children with Down syndrome.
+- **Used by:** `calibration.ds_visual_orthographic_scaffolding`, `calibration.ds_clear_audio_visual_feedback`.
+
+### `SRC-AAP-BULL-2022`
+- **Source:** Marilyn J. Bull, Tracy Trotter, Stephanie L. Santoro, Celanie Christensen, Randall W. Grout, & AAP Council on Genetics (2022) — *Health Supervision for Children and Adolescents With Down Syndrome*. *Pediatrics*, 149(5), e2022057010 (DOI: `10.1542/peds.2022-057010`).
+- **Role in Ontology:** Clinical report documenting a 50–75% risk of otitis media with effusion (OME) and high prevalence of conductive/fluctuating hearing loss in children with Down syndrome, underscoring visual redundancy and clear acoustic conditions.
+- **Used by:** `calibration.ds_clear_audio_visual_feedback`, `calibration.ds_sensory_cognitive_pacing`.
+
+### `SRC-COSTANZO-2013`
+- **Source:** Floriana Costanzo, Cristiana Varuzza, Deny Menghini, Francesca Addona, Tiziana Gianesini, & Stefano Vicari (2013) — *Executive functions in intellectual disabilities: A comparison between Williams syndrome and Down syndrome*. *Research in Developmental Disabilities*, 34(5), 1770–1780 (DOI: `10.1016/j.ridd.2013.01.024`).
+- **Role in Ontology:** Profiles attention and executive strengths/vulnerabilities in Down syndrome: weaknesses in auditory sustained attention, visual selective attention, shifting, and working memory alongside relatively preserved visual sustained attention.
+- **Used by:** `profile.executive_attention_profile`, `calibration.ds_short_predictable_dosage`, `calibration.ds_sensory_cognitive_pacing`.
+
+### `SRC-TUNGATE-2021`
+- **Source:** Andrew S. Tungate & Frances A. Conners (2021) — *Executive function in Down syndrome: A meta-analysis*. *Research in Developmental Disabilities*, 108, 103802 (DOI: `10.1016/j.ridd.2020.103802`).
+- **Role in Ontology:** Meta-analysis (57 studies) showing large impairments in shifting/cognitive flexibility and verbal working memory/STM (very large) versus moderate impairment in inhibition relative to mental age — informing predictability and graduated interleaving.
+- **Used by:** `profile.executive_attention_profile`, `calibration.ds_graduated_variability`, `calibration.ds_short_predictable_dosage`.
+
+### `SRC-KAISER-2013`
+- **Source:** Ann P. Kaiser & Megan Y. Roberts (2013) — *Parent-implemented enhanced milieu teaching with preschool children who have intellectual disabilities*. *Journal of Speech, Language, and Hearing Research*, 56(1), 295–309 (DOI: `10.1044/1092-4388(2012/11-0231)`).
+- **Role in Ontology:** Supports structured caregiver-implemented naturalistic strategies (responsive interaction, modeling, prompting, expansion) to reinforce expressive communication in daily routines.
+- **Used by:** `calibration.ds_partner_generalization_bridge`.
+
+### `SRC-WRIGHT-2013`
+- **Source:** Courtney A. Wright, Ann P. Kaiser, Dawn I. Reikowsky, & Megan Y. Roberts (2013) — *Effects of a naturalistic sign intervention on expressive language of toddlers with Down syndrome*. *Journal of Speech, Language, and Hearing Research*, 56(3), 994–1008 (DOI: `10.1044/1092-4388(2012/12-0060)`).
+- **Role in Ontology:** Demonstrates gains in expressive communication when caregivers pair spoken language with naturalistic key-word signing for young children with Down syndrome.
+- **Used by:** `calibration.ds_partner_generalization_bridge`.
+
+---
+
 ## Adding New Sources
 
 When introducing a new exercise mechanic, progression rule, or target hierarchy:
