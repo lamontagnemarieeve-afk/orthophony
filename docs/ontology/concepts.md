@@ -16,6 +16,8 @@ flowchart LR
     Pillar -->|grounded in| Source["EvidenceSource (SRC-*)"]
     Profile["PhenotypicProfile (profile.*)"] -->|informs scaffolding of| Modality
     Profile -->|guides pacing of| Pillar
+    Design["ExerciseDesign (design.*)"] -->|shapes delivery of| Target
+    Design -->|grounded in| Source
 ```
 
 ---
@@ -111,3 +113,53 @@ Interaction primitives bridge clinical targets to accessible Jetpack Compose pat
 | `target.receptive_attribute_identification` | Identification réceptive par indices descriptifs (*Qui est-ce ?*) | `pillar.morphosyntax` | `independent_app_verifiable` (`primitive.receptive_choice`) | `spoken_audio`, `orthographic_print`, `aac_pictogram` | `Clinically Verified` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
 | `target.expressive_attribute_description` | Description expressive par tuiles (*Qui est-ce ?*) | `pillar.morphosyntax` | `independent_app_verifiable` (`primitive.sequence_ordering`) | `orthographic_print`, `aac_pictogram`, `spoken_audio` | `Clinically Verified` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
 | `target.expressive_voice_description` | Description expressive à la voix — prototype (*Qui est-ce ?*) | `pillar.morphosyntax` | `future_sensor_gated` (capture vocale + vérification d'unicité; voir [`voice-recognition-stride.md`](../security/voice-recognition-stride.md)) | `spoken_audio`, `aac_pictogram`, `orthographic_print` | `Draft` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
+
+---
+
+## 9. Exercise Design & Lasting Learning (`design.*`)
+
+General evidence-based design principles governing **how** exercises are structured for lasting retention, transfer, and healthy engagement (orthogonal to *what* clinical pillar is trained). Down-syndrome-specific calibrations referencing `profile.*` will build on this section in a subsequent iteration.
+
+### 9.1 Learning Phase Progression (`design.phase_*`)
+
+Conditions that maximize immediate **performance** differ from conditions that build durable **learning** ([`SRC-SODERSTROM-2015`](sources.md#src-soderstrom-2015), [`SRC-MAAS-2008`](sources.md#src-maas-2008)). Apply design principles along a sliding scale across three phases:
+
+```mermaid
+flowchart LR
+    Acq["design.phase_acquisition\nHigh support · Clear model · Frequent feedback"] --> Cons["design.phase_consolidation\nSpaced retrieval · Variability · Faded cues"]
+    Cons --> Gen["design.phase_generalization\nNovel contexts · Daily routines · Partner transfer"]
+```
+
+| Concept ID | French Term (`fr`) | Goal & Design Rules | Status | Source |
+| :--- | :--- | :--- | :--- | :--- |
+| `design.phase_acquisition` | Phase d'acquisition | Introduce a new target clearly: high scaffolding, errorless or low-frustration entry, predictable/blocked trials, and frequent immediate informative feedback. | `Clinically Verified` | [`SRC-MAAS-2008`](sources.md#src-maas-2008), [`SRC-WOOD-1976`](sources.md#src-wood-1976) |
+| `design.phase_consolidation` | Phase de consolidation | Stabilize durable memory beyond immediate performance: introduce spaced active retrieval, mixed/variable stimuli, and gradually faded cues and feedback. | `Clinically Verified` | [`SRC-SODERSTROM-2015`](sources.md#src-soderstrom-2015), [`SRC-MAAS-2008`](sources.md#src-maas-2008) |
+| `design.phase_generalization` | Phase de généralisation | Transfer the skill outside the initial drill: novel exemplars/distractors, varied contexts, and optional caregiver-assisted daily routine prompts. | `Clinically Verified` | [`SRC-SODERSTROM-2015`](sources.md#src-soderstrom-2015), [`SRC-DUFFY-1994`](sources.md#src-duffy-1994), [`SRC-ROBERTS-2011`](sources.md#src-roberts-2011) |
+
+### 9.2 Core Design Principles (`design.*`)
+
+| Concept ID | French Term (`fr`) | Definition & Actionable Rule | Primary Phase(s) | Anti-Pattern to Avoid | Status | Source |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `design.spaced_retrieval` | Récupération espacée | Prompt active recall/selection of items across spaced intervals (within and across sessions) rather than passive restudy or immediate back-to-back repetition. | `consolidation`, `generalization` | Passive tap-through exposure only, or drilling one item repeatedly until short-term fluency is mistaken for mastery. | `Clinically Verified` | [`SRC-LEONARD-2019`](sources.md#src-leonard-2019), [`SRC-BOUNDY-2025`](sources.md#src-boundy-2025), [`SRC-SODERSTROM-2015`](sources.md#src-soderstrom-2015) |
+| `design.variability_interleaving` | Pratique variable et entrelacée | Vary surface features (illustrations, phrasing, distractors, voices) and interleave targets once initial accuracy is established so learners build flexible schemas. | `consolidation`, `generalization` | Permanent identical-stimulus drills where the child memorizes card position or one picture instead of the concept. | `Clinically Verified` | [`SRC-MAAS-2008`](sources.md#src-maas-2008), [`SRC-SODERSTROM-2015`](sources.md#src-soderstrom-2015) |
+| `design.scaffolding_fading` | Étayage progressif et estompage | Provide calibrated support early (models, visual cues, errorless entry) to protect confidence and accuracy, then systematically fade cues as competence rises. | `acquisition` → `consolidation` | Leaving full scaffolding active permanently (creates prompt dependency and limits transfer) or removing all cues before readiness. | `Clinically Verified` | [`SRC-WOOD-1976`](sources.md#src-wood-1976), [`SRC-DUFFY-1994`](sources.md#src-duffy-1994) |
+| `design.informative_feedback` | Rétroaction informative et estompée | Distinguish **Knowledge of Results (KR)** (*correct/try again*) from **Knowledge of Performance (KP)** (*what cue/attribute to notice*). Give frequent, immediate, non-punitive feedback in acquisition; gradually fade or delay feedback as accuracy stabilizes to foster self-monitoring. | All (scaled) | Punitive buzzers/loss states, generic praise divorced from the target, or withholding all feedback from beginners. | `Clinically Verified` | [`SRC-MAAS-2008`](sources.md#src-maas-2008) |
+| `design.intrinsic_motivation` | Motivation intrinsèque (autodétermination) | Support Self-Determination Theory needs: **autonomy** (small meaningful choices like theme/set), **competence** (right-sized challenge, personal progress markers), and **relatedness** (warm tone, narrative context, or shared play). | All | *Pointsification* (coins/badges/streaks driving clicking over learning), competitive leaderboards, or controlling reward gates. | `Clinically Verified` | [`SRC-RYAN-2020`](sources.md#src-ryan-2020), [`SRC-SAILER-2020`](sources.md#src-sailer-2020) |
+| `design.active_dosage` | Dosage actif et fréquence | Track and design around distinct intensity components: **active response trials** per session, **session duration**, **frequency** (prefer short, frequent practice over rare marathons), and **cumulative dose**. Do not hardcode unverified clinical thresholds. | All | Measuring success by passive screen time or marathon sessions that trigger fatigue. | `Clinically Verified` | [`SRC-WARREN-2007`](sources.md#src-warren-2007) |
+| `design.transfer_co_engagement` | Transfert écologique et co-engagement du proche | Pair independent in-app practice with novel contexts and concise, optional `interaction.hybrid_partner_assisted` carryover prompts for caregivers during everyday routines. | `generalization` | Treating in-app completion as real-world communicative mastery with zero transfer bridge. | `Clinically Verified` | [`SRC-ROBERTS-2011`](sources.md#src-roberts-2011), [`SRC-DUFFY-1994`](sources.md#src-duffy-1994), [`SRC-MAAS-2008`](sources.md#src-maas-2008) |
+
+### 9.3 Exercise Design Anti-Patterns (Quick Review Checklist)
+
+Before implementing or approving an exercise in `domain/` or `ui/`, flag any of the following:
+- **Short-term fluency trap:** Advancing immediately after consecutive identical trials without spaced/varied re-checking (`design.spaced_retrieval`, `design.variability_interleaving`).
+- **Permanent crutch:** Keeping maximum cues/errorless constraints active after mastery (`design.scaffolding_fading`).
+- **Punitive or uninformative feedback:** Red X/failure loops or generic confetti that hides the learning cue (`design.informative_feedback`).
+- **Extrinsic reward trap / social comparison:** Leaderboards, losing streaks, or token economies replacing autonomy and competence (`design.intrinsic_motivation`).
+- **Passive dosage:** Screens that maximize time-on-app instead of short, frequent, active response opportunities (`design.active_dosage`).
+
+### 9.4 Minimum Exercise Metadata Contract (`CQ-PROG-03`)
+
+Every future exercise specification introduced in `domain/` should explicitly map to:
+- **Clinical grounding:** `pillarId`, `targetId`, `icfDimension`, `sourceRef`, `verificationStatus`
+- **Delivery & accessibility:** `interactionTier`, `primitiveId`, `modalityIds`
+- **Design & learning intent:** `learningPhase` (`design.phase_*`), `designPrincipleIds` (`design.*`), and optional `generalizationPromptId` (when paired with `interaction.hybrid_partner_assisted`)

@@ -38,6 +38,60 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 
 ---
 
+## Exercise Design & Learning Science References
+
+### `SRC-SODERSTROM-2015`
+- **Source:** Nicholas C. Soderstrom & Robert A. Bjork (2015) — *Learning Versus Performance: An Integrative Review*. *Perspectives on Psychological Science*, 10(2), 176–199.
+- **Role in Ontology:** Establishes the core distinction between short-term *performance* during practice and durable *learning* (retention and transfer), grounding *desirable difficulties* such as spacing, interleaving, and retrieval practice.
+- **Used by:** `design.phase_consolidation`, `design.phase_generalization`, `design.spaced_retrieval`, `design.variability_interleaving`.
+
+### `SRC-LEONARD-2019`
+- **Source:** Laurence B. Leonard, Jeffrey D. Karpicke, Patricia Deevy, et al. (2019) — *Retrieval-Based Word Learning in Young Typically Developing Children and Children With Developmental Language Disorder I: The Benefits of Repeated Retrieval*. *Journal of Speech, Language, and Hearing Research*, 62(4), 932–943 (DOI: `10.1044/2018_JSLHR-L-18-0070`).
+- **Role in Ontology:** Demonstrates that repeated spaced retrieval improves novel word-form and word-meaning retention over passive restudy in children with and without developmental language disorder (DLD).
+- **Used by:** `design.spaced_retrieval`.
+
+### `SRC-BOUNDY-2025`
+- **Source:** Laura Boundy, Emily Croft, & Kelly Burgoyne (2025) — *Retrieval practice supports word learning in children with Down syndrome*. *Learning and Instruction*, 95, 102048.
+- **Role in Ontology:** Extends retrieval-practice evidence directly to children with Down syndrome, confirming benefits for word learning and meaning retention compared to restudy.
+- **Used by:** `design.spaced_retrieval`.
+
+### `SRC-MAAS-2008`
+- **Source:** Edwin Maas et al. (2008) — *Principles of motor learning in treatment of motor speech disorders*. *American Journal of Speech-Language Pathology*, 17(3), 277–298.
+- **Role in Ontology:** Organizes speech intervention around practice conditions (constant vs. variable, blocked vs. random/interleaved) and feedback conditions (Knowledge of Results vs. Knowledge of Performance, high vs. faded frequency) to distinguish acquisition performance from retention/generalization; requires developmental pacing when applied to young children.
+- **Used by:** `design.phase_acquisition`, `design.phase_consolidation`, `design.variability_interleaving`, `design.informative_feedback`, `design.transfer_co_engagement`.
+
+### `SRC-WOOD-1976`
+- **Source:** Wood, Bruner, & Ross (1976) — *The role of tutoring in problem solving*. *Journal of Child Psychology and Psychiatry*, 17(2), 89–100.
+- **Role in Ontology:** Foundational definition of instructional *scaffolding* — structuring a task so a learner can succeed at emerging skills and gradually transferring responsibility as competence grows.
+- **Used by:** `design.phase_acquisition`, `design.scaffolding_fading`.
+
+### `SRC-DUFFY-1994`
+- **Source:** Louise Duffy & Jennifer G. Wishart (1994) — *The stability and transferability of errorless learning in children with Down syndrome*. *Down Syndrome Research and Practice*, 2(2), 51–58.
+- **Role in Ontology:** Shows that errorless learning supports initial acquisition in children with Down syndrome, while cautioning that overly rigid errorless practice limits transfer to novel contexts — justifying systematic fading toward generalization.
+- **Used by:** `design.scaffolding_fading`, `design.phase_generalization`, `design.transfer_co_engagement`.
+
+### `SRC-RYAN-2020`
+- **Source:** Richard M. Ryan & Edward L. Deci (2020) — *Intrinsic and extrinsic motivation from a self-determination theory perspective: Definitions, theory, practices, and future directions*. *Contemporary Educational Psychology*, 61, 101860.
+- **Role in Ontology:** Grounds intrinsic and internalized motivation in three basic psychological needs — *autonomy*, *competence*, and *relatedness* — and warns against controlling reward/punishment models.
+- **Used by:** `design.intrinsic_motivation`.
+
+### `SRC-SAILER-2020`
+- **Source:** Michael Sailer & Lisa Homner (2020) — *The Gamification of Learning: a Meta-analysis*. *Educational Psychology Review*, 32(1), 77–112 (DOI: `10.1007/s10648-019-09498-w`).
+- **Role in Ontology:** Meta-analytic evidence on gamification effects on cognitive, motivational, and behavioral learning outcomes; supports pairing meaningful game design (narrative, competence feedback, collaborative elements) with caution against relying solely on extrinsic rewards or social competition.
+- **Used by:** `design.intrinsic_motivation`.
+
+### `SRC-WARREN-2007`
+- **Source:** Warren, Fey, & Yoder (2007) — *Differential treatment intensity research: A missing link to creating optimally effective communication interventions*. *Mental Retardation and Developmental Disabilities Research Reviews*, 13(1), 70–77.
+- **Role in Ontology:** Provides the treatment-intensity vocabulary separating dose (teaching episodes/active trials), dose form, dose frequency, session duration, and cumulative intervention intensity.
+- **Used by:** `design.active_dosage`.
+
+### `SRC-ROBERTS-2011`
+- **Source:** Megan Y. Roberts & Ann P. Kaiser (2011) — *The Effectiveness of Parent-Implemented Language Interventions: A Meta-Analysis*. *American Journal of Speech-Language Pathology*, 20(3), 180–199.
+- **Role in Ontology:** Meta-analytic evidence supporting caregiver-implemented and co-engaged language strategies to multiply practice opportunities and reinforce functional generalization in natural routines.
+- **Used by:** `design.phase_generalization`, `design.transfer_co_engagement`.
+
+---
+
 ## Adding New Sources
 
 When introducing a new exercise mechanic, progression rule, or target hierarchy:

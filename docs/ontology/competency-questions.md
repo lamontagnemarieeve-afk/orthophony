@@ -34,4 +34,16 @@ Competency Questions define the functional scope of the OrthophonApp ontology. E
 
 - **CQ-PROG-01:** Among the clinical pillars, what is the priority order from easiest to practice/verify independently to most dependent on hybrid human interaction?
 - **CQ-PROG-02:** What immutable concept IDs will future `domain/` Kotlin models reference, and how do those IDs stay decoupled from localized `fr` UI labels?
-- **CQ-PROG-03:** What minimum metadata must a future exercise definition carry (e.g., `pillarId`, `icfDimension`, `interactionTier`, `modalityIds`, `sourceRef`, `verificationStatus`) before it can be implemented in code?
+- **CQ-PROG-03:** What minimum metadata must a future exercise definition carry (e.g., `pillarId`, `icfDimension`, `interactionTier`, `modalityIds`, `learningPhase`, `designPrincipleIds`, `sourceRef`, `verificationStatus`) before it can be implemented in code?
+
+---
+
+## 5. Exercise Design, Engagement & Lasting Learning
+
+- **CQ-DES-01:** Which learning phase (`design.phase_acquisition`, `design.phase_consolidation`, or `design.phase_generalization`) is an exercise targeting, and how does that phase govern scaffolding, variability, and feedback?
+- **CQ-DES-02:** How does the exercise promote durable long-term **learning and retention** (e.g., active spaced retrieval, variable/interleaved stimuli) rather than short-term in-session **performance** alone?
+- **CQ-DES-03:** How does the exercise balance high initial support (**scaffolding / errorless entry**) with **systematic fading** so the child does not remain prompt-dependent or fail to transfer?
+- **CQ-DES-04:** What feedback type (**Knowledge of Results** vs. **Knowledge of Performance**) and schedule (frequent/immediate vs. faded/delayed) match the exercise's learning phase?
+- **CQ-DES-05:** How does the exercise foster **intrinsic motivation** (autonomy, competence, relatedness) while avoiding extrinsic traps (pointsification, competitive leaderboards, punitive error or streak loops)?
+- **CQ-DES-06:** How are **active dosage** dimensions (active response trials, session duration, frequency, cumulative dose) framed without inventing unverified numeric cutoffs?
+- **CQ-DES-07:** How does the exercise bridge in-app success to **real-world generalization** (varied stimuli/contexts and optional `interaction.hybrid_partner_assisted` caregiver co-engagement)?
