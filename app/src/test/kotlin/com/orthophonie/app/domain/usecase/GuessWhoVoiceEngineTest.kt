@@ -2,11 +2,14 @@ package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.CharacterGender
+import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.PillarId
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import com.orthophonie.app.domain.model.VoiceCheckResult
 import org.junit.Assert.assertEquals
@@ -30,8 +33,11 @@ class GuessWhoVoiceEngineTest {
     assertFalse(session.isSessionFinished)
     session.rounds.forEach { round ->
       assertEquals(PillarId.MORPHOSYNTAX, round.metadata.pillarId)
-      assertEquals("target.expressive_voice_description", round.metadata.targetId)
+      assertEquals(TargetId.EXPRESSIVE_VOICE_DESCRIPTION, round.metadata.targetId)
       assertEquals(InteractionTier.FUTURE_SENSOR_GATED, round.metadata.interactionTier)
+      assertNull(round.metadata.primitiveId)
+      assertEquals(LearningPhase.GENERALIZATION, round.metadata.learningPhase)
+      assertTrue(DesignIssue.SENSORY_CLUTTER in round.metadata.knownDesignIssues)
       assertEquals(VerificationStatus.DRAFT, round.metadata.verificationStatus)
       assertTrue(round.targetCharacter in round.candidates)
     }

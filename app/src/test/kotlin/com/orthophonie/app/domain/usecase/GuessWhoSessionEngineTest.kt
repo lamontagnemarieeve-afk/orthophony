@@ -1,11 +1,15 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.GuessWhoStepType
 import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,8 +75,11 @@ class GuessWhoSessionEngineTest {
 
       val metadata = round.prompt.metadata
       assertEquals(PillarId.MORPHOSYNTAX, metadata.pillarId)
-      assertEquals("target.receptive_attribute_identification", metadata.targetId)
+      assertEquals(TargetId.RECEPTIVE_ATTRIBUTE_IDENTIFICATION, metadata.targetId)
       assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+      assertEquals(InteractionPrimitive.RECEPTIVE_CHOICE, metadata.primitiveId)
+      assertEquals(LearningPhase.ACQUISITION, metadata.learningPhase)
+      assertTrue(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
       assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
       assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
       assertTrue(

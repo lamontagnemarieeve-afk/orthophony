@@ -1,8 +1,11 @@
 package com.orthophonie.app.domain.usecase
 
+import com.orthophonie.app.domain.model.CalibrationId
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionCheckResult
 import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoDescribeRound
@@ -11,9 +14,12 @@ import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
 import com.orthophonie.app.domain.model.GuessWhoDescribeSubmitResult
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import com.orthophonie.app.domain.morphosyntax.DescriptionGrammar
 import com.orthophonie.app.domain.morphosyntax.DescriptionGrammarResult
@@ -29,8 +35,6 @@ import kotlin.random.Random
  * candidate uniqueness checking.
  */
 object GuessWhoDescribeEngine {
-  private const val TARGET_ID = "target.expressive_attribute_description"
-
   const val MAX_SELECTED_TILES = 8
 
   private val DefaultStepProgression =
@@ -46,21 +50,48 @@ object GuessWhoDescribeEngine {
   private val Metadata =
     ExerciseMetadata(
       pillarId = PillarId.MORPHOSYNTAX,
-      targetId = TARGET_ID,
+      targetId = TargetId.EXPRESSIVE_ATTRIBUTE_DESCRIPTION,
       icfDimensions =
         setOf(
           IcfDimension.ACTIVITIES_PARTICIPATION,
           IcfDimension.BODY_FUNCTIONS_STRUCTURES,
         ),
       interactionTier = InteractionTier.INDEPENDENT_APP_VERIFIABLE,
+      primitiveId = InteractionPrimitive.SEQUENCE_ORDERING,
       modalityIds =
         setOf(
           SupportModality.ORTHOGRAPHIC_PRINT,
           SupportModality.AAC_PICTOGRAM,
           SupportModality.SPOKEN_AUDIO,
         ),
+      learningPhase = LearningPhase.CONSOLIDATION,
+      designPrincipleIds =
+        setOf(
+          DesignPrincipleId.INFORMATIVE_FEEDBACK,
+          DesignPrincipleId.INTRINSIC_MOTIVATION,
+          DesignPrincipleId.ACTIVE_DOSAGE,
+        ),
+      calibrationIds =
+        setOf(
+          CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
+          CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+        ),
       sourceRefs = listOf("SRC-DERBYSHIRE", "SRC-RONDAL-2013", "SRC-BUCKLEY"),
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
+      knownDesignIssues =
+        setOf(
+          DesignIssue.SHORT_TERM_FLUENCY_TRAP,
+          DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
+          // Error KP banners are text-only with no spoken readback or replay button.
+          DesignIssue.UNINFORMATIVE_FEEDBACK,
+          DesignIssue.MISSING_SCAFFOLDING_MODEL,
+          DesignIssue.NO_STEP_DOWN_FALLBACK,
+          DesignIssue.SENSORY_CLUTTER,
+          DesignIssue.HARDCODED_DOSAGE,
+          DesignIssue.NO_TRANSFER_BRIDGE,
+          // Word tiles are text-only without AAC pictograms.
+          DesignIssue.MISSING_DECLARED_MODALITY,
+        ),
     )
 
   fun createSession(

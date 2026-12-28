@@ -44,7 +44,8 @@ data class LexiconTheme(
  * Progressive Match -> Select hierarchy grounded in Buckley (See and Learn) and Rondal.
  */
 enum class LexiconStepType(
-  val targetId: String,
+  val targetId: TargetId,
+  val learningPhase: LearningPhase,
   val optionCount: Int,
   val promptShowsPicture: Boolean,
   val promptShowsWrittenWord: Boolean,
@@ -53,7 +54,8 @@ enum class LexiconStepType(
   val modalities: Set<SupportModality>,
 ) {
   MATCH_IDENTICAL(
-    targetId = "target.lexical_matching",
+    targetId = TargetId.LEXICAL_MATCHING,
+    learningPhase = LearningPhase.ACQUISITION,
     optionCount = 3,
     promptShowsPicture = true,
     promptShowsWrittenWord = true,
@@ -67,7 +69,8 @@ enum class LexiconStepType(
       ),
   ),
   SELECT_PICTURE_FROM_AUDIO_AND_WORD(
-    targetId = "target.receptive_word_selection",
+    targetId = TargetId.RECEPTIVE_WORD_SELECTION,
+    learningPhase = LearningPhase.ACQUISITION,
     optionCount = 3,
     promptShowsPicture = false,
     promptShowsWrittenWord = true,
@@ -81,7 +84,8 @@ enum class LexiconStepType(
       ),
   ),
   SELECT_PICTURE_FROM_AUDIO(
-    targetId = "target.receptive_word_selection",
+    targetId = TargetId.RECEPTIVE_WORD_SELECTION,
+    learningPhase = LearningPhase.CONSOLIDATION,
     optionCount = 4,
     promptShowsPicture = false,
     promptShowsWrittenWord = false,
@@ -94,7 +98,8 @@ enum class LexiconStepType(
       ),
   ),
   SELECT_WORD_FROM_PICTURE(
-    targetId = "target.receptive_word_selection",
+    targetId = TargetId.RECEPTIVE_WORD_SELECTION,
+    learningPhase = LearningPhase.CONSOLIDATION,
     optionCount = 3,
     promptShowsPicture = true,
     promptShowsWrittenWord = false,

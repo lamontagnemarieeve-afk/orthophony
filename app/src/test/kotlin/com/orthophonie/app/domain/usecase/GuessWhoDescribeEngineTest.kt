@@ -5,14 +5,18 @@ import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionCheckResult
 import com.orthophonie.app.domain.model.DescriptionSyntaxIssue
 import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.IcfDimension
+import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,8 +69,12 @@ class GuessWhoDescribeEngineTest {
 
       val metadata = round.metadata
       assertEquals(PillarId.MORPHOSYNTAX, metadata.pillarId)
-      assertEquals("target.expressive_attribute_description", metadata.targetId)
+      assertEquals(TargetId.EXPRESSIVE_ATTRIBUTE_DESCRIPTION, metadata.targetId)
       assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+      assertEquals(InteractionPrimitive.SEQUENCE_ORDERING, metadata.primitiveId)
+      assertEquals(LearningPhase.CONSOLIDATION, metadata.learningPhase)
+      assertTrue(DesignIssue.MISSING_SCAFFOLDING_MODEL in metadata.knownDesignIssues)
+      assertTrue(DesignIssue.SENSORY_CLUTTER in metadata.knownDesignIssues)
       assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
       assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
       assertTrue(SupportModality.ORTHOGRAPHIC_PRINT in metadata.modalityIds)

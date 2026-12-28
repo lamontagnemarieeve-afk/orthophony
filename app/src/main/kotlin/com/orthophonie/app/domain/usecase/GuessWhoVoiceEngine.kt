@@ -1,5 +1,8 @@
 package com.orthophonie.app.domain.usecase
 
+import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoVoiceRound
@@ -7,9 +10,11 @@ import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.GuessWhoVoiceSubmitResult
 import com.orthophonie.app.domain.model.IcfDimension
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.ParsedVoiceTraits
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
+import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import com.orthophonie.app.domain.model.VoiceCheckResult
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
@@ -25,27 +30,52 @@ import kotlin.random.Random
  * and deterministic uniqueness evaluation.
  */
 object GuessWhoVoiceEngine {
-  private const val TARGET_ID = "target.expressive_voice_description"
   const val MAX_TRANSCRIPT_LENGTH = 300
 
   private val Metadata =
     ExerciseMetadata(
       pillarId = PillarId.MORPHOSYNTAX,
-      targetId = TARGET_ID,
+      targetId = TargetId.EXPRESSIVE_VOICE_DESCRIPTION,
       icfDimensions =
         setOf(
           IcfDimension.ACTIVITIES_PARTICIPATION,
           IcfDimension.BODY_FUNCTIONS_STRUCTURES,
         ),
       interactionTier = InteractionTier.FUTURE_SENSOR_GATED,
+      // No primitive.* exists in concepts.md §7 for voice capture while gated behind STRIDE.
+      primitiveId = null,
       modalityIds =
         setOf(
           SupportModality.SPOKEN_AUDIO,
           SupportModality.AAC_PICTOGRAM,
           SupportModality.ORTHOGRAPHIC_PRINT,
         ),
+      learningPhase = LearningPhase.GENERALIZATION,
+      designPrincipleIds =
+        setOf(
+          DesignPrincipleId.INFORMATIVE_FEEDBACK,
+          DesignPrincipleId.INTRINSIC_MOTIVATION,
+          DesignPrincipleId.ACTIVE_DOSAGE,
+        ),
+      calibrationIds =
+        setOf(
+          CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
+          CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+        ),
       sourceRefs = listOf("SRC-DERBYSHIRE", "SRC-RONDAL-2013", "SRC-BUCKLEY"),
       verificationStatus = VerificationStatus.DRAFT,
+      knownDesignIssues =
+        setOf(
+          DesignIssue.SHORT_TERM_FLUENCY_TRAP,
+          DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
+          DesignIssue.UNINFORMATIVE_FEEDBACK,
+          DesignIssue.MISSING_SCAFFOLDING_MODEL,
+          // VoiceDebugCard renders RMS dB, locale, hypotheses, and event logs in the exercise UI.
+          DesignIssue.SENSORY_CLUTTER,
+          DesignIssue.HARDCODED_DOSAGE,
+          DesignIssue.NO_TRANSFER_BRIDGE,
+          DesignIssue.MISSING_DECLARED_MODALITY,
+        ),
     )
 
   fun createSession(
