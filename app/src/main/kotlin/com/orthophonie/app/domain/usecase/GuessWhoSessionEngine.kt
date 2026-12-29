@@ -2,6 +2,7 @@ package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.domain.model.AccessoryTrait
 import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
 import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
@@ -56,7 +57,36 @@ object GuessWhoSessionEngine {
   private val MorphosyntaxSourceRefs =
     listOf("SRC-DERBYSHIRE", "SRC-RONDAL-2013", "SRC-BUCKLEY")
 
-  private val Metadata =
+  private val MorphosyntaxDesignPrinciples =
+    setOf(
+      DesignPrincipleId.SCAFFOLDING_FADING,
+      DesignPrincipleId.INFORMATIVE_FEEDBACK,
+      DesignPrincipleId.INTRINSIC_MOTIVATION,
+      DesignPrincipleId.ACTIVE_DOSAGE,
+      DesignPrincipleId.TRANSFER_CO_ENGAGEMENT,
+    )
+
+  private val MorphosyntaxCalibrations =
+    setOf(
+      CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING,
+      CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
+      CalibrationId.DS_SENSORY_COGNITIVE_PACING,
+      CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+      CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE,
+    )
+
+  private val BaseDesignIssues =
+    setOf(
+      DesignIssue.SHORT_TERM_FLUENCY_TRAP,
+      DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
+      DesignIssue.UNINFORMATIVE_FEEDBACK,
+      DesignIssue.NO_STEP_DOWN_FALLBACK,
+      DesignIssue.HARDCODED_DOSAGE,
+      // Clues render text + TTS without attribute pictograms.
+      DesignIssue.MISSING_DECLARED_MODALITY,
+    )
+
+  private fun metadataFor(stepType: GuessWhoStepType): ExerciseMetadata =
     ExerciseMetadata(
       pillarId = PillarId.MORPHOSYNTAX,
       targetId = TargetId.RECEPTIVE_ATTRIBUTE_IDENTIFICATION,
@@ -65,33 +95,12 @@ object GuessWhoSessionEngine {
       primitiveId = InteractionPrimitive.RECEPTIVE_CHOICE,
       modalityIds = MorphosyntaxModalities,
       learningPhase = LearningPhase.ACQUISITION,
-      designPrincipleIds =
-        setOf(
-          DesignPrincipleId.SCAFFOLDING_FADING,
-          DesignPrincipleId.INFORMATIVE_FEEDBACK,
-          DesignPrincipleId.INTRINSIC_MOTIVATION,
-          DesignPrincipleId.ACTIVE_DOSAGE,
-        ),
-      calibrationIds =
-        setOf(
-          CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING,
-          CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
-          CalibrationId.DS_SENSORY_COGNITIVE_PACING,
-          CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
-        ),
+      designPrincipleIds = MorphosyntaxDesignPrinciples,
+      calibrationIds = MorphosyntaxCalibrations,
       sourceRefs = MorphosyntaxSourceRefs,
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
-      knownDesignIssues =
-        setOf(
-          DesignIssue.SHORT_TERM_FLUENCY_TRAP,
-          DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
-          DesignIssue.UNINFORMATIVE_FEEDBACK,
-          DesignIssue.NO_STEP_DOWN_FALLBACK,
-          DesignIssue.HARDCODED_DOSAGE,
-          DesignIssue.NO_TRANSFER_BRIDGE,
-          // Clues render text + TTS without attribute pictograms.
-          DesignIssue.MISSING_DECLARED_MODALITY,
-        ),
+      generalizationPromptId = CarryoverPromptCatalog.forGuessWhoReceptive(stepType).ontologyId,
+      knownDesignIssues = BaseDesignIssues,
     )
 
   fun createSession(
@@ -120,7 +129,7 @@ object GuessWhoSessionEngine {
               targetCharacter = target,
               stepType = stepType,
               clue = clue,
-              metadata = Metadata,
+              metadata = metadataFor(stepType),
             ),
           options = options,
         )

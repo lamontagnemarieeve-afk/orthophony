@@ -1,7 +1,11 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
+import com.orthophonie.app.domain.model.CarryoverPromptId
 import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.GuessWhoStepType
 import com.orthophonie.app.domain.model.IcfDimension
 import com.orthophonie.app.domain.model.InteractionPrimitive
@@ -92,6 +96,24 @@ class GuessWhoSessionEngineTest {
           listOf("SRC-DERBYSHIRE", "SRC-RONDAL-2013", "SRC-BUCKLEY"),
         ),
       )
+    }
+  }
+
+  @Test
+  fun createSession_declaresTransferBridgeMetadataForEachStep() {
+    val session = GuessWhoSessionEngine.createSession(BuiltInGuessWhoCatalog.getCharacters(), Random(1234))
+    session.rounds.forEach { round ->
+      val metadata = round.prompt.metadata
+      assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
+      assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
+      assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)
+      val expectedPrompt =
+        if (round.prompt.stepType == GuessWhoStepType.THREE_TRAITS_WITH_NEGATION) {
+          CarryoverPromptId.GUESS_WHO_NEGATION_PLAY
+        } else {
+          CarryoverPromptId.GUESS_WHO_ONE_CLUE_ROUTINE
+        }
+      assertEquals(expectedPrompt, CarryoverPromptCatalog.findById(metadata.generalizationPromptId))
     }
   }
 

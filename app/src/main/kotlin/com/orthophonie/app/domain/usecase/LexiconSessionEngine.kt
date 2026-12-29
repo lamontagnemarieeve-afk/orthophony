@@ -1,6 +1,7 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
 import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
@@ -14,6 +15,7 @@ import com.orthophonie.app.domain.model.LexiconRoundPrompt
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconStepType
 import com.orthophonie.app.domain.model.LexiconTheme
+import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.LexiconWordId
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.VerificationStatus
@@ -52,6 +54,7 @@ object LexiconSessionEngine {
       DesignPrincipleId.INFORMATIVE_FEEDBACK,
       DesignPrincipleId.INTRINSIC_MOTIVATION,
       DesignPrincipleId.ACTIVE_DOSAGE,
+      DesignPrincipleId.TRANSFER_CO_ENGAGEMENT,
     )
 
   private val LexiconCalibrations =
@@ -60,6 +63,7 @@ object LexiconSessionEngine {
       CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
       CalibrationId.DS_SENSORY_COGNITIVE_PACING,
       CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+      CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE,
     )
 
   private val BaseDesignIssues =
@@ -69,7 +73,6 @@ object LexiconSessionEngine {
       DesignIssue.UNINFORMATIVE_FEEDBACK,
       DesignIssue.NO_STEP_DOWN_FALLBACK,
       DesignIssue.HARDCODED_DOSAGE,
-      DesignIssue.NO_TRANSFER_BRIDGE,
     )
 
   fun createSession(
@@ -110,7 +113,7 @@ object LexiconSessionEngine {
             LexiconRoundPrompt(
               targetWordId = targetId,
               stepType = stepType,
-              metadata = metadataFor(stepType),
+              metadata = metadataFor(theme.id, stepType),
             ),
           options = options,
         )
@@ -170,7 +173,10 @@ object LexiconSessionEngine {
     }
   }
 
-  private fun metadataFor(stepType: LexiconStepType): ExerciseMetadata {
+  private fun metadataFor(
+    themeId: LexiconThemeId,
+    stepType: LexiconStepType,
+  ): ExerciseMetadata {
     val issues =
       if (stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO) {
         // Hides written word when TTS is available (conductive hearing / OME risk).
@@ -190,6 +196,7 @@ object LexiconSessionEngine {
       calibrationIds = LexiconCalibrations,
       sourceRefs = LexiconSourceRefs,
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
+      generalizationPromptId = CarryoverPromptCatalog.forLexicon(themeId, stepType.targetId).ontologyId,
       knownDesignIssues = issues,
     )
   }

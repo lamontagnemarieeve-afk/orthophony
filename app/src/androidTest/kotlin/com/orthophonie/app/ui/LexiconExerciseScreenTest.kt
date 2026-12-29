@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
@@ -24,6 +25,8 @@ import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.audio.SpeechPrompter
+import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
+import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_LISTEN_BUTTON_TAG
@@ -127,6 +130,13 @@ class LexiconExerciseScreenTest {
     }
 
     composeTestRule.onNodeWithTag(LEXICON_SUMMARY_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(CARRYOVER_CARD_TAG).performScrollTo().assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag(CARRYOVER_SKIP_BUTTON_TAG)
+      .performScrollTo()
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+    composeTestRule.onNodeWithTag(CARRYOVER_CARD_TAG).assertDoesNotExist()
   }
 
   @Test

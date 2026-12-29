@@ -1,6 +1,9 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
+import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
+import com.orthophonie.app.domain.model.CarryoverPromptId
 import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.IcfDimension
@@ -103,6 +106,31 @@ class LexiconSessionEngineTest {
       session.rounds
         .last()
         .prompt.metadata.learningPhase,
+    )
+  }
+
+  @Test
+  fun createSession_declaresTransferBridgeMetadataForBothThemes() {
+    listOf(LexiconThemeId.HYGIENE, LexiconThemeId.ANIMALS).forEach { themeId ->
+      val theme = BuiltInLexiconCatalog.getTheme(themeId)!!
+      val session = LexiconSessionEngine.createSession(theme, Random(1234))
+      session.rounds.forEach { round ->
+        val metadata = round.prompt.metadata
+        assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
+        assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)
+        assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
+        val prompt = CarryoverPromptCatalog.findById(metadata.generalizationPromptId)
+        assertNotNull(prompt)
+        assertEquals(themeId, prompt!!.themeId)
+        assertTrue(metadata.targetId in prompt.targetIds)
+      }
+    }
+    val animals = BuiltInLexiconCatalog.getTheme(LexiconThemeId.ANIMALS)!!
+    val animalsSession = LexiconSessionEngine.createSession(animals, Random(1234))
+    assertTrue(
+      animalsSession.rounds.all {
+        it.prompt.metadata.generalizationPromptId == CarryoverPromptId.ANIMALS_SHARED_LOOKING.ontologyId
+      },
     )
   }
 
