@@ -10,7 +10,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,22 +22,28 @@ import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
+import com.orthophonie.app.domain.model.LexiconStepType
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
+import com.orthophonie.app.domain.usecase.AVAILABLE_ROUND_COUNTS
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
+import com.orthophonie.app.ui.components.SESSION_LENGTH_CHIP_TAG_PREFIX
+import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_LISTEN_BUTTON_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_NEXT_BUTTON_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_OPTION_TAG_PREFIX
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_SUMMARY_TAG
+import com.orthophonie.app.ui.screens.lexicon.LEXICON_WRITTEN_FALLBACK_TAG
 import com.orthophonie.app.ui.screens.lexicon.LexiconSessionScreen
 import com.orthophonie.app.ui.theme.AppTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import kotlin.random.Random
@@ -172,5 +181,112 @@ class LexiconExerciseScreenTest {
 
     val fallbackHint = composeTestRule.activity.getString(R.string.lexicon_audio_fallback_hint)
     composeTestRule.onNodeWithText(fallbackHint).assertIsDisplayed()
+  }
+
+  @Test
+  fun lexiconThemePicker_selectsRoundCountAndLaunchesMatchingSessionLength() {
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
+          ExercisesScreen(
+            catalogRepository = BuiltInLexiconCatalog,
+            guessWhoCatalogRepository = BuiltInGuessWhoCatalog,
+            morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
+            speechPrompter = NoOpSpeechPrompter,
+            speechRecognizer = NoOpSpeechRecognizerClient,
+            random = Random(42),
+          )
+        }
+      }
+    }
+
+    composeTestRule
+      .onNodeWithTag(EXERCISES_OPEN_LEXICON_TAG)
+      .assertIsDisplayed()
+      .performClick()
+
+    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertIsDisplayed()
+
+    val backToThemes = composeTestRule.activity.getString(R.string.lexicon_back_to_themes)
+    AVAILABLE_ROUND_COUNTS.forEach { count ->
+      composeTestRule
+        .onNodeWithTag("$SESSION_LENGTH_CHIP_TAG_PREFIX$count")
+        .assertIsDisplayed()
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+        .assertIsSelected()
+
+      val startLabel = composeTestRule.activity.getString(R.string.lexicon_start_theme, count)
+      composeTestRule
+        .onAllNodesWithText(startLabel)
+        .onFirst()
+        .assertIsDisplayed()
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+
+      val expectedProgress = composeTestRule.activity.getString(R.string.lexicon_progress, 1, count)
+      composeTestRule.onNodeWithText(expectedProgress).assertIsDisplayed()
+
+      composeTestRule
+        .onNodeWithText(backToThemes)
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+    }
+  }
+
+  @Test
+  fun lexiconSession_showsWrittenFallbackOnlyAfterStepDownErrorThresholdOnAudioStep() {
+    val animals = BuiltInLexiconCatalog.getTheme(LexiconThemeId.ANIMALS)!!
+    var sessionState by mutableStateOf(LexiconSessionEngine.createSession(animals, Random(15)))
+    // Advance to round index 3 (SELECT_PICTURE_FROM_AUDIO).
+    repeat(3) {
+      val target = sessionState.currentRound!!.prompt.targetWordId
+      sessionState = LexiconSessionEngine.submitAnswer(sessionState, target).state
+      sessionState = LexiconSessionEngine.advanceToNextRound(sessionState)
+    }
+    val audioRound = sessionState.currentRound!!
+    assertEquals(LexiconStepType.SELECT_PICTURE_FROM_AUDIO, audioRound.prompt.stepType)
+    assertEquals(2, sessionState.sessionConfig.stepDownErrorThreshold)
+
+    val availablePrompter =
+      object : SpeechPrompter {
+        override val isAvailable: Boolean = true
+
+        override fun speak(text: String) = Unit
+      }
+
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        LexiconSessionScreen(
+          sessionState = sessionState,
+          speechPrompter = availablePrompter,
+          onSelectOption = { wordId ->
+            sessionState = LexiconSessionEngine.submitAnswer(sessionState, wordId).state
+          },
+          onNextRound = {},
+          onRestartSession = {},
+          onChangeTheme = {},
+        )
+      }
+    }
+
+    val stepDownHint = composeTestRule.activity.getString(R.string.lexicon_step_down_written_hint)
+    composeTestRule.onNodeWithTag(LEXICON_WRITTEN_FALLBACK_TAG).assertDoesNotExist()
+    composeTestRule.onNodeWithText(stepDownHint).assertDoesNotExist()
+
+    val distractors =
+      audioRound.options
+        .filter { it.wordId != audioRound.prompt.targetWordId }
+        .map { it.wordId }
+
+    // First error stays below threshold (1 < 2): written fallback remains hidden.
+    composeTestRule.onNodeWithTag("$LEXICON_OPTION_TAG_PREFIX${distractors[0].name}").performClick()
+    composeTestRule.onNodeWithTag(LEXICON_WRITTEN_FALLBACK_TAG).assertDoesNotExist()
+    composeTestRule.onNodeWithText(stepDownHint).assertDoesNotExist()
+
+    // Second error reaches threshold (2 >= 2): written fallback and calm hint appear.
+    composeTestRule.onNodeWithTag("$LEXICON_OPTION_TAG_PREFIX${distractors[1].name}").performClick()
+    composeTestRule.onNodeWithTag(LEXICON_WRITTEN_FALLBACK_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithText(stepDownHint).assertIsDisplayed()
   }
 }

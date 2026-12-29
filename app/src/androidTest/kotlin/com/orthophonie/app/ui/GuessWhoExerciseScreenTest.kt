@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -23,6 +24,7 @@ import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
+import com.orthophonie.app.domain.usecase.AVAILABLE_ROUND_COUNTS
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
@@ -30,6 +32,8 @@ import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
+import com.orthophonie.app.ui.components.SESSION_LENGTH_CHIP_TAG_PREFIX
+import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
@@ -318,5 +322,65 @@ class GuessWhoExerciseScreenTest {
     }
 
     composeTestRule.onNodeWithTag(GUESS_WHO_VOICE_SUMMARY_TAG).assertIsDisplayed()
+  }
+
+  @Test
+  fun guessWhoModePicker_selectsRoundCountAndLaunchesMatchingSessionLength() {
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
+          ExercisesScreen(
+            catalogRepository = BuiltInLexiconCatalog,
+            guessWhoCatalogRepository = BuiltInGuessWhoCatalog,
+            morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
+            speechPrompter = NoOpSpeechPrompter,
+            speechRecognizer = NoOpSpeechRecognizerClient,
+            random = Random(42),
+          )
+        }
+      }
+    }
+
+    composeTestRule
+      .onNodeWithTag(EXERCISES_OPEN_MORPHOSYNTAX_TAG)
+      .assertIsDisplayed()
+      .performClick()
+
+    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertIsDisplayed()
+
+    val backToModes = composeTestRule.activity.getString(R.string.guess_who_back_to_modes)
+    AVAILABLE_ROUND_COUNTS.forEach { count ->
+      composeTestRule
+        .onNodeWithTag("$SESSION_LENGTH_CHIP_TAG_PREFIX$count")
+        .assertIsDisplayed()
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+        .assertIsSelected()
+
+      composeTestRule
+        .onNodeWithTag(GUESS_WHO_MODE_RECEPTIVE_TAG)
+        .assertIsDisplayed()
+        .performClick()
+
+      val expectedProgress = composeTestRule.activity.getString(R.string.guess_who_progress, 1, count)
+      composeTestRule.onNodeWithText(expectedProgress).assertIsDisplayed()
+
+      composeTestRule
+        .onNodeWithText(backToModes)
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+    }
+
+    composeTestRule
+      .onNodeWithTag("${SESSION_LENGTH_CHIP_TAG_PREFIX}3")
+      .performClick()
+      .assertIsSelected()
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_MODE_DESCRIBE_TAG)
+      .assertIsDisplayed()
+      .performClick()
+
+    val expectedDescribeProgress = composeTestRule.activity.getString(R.string.guess_who_describe_progress, 1, 3)
+    composeTestRule.onNodeWithText(expectedDescribeProgress).assertIsDisplayed()
   }
 }

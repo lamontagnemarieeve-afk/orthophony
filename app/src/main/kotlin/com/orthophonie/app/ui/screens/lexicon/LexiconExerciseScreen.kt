@@ -29,7 +29,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -45,6 +47,7 @@ import com.orthophonie.app.domain.model.LexiconStepType
 import com.orthophonie.app.domain.model.LexiconTheme
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.LexiconWordId
+import com.orthophonie.app.domain.usecase.DEFAULT_ROUND_COUNT
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
@@ -57,6 +60,7 @@ import com.orthophonie.app.ui.components.CarryoverPromptCard
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
+import com.orthophonie.app.ui.components.SessionLengthSelector
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
 import com.orthophonie.app.ui.theme.AppTheme
@@ -66,6 +70,7 @@ internal const val LEXICON_LISTEN_BUTTON_TAG = "lexicon_listen_button"
 internal const val LEXICON_NEXT_BUTTON_TAG = "lexicon_next_button"
 internal const val LEXICON_OPTION_TAG_PREFIX = "lexicon_option_"
 internal const val LEXICON_SUMMARY_TAG = "lexicon_summary"
+internal const val LEXICON_WRITTEN_FALLBACK_TAG = "lexicon_written_fallback"
 
 private val PromptImageSize = 112.dp
 private val OptionImageSize = 84.dp
@@ -82,6 +87,8 @@ fun LexiconThemePickerScreen(
   onNavigateBack: () -> Unit,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
+  selectedRoundCount: Int = DEFAULT_ROUND_COUNT,
+  onSelectRoundCount: (Int) -> Unit = {},
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val spacing = AppTheme.spacing
@@ -101,6 +108,11 @@ fun LexiconThemePickerScreen(
       subtitle = stringResource(R.string.lexicon_hub_subtitle),
     )
 
+    SessionLengthSelector(
+      selectedRoundCount = selectedRoundCount,
+      onSelectRoundCount = onSelectRoundCount,
+    )
+
     ExerciseAdaptiveGrid(
       items = themes,
       columns = if (isWide) 2 else 1,
@@ -108,6 +120,7 @@ fun LexiconThemePickerScreen(
     ) { theme, itemModifier ->
       LexiconThemeCard(
         theme = theme,
+        selectedRoundCount = selectedRoundCount,
         onStart = { onSelectTheme(theme.id) },
         modifier = itemModifier,
       )
@@ -149,6 +162,7 @@ fun LexiconSessionScreen(
     } else {
       LexiconRoundContent(
         round = currentRound,
+        stepDownErrorThreshold = sessionState.sessionConfig.stepDownErrorThreshold,
         speechPrompter = speechPrompter,
         onSelectOption = onSelectOption,
         onNextRound = onNextRound,
@@ -160,6 +174,7 @@ fun LexiconSessionScreen(
 @Composable
 private fun LexiconThemeCard(
   theme: LexiconTheme,
+  selectedRoundCount: Int,
   onStart: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
@@ -192,8 +207,9 @@ private fun LexiconThemeCard(
         )
       }
     }
+    val roundCount = selectedRoundCount.coerceAtMost(theme.words.size)
     AppPrimaryButton(
-      text = stringResource(R.string.lexicon_start_theme, theme.words.size),
+      text = stringResource(R.string.lexicon_start_theme, roundCount),
       onClick = onStart,
       modifier = Modifier.fillMaxWidth(),
     )
@@ -203,6 +219,7 @@ private fun LexiconThemeCard(
 @Composable
 private fun LexiconRoundContent(
   round: LexiconRound,
+  stepDownErrorThreshold: Int,
   speechPrompter: SpeechPrompter,
   onSelectOption: (LexiconWordId) -> Unit,
   onNextRound: () -> Unit,
@@ -212,8 +229,10 @@ private fun LexiconRoundContent(
   val targetWordRes = LexiconResourceMapper.wordResources(round.prompt.targetWordId)
   val targetWordLabel = stringResource(targetWordRes.labelRes)
   val stepType = round.prompt.stepType
-  val isAudioUnavailableOnAudioOnlyStep =
-    !speechPrompter.isAvailable && stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO
+  val isAudioOnlyStep = stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO
+  val isAudioUnavailableOnAudioOnlyStep = !speechPrompter.isAvailable && isAudioOnlyStep
+  val showStepDownWrittenFallback =
+    isAudioOnlyStep && round.incorrectAttemptCount >= stepDownErrorThreshold
 
   LaunchedEffect(round.index, round.prompt.targetWordId) {
     speechPrompter.speak(targetWordLabel)
@@ -240,7 +259,8 @@ private fun LexiconRoundContent(
       modifier = Modifier.fillMaxWidth(),
     )
 
-    val showWrittenFallback = stepType.promptShowsWrittenWord || isAudioUnavailableOnAudioOnlyStep
+    val showWrittenFallback =
+      stepType.promptShowsWrittenWord || isAudioUnavailableOnAudioOnlyStep || showStepDownWrittenFallback
     if (stepType.promptShowsPicture || showWrittenFallback) {
       Column(
         modifier = Modifier.fillMaxWidth(),
@@ -261,6 +281,16 @@ private fun LexiconRoundContent(
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurface,
             textAlign = TextAlign.Center,
+            modifier =
+              Modifier
+                .testTag(LEXICON_WRITTEN_FALLBACK_TAG)
+                .then(
+                  if (showStepDownWrittenFallback && !isAudioUnavailableOnAudioOnlyStep) {
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite }
+                  } else {
+                    Modifier
+                  },
+                ),
           )
         }
       }
@@ -296,6 +326,14 @@ private fun LexiconRoundContent(
     if (isAudioUnavailableOnAudioOnlyStep) {
       Text(
         text = stringResource(R.string.lexicon_audio_fallback_hint),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth(),
+      )
+    } else if (showStepDownWrittenFallback) {
+      Text(
+        text = stringResource(R.string.lexicon_step_down_written_hint),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
