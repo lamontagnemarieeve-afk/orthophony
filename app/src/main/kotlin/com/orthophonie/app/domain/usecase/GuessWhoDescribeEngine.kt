@@ -1,6 +1,7 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionCheckResult
 import com.orthophonie.app.domain.model.DescriptionTileId
@@ -47,7 +48,36 @@ object GuessWhoDescribeEngine {
       GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
     )
 
-  private val Metadata =
+  private val DescribeDesignPrinciples =
+    setOf(
+      DesignPrincipleId.INFORMATIVE_FEEDBACK,
+      DesignPrincipleId.INTRINSIC_MOTIVATION,
+      DesignPrincipleId.ACTIVE_DOSAGE,
+      DesignPrincipleId.TRANSFER_CO_ENGAGEMENT,
+    )
+
+  private val DescribeCalibrations =
+    setOf(
+      CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
+      CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
+      CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE,
+    )
+
+  private val BaseDesignIssues =
+    setOf(
+      DesignIssue.SHORT_TERM_FLUENCY_TRAP,
+      DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
+      // Error KP banners are text-only with no spoken readback or replay button.
+      DesignIssue.UNINFORMATIVE_FEEDBACK,
+      DesignIssue.MISSING_SCAFFOLDING_MODEL,
+      DesignIssue.NO_STEP_DOWN_FALLBACK,
+      DesignIssue.SENSORY_CLUTTER,
+      DesignIssue.HARDCODED_DOSAGE,
+      // Word tiles are text-only without AAC pictograms.
+      DesignIssue.MISSING_DECLARED_MODALITY,
+    )
+
+  private fun metadataFor(stepType: GuessWhoDescribeStepType): ExerciseMetadata =
     ExerciseMetadata(
       pillarId = PillarId.MORPHOSYNTAX,
       targetId = TargetId.EXPRESSIVE_ATTRIBUTE_DESCRIPTION,
@@ -65,33 +95,12 @@ object GuessWhoDescribeEngine {
           SupportModality.SPOKEN_AUDIO,
         ),
       learningPhase = LearningPhase.CONSOLIDATION,
-      designPrincipleIds =
-        setOf(
-          DesignPrincipleId.INFORMATIVE_FEEDBACK,
-          DesignPrincipleId.INTRINSIC_MOTIVATION,
-          DesignPrincipleId.ACTIVE_DOSAGE,
-        ),
-      calibrationIds =
-        setOf(
-          CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
-          CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
-        ),
+      designPrincipleIds = DescribeDesignPrinciples,
+      calibrationIds = DescribeCalibrations,
       sourceRefs = listOf("SRC-DERBYSHIRE", "SRC-RONDAL-2013", "SRC-BUCKLEY"),
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
-      knownDesignIssues =
-        setOf(
-          DesignIssue.SHORT_TERM_FLUENCY_TRAP,
-          DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
-          // Error KP banners are text-only with no spoken readback or replay button.
-          DesignIssue.UNINFORMATIVE_FEEDBACK,
-          DesignIssue.MISSING_SCAFFOLDING_MODEL,
-          DesignIssue.NO_STEP_DOWN_FALLBACK,
-          DesignIssue.SENSORY_CLUTTER,
-          DesignIssue.HARDCODED_DOSAGE,
-          DesignIssue.NO_TRANSFER_BRIDGE,
-          // Word tiles are text-only without AAC pictograms.
-          DesignIssue.MISSING_DECLARED_MODALITY,
-        ),
+      generalizationPromptId = CarryoverPromptCatalog.forGuessWhoDescribe(stepType).ontologyId,
+      knownDesignIssues = BaseDesignIssues,
     )
 
   fun createSession(
@@ -116,7 +125,7 @@ object GuessWhoDescribeEngine {
           targetCharacter = target,
           candidates = candidates,
           stepType = stepType,
-          metadata = Metadata,
+          metadata = metadataFor(stepType),
         )
       }
 

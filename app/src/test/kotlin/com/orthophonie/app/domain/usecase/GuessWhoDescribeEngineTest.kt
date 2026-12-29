@@ -1,11 +1,15 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.CalibrationId
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
+import com.orthophonie.app.domain.model.CarryoverPromptId
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionCheckResult
 import com.orthophonie.app.domain.model.DescriptionSyntaxIssue
 import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
@@ -75,6 +79,16 @@ class GuessWhoDescribeEngineTest {
       assertEquals(LearningPhase.CONSOLIDATION, metadata.learningPhase)
       assertTrue(DesignIssue.MISSING_SCAFFOLDING_MODEL in metadata.knownDesignIssues)
       assertTrue(DesignIssue.SENSORY_CLUTTER in metadata.knownDesignIssues)
+      assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
+      assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
+      assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)
+      val expectedPrompt =
+        if (round.stepType == GuessWhoDescribeStepType.SIMPLE_CLAUSE) {
+          CarryoverPromptId.GUESS_WHO_PARTNER_DESCRIBE_TURN
+        } else {
+          CarryoverPromptId.GUESS_WHO_NEGATION_PLAY
+        }
+      assertEquals(expectedPrompt, CarryoverPromptCatalog.findById(metadata.generalizationPromptId))
       assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
       assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
       assertTrue(SupportModality.ORTHOGRAPHIC_PRINT in metadata.modalityIds)

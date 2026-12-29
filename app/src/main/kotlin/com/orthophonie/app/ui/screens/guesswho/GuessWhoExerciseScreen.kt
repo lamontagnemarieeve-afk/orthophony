@@ -38,6 +38,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.CarryoverPromptCatalog
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoRound
@@ -49,6 +50,7 @@ import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.AppElevatedCard
 import com.orthophonie.app.ui.components.AppPrimaryButton
 import com.orthophonie.app.ui.components.AppSectionHeader
+import com.orthophonie.app.ui.components.CarryoverPromptCard
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
@@ -413,6 +415,14 @@ private fun GuessWhoSummaryContent(
         )
       }
     }
+  }
+
+  val carryoverPrompt =
+    sessionState.rounds.firstNotNullOfOrNull {
+      CarryoverPromptCatalog.findById(it.prompt.metadata.generalizationPromptId)
+    }
+  if (carryoverPrompt != null) {
+    CarryoverPromptCard(promptId = carryoverPrompt)
   }
 }
 
