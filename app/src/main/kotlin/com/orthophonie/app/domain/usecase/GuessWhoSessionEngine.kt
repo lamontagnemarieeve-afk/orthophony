@@ -80,8 +80,6 @@ object GuessWhoSessionEngine {
       DesignIssue.SHORT_TERM_FLUENCY_TRAP,
       DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
       DesignIssue.UNINFORMATIVE_FEEDBACK,
-      // Clues render text + TTS without attribute pictograms.
-      DesignIssue.MISSING_DECLARED_MODALITY,
     )
 
   private fun metadataFor(stepType: GuessWhoStepType): ExerciseMetadata =

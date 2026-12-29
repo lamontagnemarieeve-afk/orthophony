@@ -7,10 +7,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onChildren
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -32,12 +35,16 @@ import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
 import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
+import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
+import com.orthophonie.app.ui.guesswho.cluePictograms
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_CLUE_PICTOGRAMS_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_FEEDBACK_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_NEXT_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_SUMMARY_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_LISTEN_BUTTON_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_MODE_DESCRIBE_TAG
@@ -104,6 +111,10 @@ class GuessWhoExerciseScreenTest {
       .performClick()
 
     composeTestRule
+      .onNodeWithTag(GUESS_WHO_CLUE_PICTOGRAMS_TAG)
+      .assertIsDisplayed()
+
+    composeTestRule
       .onNodeWithTag(GUESS_WHO_LISTEN_BUTTON_TAG)
       .assertIsDisplayed()
       .assertHeightIsAtLeast(48.dp)
@@ -136,6 +147,14 @@ class GuessWhoExerciseScreenTest {
     }
 
     val firstRound = sessionState.currentRound!!
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_CLUE_PICTOGRAMS_TAG)
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_CLUE_PICTOGRAMS_TAG, useUnmergedTree = true)
+      .onChildren()
+      .assertCountEquals(GuessWhoResourceMapper.cluePictograms(firstRound.prompt.clue).size)
+
     val firstDistractor = firstRound.options.first { it.id != firstRound.prompt.targetCharacter.id }.id
     composeTestRule.onNodeWithTag("$GUESS_WHO_OPTION_TAG_PREFIX${firstDistractor.name}").performClick()
 
@@ -205,11 +224,21 @@ class GuessWhoExerciseScreenTest {
       }
     }
 
-    // Incomplete tile sequence triggers gentle syntax guidance.
+    // Leading pictograms render inside WordTileChip in both tile bank and placed tiles.
+    composeTestRule
+      .onNodeWithTag(
+        "$GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX${DescriptionTileId.TRAIT_BLOND_HAIR.name}",
+        useUnmergedTree = true,
+      ).assertIsDisplayed()
     composeTestRule
       .onNodeWithTag("$GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX${DescriptionTileId.SUBJECT_HE.name}")
       .assertHeightIsAtLeast(48.dp)
       .performClick()
+    composeTestRule
+      .onAllNodesWithTag(
+        "$GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX${DescriptionTileId.SUBJECT_HE.name}",
+        useUnmergedTree = true,
+      ).assertCountEquals(2)
     composeTestRule
       .onNodeWithTag(GUESS_WHO_DESCRIBE_CHECK_TAG)
       .assertHeightIsAtLeast(48.dp)

@@ -1,0 +1,29 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Multi-color hair pictogram matching guess_who_* brown palette; render untinted. -->
+    <path
+        android:fillColor="#5D4037"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="1.0"
+        android:strokeLineJoin="round"
+        android:pathData="M4.8,13 C4.8,5.8 19.2,5.8 19.2,13 L19.2,17.5 C18,18.1 17,17.8 16.6,17 L7.4,17 C7,17.8 6,18.1 4.8,17.5 Z" />
+    <path
+        android:fillColor="#FFDBC4"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="0.9"
+        android:pathData="M12,8.4 A5.2,5.6 0 1,1 11.99,8.4 Z" />
+    <path
+        android:fillColor="#5D4037"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="0.9"
+        android:strokeLineJoin="round"
+        android:pathData="M6.4,12.8 C6.4,6.9 17.6,6.9 17.6,12.8 C15.8,10.5 14,10.3 12,11.4 C10,10.3 8.2,10.5 6.4,12.8 Z" />
+    <path
+        android:strokeColor="#8D6E63"
+        android:strokeWidth="0.9"
+        android:strokeLineCap="round"
+        android:pathData="M8.8,7.2 Q12,5.8 15.2,7.2" />
+</vector>

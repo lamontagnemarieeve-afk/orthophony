@@ -79,6 +79,7 @@ class GuessWhoDescribeEngineTest {
       assertEquals(LearningPhase.CONSOLIDATION, metadata.learningPhase)
       assertTrue(DesignIssue.MISSING_SCAFFOLDING_MODEL in metadata.knownDesignIssues)
       assertTrue(DesignIssue.SENSORY_CLUTTER in metadata.knownDesignIssues)
+      assertFalse(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
       assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
       assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
       assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)

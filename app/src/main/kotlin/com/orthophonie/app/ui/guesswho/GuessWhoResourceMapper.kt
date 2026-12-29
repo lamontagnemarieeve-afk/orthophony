@@ -20,6 +20,12 @@ data class GuessWhoCharacterResources(
   @param:DrawableRes val illustrationRes: Int,
 )
 
+data class AttributePictogram(
+  @param:DrawableRes val iconRes: Int,
+  @param:StringRes val labelRes: Int,
+  val preserveColors: Boolean = false,
+)
+
 /**
  * Maps language-neutral Guess Who domain models to localized French strings and vector drawables.
  */

@@ -83,7 +83,7 @@ class GuessWhoSessionEngineTest {
       assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
       assertEquals(InteractionPrimitive.RECEPTIVE_CHOICE, metadata.primitiveId)
       assertEquals(LearningPhase.ACQUISITION, metadata.learningPhase)
-      assertTrue(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
+      assertFalse(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
       assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
       assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
       assertTrue(
