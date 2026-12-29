@@ -1,5 +1,8 @@
 package com.orthophonie.app.domain.model
 
+import com.orthophonie.app.domain.usecase.SessionConfig
+import com.orthophonie.app.domain.usecase.StepDownState
+
 /**
  * Role grouping for visual/written word tiles used in the expressive "Who is it?"
  * (*Qui est-ce ?*) tile-built description mode.
@@ -88,6 +91,9 @@ data class GuessWhoDescribeRound(
   val lastCheckResult: DescriptionCheckResult? = null,
   val isCompleted: Boolean = false,
   val hadIncorrectAttempt: Boolean = false,
+  val incorrectAttemptCount: Int = 0,
+  val isStepDownApplied: Boolean = false,
+  val isStarterModelVisible: Boolean = false,
 )
 
 data class GuessWhoDescribeSessionState(
@@ -95,6 +101,8 @@ data class GuessWhoDescribeSessionState(
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
   val languageCode: String = "fr",
+  val sessionConfig: SessionConfig = SessionConfig(),
+  val stepDownState: StepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
 ) {
   val currentRound: GuessWhoDescribeRound?
     get() = if (isSessionFinished) null else rounds.getOrNull(currentRoundIndex)

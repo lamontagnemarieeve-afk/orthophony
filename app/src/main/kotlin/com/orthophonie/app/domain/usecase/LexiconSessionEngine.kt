@@ -24,8 +24,8 @@ import kotlin.random.Random
 /**
  * Pure Kotlin state machine for a short, scaffolded `pillar.lexicon` session.
  *
- * Uses a 6-round progression across Match -> Select (picture) -> Select (written word)
- * with non-punitive errorless elimination on incorrect taps.
+ * Uses a configurable Match -> Select (picture) -> Select (written word) progression
+ * with non-punitive errorless elimination and temporary step-down fallback on repeated errors.
  */
 object LexiconSessionEngine {
   private val DefaultStepProgression =
@@ -71,24 +71,27 @@ object LexiconSessionEngine {
       DesignIssue.SHORT_TERM_FLUENCY_TRAP,
       DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
       DesignIssue.UNINFORMATIVE_FEEDBACK,
-      DesignIssue.NO_STEP_DOWN_FALLBACK,
-      DesignIssue.HARDCODED_DOSAGE,
     )
 
   fun createSession(
     theme: LexiconTheme,
     random: Random = Random.Default,
+    sessionConfig: SessionConfig = SessionConfig(),
   ): LexiconSessionState {
     val words = theme.words.map { it.id }
     require(words.size >= MIN_WORDS_FOR_DISTRACTORS) {
       "A lexicon theme needs at least $MIN_WORDS_FOR_DISTRACTORS words to build distractors, found ${words.size}."
     }
+    require(sessionConfig.roundCount in 1..words.size) {
+      "roundCount must be in 1..${words.size}, found ${sessionConfig.roundCount}."
+    }
 
-    val targets = words.shuffled(random).take(DefaultStepProgression.size)
+    val progression = scaleStepProgression(DefaultStepProgression, sessionConfig.roundCount)
+    val targets = words.shuffled(random).take(sessionConfig.roundCount)
     val totalRounds = targets.size
     val rounds =
       targets.mapIndexed { index, targetId ->
-        val stepType = DefaultStepProgression[index]
+        val stepType = progression[index]
         val distractorCount = (stepType.optionCount - 1).coerceAtMost(words.size - 1)
         val distractors =
           words
@@ -122,6 +125,8 @@ object LexiconSessionEngine {
     return LexiconSessionState(
       themeId = theme.id,
       rounds = rounds,
+      sessionConfig = sessionConfig,
+      stepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
     )
   }
 
@@ -147,7 +152,14 @@ object LexiconSessionEngine {
         round.copy(
           eliminatedOptionIds = round.eliminatedOptionIds + selectedWordId,
           hadIncorrectAttempt = true,
+          incorrectAttemptCount = round.incorrectAttemptCount + 1,
         )
+      }
+    val updatedStepDownState =
+      if (isCorrect) {
+        state.stepDownState.onSuccess(firstTry = !round.hadIncorrectAttempt)
+      } else {
+        state.stepDownState.onError(updatedRound.incorrectAttemptCount)
       }
 
     val updatedRounds =
@@ -155,7 +167,7 @@ object LexiconSessionEngine {
         if (index == state.currentRoundIndex) updatedRound else existing
       }
     return LexiconAnswerResult(
-      state = state.copy(rounds = updatedRounds),
+      state = state.copy(rounds = updatedRounds, stepDownState = updatedStepDownState),
       isCorrect = isCorrect,
       wasIgnored = false,
     )
@@ -166,11 +178,63 @@ object LexiconSessionEngine {
     if (!round.isCompleted) return state
 
     val nextIndex = state.currentRoundIndex + 1
-    return if (nextIndex >= state.rounds.size) {
-      state.copy(isSessionFinished = true)
-    } else {
-      state.copy(currentRoundIndex = nextIndex)
+    if (nextIndex >= state.rounds.size) {
+      return state.copy(isSessionFinished = true)
     }
+
+    val updatedRounds =
+      if (state.stepDownState.isStepDownActive) {
+        state.rounds.mapIndexed { index, existing ->
+          if (index == nextIndex) applyStepDown(existing, state.themeId) else existing
+        }
+      } else {
+        state.rounds
+      }
+    return state.copy(
+      rounds = updatedRounds,
+      currentRoundIndex = nextIndex,
+    )
+  }
+
+  private fun stepDownStepType(stepType: LexiconStepType): LexiconStepType? =
+    when (stepType) {
+      LexiconStepType.SELECT_PICTURE_FROM_AUDIO -> LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD
+      LexiconStepType.SELECT_WORD_FROM_PICTURE -> LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD
+      LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD -> LexiconStepType.MATCH_IDENTICAL
+      LexiconStepType.MATCH_IDENTICAL -> null
+    }
+
+  private fun applyStepDown(
+    round: LexiconRound,
+    themeId: LexiconThemeId,
+  ): LexiconRound {
+    val fallbackStepType = stepDownStepType(round.prompt.stepType) ?: return round
+    val targetId = round.prompt.targetWordId
+    val keepCount = fallbackStepType.optionCount.coerceAtMost(round.options.size)
+    val distractorsToKeep =
+      round.options
+        .filter { it.wordId != targetId }
+        .take(keepCount - 1)
+        .map { it.wordId }
+        .toSet()
+    val fallbackOptions =
+      round.options
+        .filter { it.wordId == targetId || it.wordId in distractorsToKeep }
+        .map { option ->
+          option.copy(
+            showPicture = fallbackStepType.optionShowsPicture,
+            showWrittenWord = fallbackStepType.optionShowsWrittenWord,
+          )
+        }
+    return round.copy(
+      prompt =
+        round.prompt.copy(
+          stepType = fallbackStepType,
+          metadata = metadataFor(themeId, fallbackStepType),
+        ),
+      options = fallbackOptions,
+      isStepDownApplied = true,
+    )
   }
 
   private fun metadataFor(
