@@ -215,14 +215,33 @@ class GuessWhoSessionEngineTest {
     // Round 0 (ONE_TRAIT) -> no precomputed fallback.
     assertEquals(null, state.rounds[0].fallbackRound)
     // Round 2 (TWO_TRAITS) -> ONE_TRAIT fallback.
-    assertEquals(GuessWhoStepType.ONE_TRAIT, state.rounds[2].fallbackRound!!.prompt.stepType)
+    assertEquals(
+      GuessWhoStepType.ONE_TRAIT,
+      state.rounds[2]
+        .fallbackRound!!
+        .prompt.stepType,
+    )
     // Round 4 (THREE_TRAITS_WITH_NEGATION) -> TWO_TRAITS fallback.
-    assertEquals(GuessWhoStepType.TWO_TRAITS, state.rounds[4].fallbackRound!!.prompt.stepType)
+    assertEquals(
+      GuessWhoStepType.TWO_TRAITS,
+      state.rounds[4]
+        .fallbackRound!!
+        .prompt.stepType,
+    )
 
     // Complete round 0 cleanly, then trigger step-down on round 1.
-    state = GuessWhoSessionEngine.submitAnswer(state, state.currentRound!!.prompt.targetCharacter.id).state
+    state =
+      GuessWhoSessionEngine
+        .submitAnswer(
+          state,
+          state.currentRound!!
+            .prompt.targetCharacter.id,
+        ).state
     state = GuessWhoSessionEngine.advanceToNextRound(state)
-    val expectedFallbackTarget = state.rounds[2].fallbackRound!!.prompt.targetCharacter
+    val expectedFallbackTarget =
+      state.rounds[2]
+        .fallbackRound!!
+        .prompt.targetCharacter
 
     repeat(2) {
       val round = state.currentRound!!
@@ -232,7 +251,13 @@ class GuessWhoSessionEngineTest {
         }
       state = GuessWhoSessionEngine.submitAnswer(state, wrong.id).state
     }
-    state = GuessWhoSessionEngine.submitAnswer(state, state.currentRound!!.prompt.targetCharacter.id).state
+    state =
+      GuessWhoSessionEngine
+        .submitAnswer(
+          state,
+          state.currentRound!!
+            .prompt.targetCharacter.id,
+        ).state
     state = GuessWhoSessionEngine.advanceToNextRound(state)
 
     val steppedDown = state.currentRound!!

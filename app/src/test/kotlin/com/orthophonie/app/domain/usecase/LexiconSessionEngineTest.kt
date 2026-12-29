@@ -10,6 +10,7 @@ import com.orthophonie.app.domain.model.IcfDimension
 import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.LearningPhase
+import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconStepType
 import com.orthophonie.app.domain.model.LexiconTheme
 import com.orthophonie.app.domain.model.LexiconThemeId
@@ -286,7 +287,7 @@ class LexiconSessionEngineTest {
     assertTrue(downgradedWord.options.all { it.showPicture && !it.showWrittenWord })
   }
 
-  private fun triggerStepDownOnCurrentRound(state: com.orthophonie.app.domain.model.LexiconSessionState) =
+  private fun triggerStepDownOnCurrentRound(state: LexiconSessionState) =
     generateSequence(state) { current ->
       val round = current.currentRound!!
       val wrong =
@@ -296,6 +297,6 @@ class LexiconSessionEngineTest {
       LexiconSessionEngine.submitAnswer(current, wrong.wordId).state
     }.drop(state.sessionConfig.stepDownErrorThreshold).first()
 
-  private fun completeCurrentRound(state: com.orthophonie.app.domain.model.LexiconSessionState) =
+  private fun completeCurrentRound(state: LexiconSessionState) =
     LexiconSessionEngine.submitAnswer(state, state.currentRound!!.prompt.targetWordId).state
 }

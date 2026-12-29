@@ -30,107 +30,113 @@ class ExerciseEngineConformanceTest {
 
   @Test
   fun allActiveEngines_supportAvailableRoundCountsAndRejectInvalidBounds() {
-    engines.forEach { adapter ->
-      AVAILABLE_ROUND_COUNTS.forEach { roundCount ->
-        val session = adapter.create(SessionConfig(roundCount = roundCount), Random(42))
-        assertEquals(
-          "${adapter.name}: expected $roundCount rounds",
-          roundCount,
-          adapter.roundCount(session),
-        )
-        assertEquals(roundCount, adapter.sessionConfig(session).roundCount)
-        assertEquals(
-          adapter.sessionConfig(session).stepDownErrorThreshold,
-          adapter.stepDownState(session).errorThreshold,
-        )
-        assertFalse(adapter.stepDownState(session).isStepDownActive)
-      }
+    engines.forEach { verifyRoundCountsAndBounds(it) }
+  }
 
-      assertThrows(IllegalArgumentException::class.java) {
-        adapter.create(SessionConfig(roundCount = adapter.maxValidRoundCount + 1), Random(42))
-      }
-      assertThrows(IllegalArgumentException::class.java) {
-        adapter.create(SessionConfig(roundCount = 0), Random(42))
-      }
+  private fun <S> verifyRoundCountsAndBounds(adapter: EngineAdapter<S>) {
+    AVAILABLE_ROUND_COUNTS.forEach { roundCount ->
+      val session = adapter.create(SessionConfig(roundCount = roundCount), Random(42))
+      assertEquals(
+        "${adapter.name}: expected $roundCount rounds",
+        roundCount,
+        adapter.roundCount(session),
+      )
+      assertEquals(roundCount, adapter.sessionConfig(session).roundCount)
+      assertEquals(
+        adapter.sessionConfig(session).stepDownErrorThreshold,
+        adapter.stepDownState(session).errorThreshold,
+      )
+      assertFalse(adapter.stepDownState(session).isStepDownActive)
+    }
+
+    assertThrows(IllegalArgumentException::class.java) {
+      adapter.create(SessionConfig(roundCount = adapter.maxValidRoundCount + 1), Random(42))
+    }
+    assertThrows(IllegalArgumentException::class.java) {
+      adapter.create(SessionConfig(roundCount = 0), Random(42))
     }
   }
 
   @Test
   fun allActiveEngines_triggerStepDownStayActiveWhenAssistedAndRecoverOnFirstTryWin() {
-    engines.forEach { adapter ->
-      var session = adapter.create(SessionConfig(roundCount = 6, stepDownErrorThreshold = 2), Random(1234))
+    engines.forEach { verifyStepDownAndRecovery(it) }
+  }
 
-      // Trigger step-down on a round whose successor supports a step-down fallback.
-      val triggerRoundIndex = adapter.stepDownTriggerRoundIndex
-      repeat(triggerRoundIndex) {
-        session = adapter.completeCurrentRound(session)
-        session = adapter.advance(session)
-      }
-      assertFalse(
-        "${adapter.name}: step-down should start inactive",
-        adapter.stepDownState(session).isStepDownActive,
-      )
+  private fun <S> verifyStepDownAndRecovery(adapter: EngineAdapter<S>) {
+    var session = adapter.create(SessionConfig(roundCount = 6, stepDownErrorThreshold = 2), Random(1234))
 
-      // First error stays below threshold (2).
-      session = adapter.submitWrongAttempt(session)
-      assertEquals(1, adapter.currentIncorrectAttemptCount(session))
-      assertFalse(
-        "${adapter.name}: 1 error should not trigger step-down at threshold 2",
-        adapter.stepDownState(session).isStepDownActive,
-      )
-
-      // Second error activates step-down.
-      session = adapter.submitWrongAttempt(session)
-      assertEquals(2, adapter.currentIncorrectAttemptCount(session))
-      assertTrue(
-        "${adapter.name}: 2 errors should trigger step-down at threshold 2",
-        adapter.stepDownState(session).isStepDownActive,
-      )
-
-      // Assisted completion keeps step-down active.
+    // Trigger step-down on a round whose successor supports a step-down fallback.
+    val triggerRoundIndex = adapter.stepDownTriggerRoundIndex
+    repeat(triggerRoundIndex) {
       session = adapter.completeCurrentRound(session)
-      assertTrue(
-        "${adapter.name}: assisted win must keep step-down active",
-        adapter.stepDownState(session).isStepDownActive,
-      )
-
-      // Next round receives the temporary fallback.
       session = adapter.advance(session)
-      assertTrue(
-        "${adapter.name}: next round must have isStepDownApplied = true",
-        adapter.currentIsStepDownApplied(session),
-      )
-
-      // One clean first-try win clears step-down.
-      session = adapter.completeCurrentRound(session)
-      assertFalse(
-        "${adapter.name}: clean first-try win must clear step-down",
-        adapter.stepDownState(session).isStepDownActive,
-      )
-
-      // Following round runs normally without step-down fallback.
-      session = adapter.advance(session)
-      assertFalse(
-        "${adapter.name}: round after recovery must have isStepDownApplied = false",
-        adapter.currentIsStepDownApplied(session),
-      )
     }
+    assertFalse(
+      "${adapter.name}: step-down should start inactive",
+      adapter.stepDownState(session).isStepDownActive,
+    )
+
+    // First error stays below threshold (2).
+    session = adapter.submitWrongAttempt(session)
+    assertEquals(1, adapter.currentIncorrectAttemptCount(session))
+    assertFalse(
+      "${adapter.name}: 1 error should not trigger step-down at threshold 2",
+      adapter.stepDownState(session).isStepDownActive,
+    )
+
+    // Second error activates step-down.
+    session = adapter.submitWrongAttempt(session)
+    assertEquals(2, adapter.currentIncorrectAttemptCount(session))
+    assertTrue(
+      "${adapter.name}: 2 errors should trigger step-down at threshold 2",
+      adapter.stepDownState(session).isStepDownActive,
+    )
+
+    // Assisted completion keeps step-down active.
+    session = adapter.completeCurrentRound(session)
+    assertTrue(
+      "${adapter.name}: assisted win must keep step-down active",
+      adapter.stepDownState(session).isStepDownActive,
+    )
+
+    // Next round receives the temporary fallback.
+    session = adapter.advance(session)
+    assertTrue(
+      "${adapter.name}: next round must have isStepDownApplied = true",
+      adapter.currentIsStepDownApplied(session),
+    )
+
+    // One clean first-try win clears step-down.
+    session = adapter.completeCurrentRound(session)
+    assertFalse(
+      "${adapter.name}: clean first-try win must clear step-down",
+      adapter.stepDownState(session).isStepDownActive,
+    )
+
+    // Following round runs normally without step-down fallback.
+    session = adapter.advance(session)
+    assertFalse(
+      "${adapter.name}: round after recovery must have isStepDownApplied = false",
+      adapter.currentIsStepDownApplied(session),
+    )
   }
 
   @Test
   fun allActiveEngines_clearHardcodedDosageAndNoStepDownFallbackMetadataIssues() {
-    engines.forEach { adapter ->
-      val session = adapter.create(SessionConfig(), Random(7))
-      adapter.allMetadata(session).forEach { metadata ->
-        assertFalse(
-          "${adapter.name}: HARDCODED_DOSAGE must be removed",
-          DesignIssue.HARDCODED_DOSAGE in metadata.knownDesignIssues,
-        )
-        assertFalse(
-          "${adapter.name}: NO_STEP_DOWN_FALLBACK must be removed",
-          DesignIssue.NO_STEP_DOWN_FALLBACK in metadata.knownDesignIssues,
-        )
-      }
+    engines.forEach { verifyClearedMetadataIssues(it) }
+  }
+
+  private fun <S> verifyClearedMetadataIssues(adapter: EngineAdapter<S>) {
+    val session = adapter.create(SessionConfig(), Random(7))
+    adapter.allMetadata(session).forEach { metadata ->
+      assertFalse(
+        "${adapter.name}: HARDCODED_DOSAGE must be removed",
+        DesignIssue.HARDCODED_DOSAGE in metadata.knownDesignIssues,
+      )
+      assertFalse(
+        "${adapter.name}: NO_STEP_DOWN_FALLBACK must be removed",
+        DesignIssue.NO_STEP_DOWN_FALLBACK in metadata.knownDesignIssues,
+      )
     }
   }
 
@@ -183,8 +189,7 @@ class ExerciseEngineConformanceTest {
 
       override fun stepDownState(state: LexiconSessionState) = state.stepDownState
 
-      override fun currentIncorrectAttemptCount(state: LexiconSessionState) =
-        state.currentRound!!.incorrectAttemptCount
+      override fun currentIncorrectAttemptCount(state: LexiconSessionState) = state.currentRound!!.incorrectAttemptCount
 
       override fun currentIsStepDownApplied(state: LexiconSessionState) = state.currentRound!!.isStepDownApplied
 
