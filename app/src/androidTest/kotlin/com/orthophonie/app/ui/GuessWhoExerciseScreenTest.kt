@@ -23,6 +23,7 @@ import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
+import com.orthophonie.app.domain.usecase.AVAILABLE_ROUND_COUNTS
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
@@ -30,6 +31,7 @@ import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
+import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
@@ -318,5 +320,59 @@ class GuessWhoExerciseScreenTest {
     }
 
     composeTestRule.onNodeWithTag(GUESS_WHO_VOICE_SUMMARY_TAG).assertIsDisplayed()
+  }
+
+  @Test
+  fun guessWhoModePicker_usesConfiguredRoundCountAndHidesSelector() {
+    var selectedRoundCount by mutableStateOf(AVAILABLE_ROUND_COUNTS.first())
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
+          ExercisesScreen(
+            catalogRepository = BuiltInLexiconCatalog,
+            guessWhoCatalogRepository = BuiltInGuessWhoCatalog,
+            morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
+            speechPrompter = NoOpSpeechPrompter,
+            speechRecognizer = NoOpSpeechRecognizerClient,
+            selectedRoundCount = selectedRoundCount,
+            random = Random(42),
+          )
+        }
+      }
+    }
+
+    composeTestRule
+      .onNodeWithTag(EXERCISES_OPEN_MORPHOSYNTAX_TAG)
+      .assertIsDisplayed()
+      .performClick()
+
+    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertDoesNotExist()
+
+    val backToModes = composeTestRule.activity.getString(R.string.guess_who_back_to_modes)
+    AVAILABLE_ROUND_COUNTS.forEach { count ->
+      composeTestRule.runOnIdle { selectedRoundCount = count }
+
+      composeTestRule
+        .onNodeWithTag(GUESS_WHO_MODE_RECEPTIVE_TAG)
+        .assertIsDisplayed()
+        .performClick()
+
+      val expectedProgress = composeTestRule.activity.getString(R.string.guess_who_progress, 1, count)
+      composeTestRule.onNodeWithText(expectedProgress).assertIsDisplayed()
+
+      composeTestRule
+        .onNodeWithText(backToModes)
+        .assertHeightIsAtLeast(48.dp)
+        .performClick()
+    }
+
+    composeTestRule.runOnIdle { selectedRoundCount = 3 }
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_MODE_DESCRIBE_TAG)
+      .assertIsDisplayed()
+      .performClick()
+
+    val expectedDescribeProgress = composeTestRule.activity.getString(R.string.guess_who_describe_progress, 1, 3)
+    composeTestRule.onNodeWithText(expectedDescribeProgress).assertIsDisplayed()
   }
 }

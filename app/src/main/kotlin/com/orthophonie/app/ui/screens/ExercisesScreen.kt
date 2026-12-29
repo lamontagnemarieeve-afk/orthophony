@@ -31,10 +31,12 @@ import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
 import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
+import com.orthophonie.app.domain.usecase.DEFAULT_ROUND_COUNT
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
 import com.orthophonie.app.domain.usecase.LexiconSessionEngine
+import com.orthophonie.app.domain.usecase.SessionConfig
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.audio.SpeechRecognizerClient
@@ -121,6 +123,7 @@ fun ExercisesScreen(
   speechRecognizer: SpeechRecognizerClient,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
+  selectedRoundCount: Int = DEFAULT_ROUND_COUNT,
   random: Random = Random.Default,
   onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit = { _, _ -> },
 ) {
@@ -136,7 +139,11 @@ fun ExercisesScreen(
     mutableStateOf<LexiconSessionState?>(
       activeThemeId?.let { themeId ->
         catalogRepository.getTheme(themeId)?.let { theme ->
-          LexiconSessionEngine.createSession(theme, random)
+          LexiconSessionEngine.createSession(
+            theme = theme,
+            random = random,
+            sessionConfig = SessionConfig(roundCount = selectedRoundCount.coerceAtMost(theme.words.size)),
+          )
         }
       },
     )
@@ -198,10 +205,16 @@ fun ExercisesScreen(
         onSelectTheme = { themeId ->
           val theme = catalogRepository.getTheme(themeId) ?: return@LexiconThemePickerScreen
           activeThemeName = themeId.name
-          sessionState = LexiconSessionEngine.createSession(theme, random)
+          sessionState =
+            LexiconSessionEngine.createSession(
+              theme = theme,
+              random = random,
+              sessionConfig = SessionConfig(roundCount = selectedRoundCount.coerceAtMost(theme.words.size)),
+            )
           subRouteName = ExercisesSubRoute.LEXICON_SESSION.name
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
+        selectedRoundCount = selectedRoundCount,
         modifier = modifier,
         contentPadding = contentPadding,
       )
@@ -228,7 +241,12 @@ fun ExercisesScreen(
           },
           onRestartSession = {
             val theme = catalogRepository.getTheme(activeSession.themeId) ?: return@LexiconSessionScreen
-            sessionState = LexiconSessionEngine.createSession(theme, random)
+            sessionState =
+              LexiconSessionEngine.createSession(
+                theme = theme,
+                random = random,
+                sessionConfig = SessionConfig(roundCount = selectedRoundCount.coerceAtMost(theme.words.size)),
+              )
           },
           onChangeTheme = {
             subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
@@ -244,7 +262,13 @@ fun ExercisesScreen(
         onSelectMode = { mode ->
           when (mode) {
             GuessWhoMode.RECEPTIVE -> {
-              guessWhoSessionState = GuessWhoSessionEngine.createSession(guessWhoCharacters, random)
+              guessWhoSessionState =
+                GuessWhoSessionEngine.createSession(
+                  characters = guessWhoCharacters,
+                  random = random,
+                  sessionConfig =
+                    SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
+                )
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_SESSION.name
             }
 
@@ -254,6 +278,8 @@ fun ExercisesScreen(
                   characters = guessWhoCharacters,
                   random = random,
                   languagePack = morphosyntaxLanguagePack,
+                  sessionConfig =
+                    SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
                 )
               subRouteName = ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION.name
             }
@@ -279,9 +305,15 @@ fun ExercisesScreen(
     ExercisesSubRoute.MORPHOSYNTAX_SESSION -> {
       val activeGuessWho =
         guessWhoSessionState
-          ?: GuessWhoSessionEngine.createSession(guessWhoCharacters, random).also {
-            guessWhoSessionState = it
-          }
+          ?: GuessWhoSessionEngine
+            .createSession(
+              characters = guessWhoCharacters,
+              random = random,
+              sessionConfig =
+                SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
+            ).also {
+              guessWhoSessionState = it
+            }
       GuessWhoSessionScreen(
         sessionState = activeGuessWho,
         speechPrompter = speechPrompter,
@@ -297,7 +329,13 @@ fun ExercisesScreen(
           guessWhoSessionState = GuessWhoSessionEngine.advanceToNextRound(activeGuessWho)
         },
         onRestartSession = {
-          guessWhoSessionState = GuessWhoSessionEngine.createSession(guessWhoCharacters, random)
+          guessWhoSessionState =
+            GuessWhoSessionEngine.createSession(
+              characters = guessWhoCharacters,
+              random = random,
+              sessionConfig =
+                SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
+            )
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
         modifier = modifier,
@@ -313,6 +351,8 @@ fun ExercisesScreen(
               characters = guessWhoCharacters,
               random = random,
               languagePack = morphosyntaxLanguagePack,
+              sessionConfig =
+                SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
             ).also {
               guessWhoDescribeSessionState = it
             }
@@ -346,6 +386,8 @@ fun ExercisesScreen(
               characters = guessWhoCharacters,
               random = random,
               languagePack = morphosyntaxLanguagePack,
+              sessionConfig =
+                SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
             )
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
