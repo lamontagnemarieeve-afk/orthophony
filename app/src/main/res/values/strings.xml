@@ -354,6 +354,8 @@
     </plurals>
 
     <!-- Settings screen -->
+    <string name="settings_session_section">Réglages des séances</string>
+    <string name="settings_session_length_body">Choisis le nombre d’étapes par séance (pour les proches et l’orthophoniste).</string>
     <string name="settings_accessibility_section">Accessibilité et affichage</string>
     <string name="settings_accessibility_title">Confort visuel et tactile</string>
     <string name="settings_accessibility_body">Les boutons respectent une zone tactile minimale de 48 dp, un contraste élevé et la taille de police du système.</string>

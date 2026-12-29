@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,7 +31,6 @@ import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
-import com.orthophonie.app.ui.components.SESSION_LENGTH_CHIP_TAG_PREFIX
 import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
@@ -325,7 +323,8 @@ class GuessWhoExerciseScreenTest {
   }
 
   @Test
-  fun guessWhoModePicker_selectsRoundCountAndLaunchesMatchingSessionLength() {
+  fun guessWhoModePicker_usesConfiguredRoundCountAndHidesSelector() {
+    var selectedRoundCount by mutableStateOf(AVAILABLE_ROUND_COUNTS.first())
     composeTestRule.setContent {
       AppTheme(layoutType = ScreenLayoutType.COMPACT) {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
@@ -335,6 +334,7 @@ class GuessWhoExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            selectedRoundCount = selectedRoundCount,
             random = Random(42),
           )
         }
@@ -346,16 +346,11 @@ class GuessWhoExerciseScreenTest {
       .assertIsDisplayed()
       .performClick()
 
-    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertDoesNotExist()
 
     val backToModes = composeTestRule.activity.getString(R.string.guess_who_back_to_modes)
     AVAILABLE_ROUND_COUNTS.forEach { count ->
-      composeTestRule
-        .onNodeWithTag("$SESSION_LENGTH_CHIP_TAG_PREFIX$count")
-        .assertIsDisplayed()
-        .assertHeightIsAtLeast(48.dp)
-        .performClick()
-        .assertIsSelected()
+      composeTestRule.runOnIdle { selectedRoundCount = count }
 
       composeTestRule
         .onNodeWithTag(GUESS_WHO_MODE_RECEPTIVE_TAG)
@@ -371,10 +366,7 @@ class GuessWhoExerciseScreenTest {
         .performClick()
     }
 
-    composeTestRule
-      .onNodeWithTag("${SESSION_LENGTH_CHIP_TAG_PREFIX}3")
-      .performClick()
-      .assertIsSelected()
+    composeTestRule.runOnIdle { selectedRoundCount = 3 }
     composeTestRule
       .onNodeWithTag(GUESS_WHO_MODE_DESCRIBE_TAG)
       .assertIsDisplayed()

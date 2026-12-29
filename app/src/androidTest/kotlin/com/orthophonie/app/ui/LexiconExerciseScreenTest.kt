@@ -10,7 +10,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -32,7 +31,6 @@ import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
-import com.orthophonie.app.ui.components.SESSION_LENGTH_CHIP_TAG_PREFIX
 import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
@@ -184,7 +182,8 @@ class LexiconExerciseScreenTest {
   }
 
   @Test
-  fun lexiconThemePicker_selectsRoundCountAndLaunchesMatchingSessionLength() {
+  fun lexiconThemePicker_usesConfiguredRoundCountAndHidesSelector() {
+    var selectedRoundCount by mutableStateOf(AVAILABLE_ROUND_COUNTS.first())
     composeTestRule.setContent {
       AppTheme(layoutType = ScreenLayoutType.COMPACT) {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
@@ -194,6 +193,7 @@ class LexiconExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            selectedRoundCount = selectedRoundCount,
             random = Random(42),
           )
         }
@@ -205,16 +205,11 @@ class LexiconExerciseScreenTest {
       .assertIsDisplayed()
       .performClick()
 
-    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertIsDisplayed()
+    composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertDoesNotExist()
 
     val backToThemes = composeTestRule.activity.getString(R.string.lexicon_back_to_themes)
     AVAILABLE_ROUND_COUNTS.forEach { count ->
-      composeTestRule
-        .onNodeWithTag("$SESSION_LENGTH_CHIP_TAG_PREFIX$count")
-        .assertIsDisplayed()
-        .assertHeightIsAtLeast(48.dp)
-        .performClick()
-        .assertIsSelected()
+      composeTestRule.runOnIdle { selectedRoundCount = count }
 
       val startLabel = composeTestRule.activity.getString(R.string.lexicon_start_theme, count)
       composeTestRule

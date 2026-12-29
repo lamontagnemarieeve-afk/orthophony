@@ -60,7 +60,6 @@ import com.orthophonie.app.ui.components.CarryoverPromptCard
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
-import com.orthophonie.app.ui.components.SessionLengthSelector
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
 import com.orthophonie.app.ui.theme.AppTheme
@@ -88,7 +87,6 @@ fun LexiconThemePickerScreen(
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
   selectedRoundCount: Int = DEFAULT_ROUND_COUNT,
-  onSelectRoundCount: (Int) -> Unit = {},
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val spacing = AppTheme.spacing
@@ -106,11 +104,6 @@ fun LexiconThemePickerScreen(
     AppSectionHeader(
       title = stringResource(R.string.lexicon_hub_title),
       subtitle = stringResource(R.string.lexicon_hub_subtitle),
-    )
-
-    SessionLengthSelector(
-      selectedRoundCount = selectedRoundCount,
-      onSelectRoundCount = onSelectRoundCount,
     )
 
     ExerciseAdaptiveGrid(

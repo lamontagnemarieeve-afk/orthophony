@@ -6,6 +6,7 @@ import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.morphosyntax.EnglishMorphosyntaxPack
 import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
 import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
+import com.orthophonie.app.domain.repository.InMemorySessionSettingsRepository
 import com.orthophonie.app.domain.repository.LexiconCatalogRepository
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
@@ -54,10 +55,12 @@ class AppContainerTest {
     var capturedPrompterLocale: String? = null
     var capturedRecognizerArgs: Pair<String, String>? = null
 
+    val fakeSettingsRepo = InMemorySessionSettingsRepository(initialRoundCount = 3)
     val fakeContainer =
       base.copy(
         lexiconCatalogRepository = fakeLexiconRepo,
         guessWhoCatalogRepository = fakeGuessWhoRepo,
+        sessionSettingsRepository = fakeSettingsRepo,
         speechPrompterFactory = { localeTag ->
           capturedPrompterLocale = localeTag
           fakePrompter
@@ -70,6 +73,7 @@ class AppContainerTest {
 
     assertSame(fakeLexiconRepo, fakeContainer.lexiconCatalogRepository)
     assertSame(fakeGuessWhoRepo, fakeContainer.guessWhoCatalogRepository)
+    assertSame(fakeSettingsRepo, fakeContainer.sessionSettingsRepository)
     assertSame(fakePrompter, fakeContainer.speechPrompterFactory("fr-FR"))
     assertEquals("fr-FR", capturedPrompterLocale)
     assertSame(fakeRecognizer, fakeContainer.speechRecognizerFactory("fr", "fr-FR"))

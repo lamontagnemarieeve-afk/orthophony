@@ -12,7 +12,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -124,12 +123,12 @@ fun ExercisesScreen(
   speechRecognizer: SpeechRecognizerClient,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
+  selectedRoundCount: Int = DEFAULT_ROUND_COUNT,
   random: Random = Random.Default,
   onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit = { _, _ -> },
 ) {
   var subRouteName by rememberSaveable { mutableStateOf(ExercisesSubRoute.OVERVIEW.name) }
   var activeThemeName by rememberSaveable { mutableStateOf<String?>(null) }
-  var selectedRoundCount by rememberSaveable { mutableIntStateOf(DEFAULT_ROUND_COUNT) }
 
   val subRoute = ExercisesSubRoute.valueOf(subRouteName)
   val activeThemeId = activeThemeName?.let { name -> LexiconThemeId.entries.firstOrNull { it.name == name } }
@@ -216,7 +215,6 @@ fun ExercisesScreen(
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
         selectedRoundCount = selectedRoundCount,
-        onSelectRoundCount = { selectedRoundCount = it },
         modifier = modifier,
         contentPadding = contentPadding,
       )
@@ -299,8 +297,6 @@ fun ExercisesScreen(
           }
         },
         onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
-        selectedRoundCount = selectedRoundCount,
-        onSelectRoundCount = { selectedRoundCount = it },
         modifier = modifier,
         contentPadding = contentPadding,
       )

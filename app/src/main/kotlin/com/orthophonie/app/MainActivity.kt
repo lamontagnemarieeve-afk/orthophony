@@ -50,12 +50,16 @@ fun OrthophonAppRoot(
   devToolsContent: (@Composable () -> Unit)? = null,
 ) {
   val navigator = rememberAppNavigator()
-  val evaluationScope = rememberCoroutineScope()
+  val appScope = rememberCoroutineScope()
   val evaluationRecords by appContainer.evaluationRepository.records.collectAsState()
+  val selectedRoundCount by appContainer.sessionSettingsRepository.roundCount.collectAsState()
   val pillarEvaluations = remember(evaluationRecords) { computePillarEvaluations(evaluationRecords) }
 
   LaunchedEffect(appContainer.evaluationRepository) {
     appContainer.evaluationRepository.load()
+  }
+  LaunchedEffect(appContainer.sessionSettingsRepository) {
+    appContainer.sessionSettingsRepository.load()
   }
 
   AppNavigationShell(navigator = navigator) { destination, contentPadding ->
@@ -71,8 +75,9 @@ fun OrthophonAppRoot(
         ExercisesDestinationContent(
           appContainer = appContainer,
           contentPadding = contentPadding,
+          selectedRoundCount = selectedRoundCount,
           onRoundEvaluated = { pillarId, firstTrySuccess ->
-            evaluationScope.launch {
+            appScope.launch {
               appContainer.evaluationRepository.recordRound(pillarId, firstTrySuccess)
             }
           },
@@ -89,6 +94,12 @@ fun OrthophonAppRoot(
       AppDestination.SETTINGS -> {
         SettingsScreen(
           contentPadding = contentPadding,
+          selectedRoundCount = selectedRoundCount,
+          onSelectRoundCount = { count ->
+            appScope.launch {
+              appContainer.sessionSettingsRepository.setRoundCount(count)
+            }
+          },
           devToolsContent = devToolsContent,
         )
       }
@@ -100,6 +111,7 @@ fun OrthophonAppRoot(
 private fun ExercisesDestinationContent(
   appContainer: AppContainer,
   contentPadding: PaddingValues,
+  selectedRoundCount: Int,
   onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit,
 ) {
   val languageTag = stringResource(R.string.morphosyntax_language_tag)
@@ -125,6 +137,7 @@ private fun ExercisesDestinationContent(
     speechPrompter = speechPrompter,
     speechRecognizer = speechRecognizer,
     contentPadding = contentPadding,
+    selectedRoundCount = selectedRoundCount,
     random = appContainer.random,
     onRoundEvaluated = onRoundEvaluated,
   )

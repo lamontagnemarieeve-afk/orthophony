@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import com.orthophonie.app.R
-import com.orthophonie.app.domain.usecase.DEFAULT_ROUND_COUNT
 import com.orthophonie.app.ui.ScreenLayoutType
 import com.orthophonie.app.ui.components.AppCategoryChip
 import com.orthophonie.app.ui.components.AppElevatedCard
@@ -20,7 +19,6 @@ import com.orthophonie.app.ui.components.AppPrimaryButton
 import com.orthophonie.app.ui.components.AppSectionHeader
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
-import com.orthophonie.app.ui.components.SessionLengthSelector
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.theme.AppTheme
 
@@ -77,8 +75,6 @@ fun GuessWhoModePickerScreen(
   onNavigateBack: () -> Unit,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
-  selectedRoundCount: Int = DEFAULT_ROUND_COUNT,
-  onSelectRoundCount: (Int) -> Unit = {},
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val spacing = AppTheme.spacing
@@ -96,11 +92,6 @@ fun GuessWhoModePickerScreen(
     AppSectionHeader(
       title = stringResource(R.string.guess_who_hub_title),
       subtitle = stringResource(R.string.guess_who_hub_subtitle),
-    )
-
-    SessionLengthSelector(
-      selectedRoundCount = selectedRoundCount,
-      onSelectRoundCount = onSelectRoundCount,
     )
 
     ExerciseAdaptiveGrid(
