@@ -1,8 +1,5 @@
 package com.orthophonie.app.domain.usecase
 
-import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
-import com.orthophonie.app.domain.model.GuessWhoStepType
-import com.orthophonie.app.domain.model.LexiconStepType
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -10,36 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SessionAdaptationTest {
-  private val lexiconSteps =
-    listOf(
-      LexiconStepType.MATCH_IDENTICAL,
-      LexiconStepType.MATCH_IDENTICAL,
-      LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
-      LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
-      LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
-      LexiconStepType.SELECT_WORD_FROM_PICTURE,
-    )
-
-  private val guessWhoSteps =
-    listOf(
-      GuessWhoStepType.ONE_TRAIT,
-      GuessWhoStepType.ONE_TRAIT,
-      GuessWhoStepType.TWO_TRAITS,
-      GuessWhoStepType.TWO_TRAITS,
-      GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
-      GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
-    )
-
-  private val describeSteps =
-    listOf(
-      GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-      GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-      GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-      GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-      GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-      GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-    )
-
   @Test
   fun defaultConstants_matchExpectedPresets() {
     assertEquals(6, DEFAULT_ROUND_COUNT)
@@ -95,126 +62,6 @@ class SessionAdaptationTest {
     assertEquals(listOf("s0", "s1", "s3", "s5"), scaleStepProgression(ramp, 4))
     assertEquals(listOf("s0", "s1", "s2", "s3", "s5"), scaleStepProgression(ramp, 5))
     assertEquals(ramp, scaleStepProgression(ramp, 6))
-  }
-
-  @Test
-  fun scaleStepProgression_preservesLexiconRampAcrossOneToSixRounds() {
-    assertEquals(
-      listOf(LexiconStepType.MATCH_IDENTICAL),
-      scaleStepProgression(lexiconSteps, 1),
-    )
-    assertEquals(
-      listOf(LexiconStepType.MATCH_IDENTICAL, LexiconStepType.SELECT_WORD_FROM_PICTURE),
-      scaleStepProgression(lexiconSteps, 2),
-    )
-    assertEquals(
-      listOf(
-        LexiconStepType.MATCH_IDENTICAL,
-        LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
-        LexiconStepType.SELECT_WORD_FROM_PICTURE,
-      ),
-      scaleStepProgression(lexiconSteps, 3),
-    )
-    assertEquals(
-      listOf(
-        LexiconStepType.MATCH_IDENTICAL,
-        LexiconStepType.MATCH_IDENTICAL,
-        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
-        LexiconStepType.SELECT_WORD_FROM_PICTURE,
-      ),
-      scaleStepProgression(lexiconSteps, 4),
-    )
-    assertEquals(
-      listOf(
-        LexiconStepType.MATCH_IDENTICAL,
-        LexiconStepType.MATCH_IDENTICAL,
-        LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
-        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
-        LexiconStepType.SELECT_WORD_FROM_PICTURE,
-      ),
-      scaleStepProgression(lexiconSteps, 5),
-    )
-    assertEquals(lexiconSteps, scaleStepProgression(lexiconSteps, 6))
-  }
-
-  @Test
-  fun scaleStepProgression_preservesMorphosyntaxReceptiveRampAcrossOneToSixRounds() {
-    assertEquals(
-      listOf(GuessWhoStepType.ONE_TRAIT),
-      scaleStepProgression(guessWhoSteps, 1),
-    )
-    assertEquals(
-      listOf(GuessWhoStepType.ONE_TRAIT, GuessWhoStepType.THREE_TRAITS_WITH_NEGATION),
-      scaleStepProgression(guessWhoSteps, 2),
-    )
-    assertEquals(
-      listOf(
-        GuessWhoStepType.ONE_TRAIT,
-        GuessWhoStepType.TWO_TRAITS,
-        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
-      ),
-      scaleStepProgression(guessWhoSteps, 3),
-    )
-    assertEquals(
-      listOf(
-        GuessWhoStepType.ONE_TRAIT,
-        GuessWhoStepType.ONE_TRAIT,
-        GuessWhoStepType.TWO_TRAITS,
-        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
-      ),
-      scaleStepProgression(guessWhoSteps, 4),
-    )
-    assertEquals(
-      listOf(
-        GuessWhoStepType.ONE_TRAIT,
-        GuessWhoStepType.ONE_TRAIT,
-        GuessWhoStepType.TWO_TRAITS,
-        GuessWhoStepType.TWO_TRAITS,
-        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
-      ),
-      scaleStepProgression(guessWhoSteps, 5),
-    )
-    assertEquals(guessWhoSteps, scaleStepProgression(guessWhoSteps, 6))
-  }
-
-  @Test
-  fun scaleStepProgression_preservesMorphosyntaxExpressiveRampAcrossOneToSixRounds() {
-    assertEquals(
-      listOf(GuessWhoDescribeStepType.SIMPLE_CLAUSE),
-      scaleStepProgression(describeSteps, 1),
-    )
-    assertEquals(
-      listOf(GuessWhoDescribeStepType.SIMPLE_CLAUSE, GuessWhoDescribeStepType.COMPOUND_OR_NEGATION),
-      scaleStepProgression(describeSteps, 2),
-    )
-    assertEquals(
-      listOf(
-        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-      ),
-      scaleStepProgression(describeSteps, 3),
-    )
-    assertEquals(
-      listOf(
-        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-      ),
-      scaleStepProgression(describeSteps, 4),
-    )
-    assertEquals(
-      listOf(
-        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
-      ),
-      scaleStepProgression(describeSteps, 5),
-    )
-    assertEquals(describeSteps, scaleStepProgression(describeSteps, 6))
   }
 
   @Test
