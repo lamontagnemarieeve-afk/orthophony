@@ -195,4 +195,107 @@ class LexiconSessionEngineTest {
       )
     LexiconSessionEngine.createSession(tinyTheme)
   }
+
+  @Test
+  fun createSession_scalesStepProgressionForPresetRoundCounts() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+
+    val threeRounds = LexiconSessionEngine.createSession(hygiene, Random(1), SessionConfig(roundCount = 3))
+    assertEquals(
+      listOf(
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
+        LexiconStepType.SELECT_WORD_FROM_PICTURE,
+      ),
+      threeRounds.rounds.map { it.prompt.stepType },
+    )
+
+    val fourRounds = LexiconSessionEngine.createSession(hygiene, Random(1), SessionConfig(roundCount = 4))
+    assertEquals(
+      listOf(
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+        LexiconStepType.SELECT_WORD_FROM_PICTURE,
+      ),
+      fourRounds.rounds.map { it.prompt.stepType },
+    )
+
+    val sixRounds = LexiconSessionEngine.createSession(hygiene, Random(1), SessionConfig(roundCount = 6))
+    assertEquals(
+      listOf(
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.MATCH_IDENTICAL,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+        LexiconStepType.SELECT_PICTURE_FROM_AUDIO,
+        LexiconStepType.SELECT_WORD_FROM_PICTURE,
+      ),
+      sixRounds.rounds.map { it.prompt.stepType },
+    )
+  }
+
+  @Test(expected = IllegalArgumentException::class)
+  fun createSession_rejectsRoundCountLargerThanThemeWordCount() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+    LexiconSessionEngine.createSession(hygiene, sessionConfig = SessionConfig(roundCount = 7))
+  }
+
+  @Test
+  fun stepDown_downgradesNextRoundOneNotchAndLeavesMatchIdenticalUnchanged() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+
+    // MATCH_IDENTICAL next round is a no-op.
+    var matchState = LexiconSessionEngine.createSession(hygiene, Random(10))
+    matchState = triggerStepDownOnCurrentRound(matchState)
+    matchState = completeCurrentRound(matchState)
+    matchState = LexiconSessionEngine.advanceToNextRound(matchState)
+    assertEquals(LexiconStepType.MATCH_IDENTICAL, matchState.currentRound!!.prompt.stepType)
+    assertFalse(matchState.currentRound!!.isStepDownApplied)
+
+    // SELECT_PICTURE_FROM_AUDIO_AND_WORD -> MATCH_IDENTICAL.
+    matchState = triggerStepDownOnCurrentRound(matchState)
+    matchState = completeCurrentRound(matchState)
+    matchState = LexiconSessionEngine.advanceToNextRound(matchState)
+    assertEquals(LexiconStepType.MATCH_IDENTICAL, matchState.currentRound!!.prompt.stepType)
+    assertTrue(matchState.currentRound!!.isStepDownApplied)
+    assertTrue(matchState.currentRound!!.options.all { it.showPicture && it.showWrittenWord })
+
+    // SELECT_PICTURE_FROM_AUDIO -> SELECT_PICTURE_FROM_AUDIO_AND_WORD (4 -> 3 options, clears audio-only risk).
+    var audioState = LexiconSessionEngine.createSession(hygiene, Random(11))
+    repeat(2) { audioState = LexiconSessionEngine.advanceToNextRound(completeCurrentRound(audioState)) }
+    audioState = triggerStepDownOnCurrentRound(audioState)
+    audioState = completeCurrentRound(audioState)
+    audioState = LexiconSessionEngine.advanceToNextRound(audioState)
+    val downgradedAudio = audioState.currentRound!!
+    assertEquals(LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD, downgradedAudio.prompt.stepType)
+    assertTrue(downgradedAudio.isStepDownApplied)
+    assertEquals(3, downgradedAudio.options.size)
+    assertTrue(downgradedAudio.prompt.targetWordId in downgradedAudio.options.map { it.wordId })
+    assertFalse(DesignIssue.AUDIO_ONLY_PROMPT_RISK in downgradedAudio.prompt.metadata.knownDesignIssues)
+
+    // SELECT_WORD_FROM_PICTURE -> SELECT_PICTURE_FROM_AUDIO_AND_WORD.
+    var wordState = LexiconSessionEngine.createSession(hygiene, Random(12))
+    repeat(4) { wordState = LexiconSessionEngine.advanceToNextRound(completeCurrentRound(wordState)) }
+    wordState = triggerStepDownOnCurrentRound(wordState)
+    wordState = completeCurrentRound(wordState)
+    wordState = LexiconSessionEngine.advanceToNextRound(wordState)
+    val downgradedWord = wordState.currentRound!!
+    assertEquals(LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD, downgradedWord.prompt.stepType)
+    assertTrue(downgradedWord.isStepDownApplied)
+    assertTrue(downgradedWord.options.all { it.showPicture && !it.showWrittenWord })
+  }
+
+  private fun triggerStepDownOnCurrentRound(state: com.orthophonie.app.domain.model.LexiconSessionState) =
+    generateSequence(state) { current ->
+      val round = current.currentRound!!
+      val wrong =
+        round.options.first {
+          it.wordId != round.prompt.targetWordId && it.wordId !in round.eliminatedOptionIds
+        }
+      LexiconSessionEngine.submitAnswer(current, wrong.wordId).state
+    }.drop(state.sessionConfig.stepDownErrorThreshold).first()
+
+  private fun completeCurrentRound(state: com.orthophonie.app.domain.model.LexiconSessionState) =
+    LexiconSessionEngine.submitAnswer(state, state.currentRound!!.prompt.targetWordId).state
 }

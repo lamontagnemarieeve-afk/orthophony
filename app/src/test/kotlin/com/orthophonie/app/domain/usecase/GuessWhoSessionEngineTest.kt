@@ -167,4 +167,81 @@ class GuessWhoSessionEngineTest {
   fun createSession_rejectsFewerThanSixCharacters() {
     GuessWhoSessionEngine.createSession(BuiltInGuessWhoCatalog.getCharacters().take(5))
   }
+
+  @Test
+  fun createSession_scalesStepProgressionForPresetRoundCounts() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+
+    val threeRounds = GuessWhoSessionEngine.createSession(characters, Random(1), SessionConfig(roundCount = 3))
+    assertEquals(
+      listOf(
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.TWO_TRAITS,
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
+      ),
+      threeRounds.rounds.map { it.prompt.stepType },
+    )
+
+    val fourRounds = GuessWhoSessionEngine.createSession(characters, Random(1), SessionConfig(roundCount = 4))
+    assertEquals(
+      listOf(
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.TWO_TRAITS,
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
+      ),
+      fourRounds.rounds.map { it.prompt.stepType },
+    )
+
+    val sixRounds = GuessWhoSessionEngine.createSession(characters, Random(1), SessionConfig(roundCount = 6))
+    assertEquals(
+      listOf(
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.ONE_TRAIT,
+        GuessWhoStepType.TWO_TRAITS,
+        GuessWhoStepType.TWO_TRAITS,
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
+        GuessWhoStepType.THREE_TRAITS_WITH_NEGATION,
+      ),
+      sixRounds.rounds.map { it.prompt.stepType },
+    )
+  }
+
+  @Test
+  fun stepDown_swapsToPrecomputedSimplerFallbackRoundOneIcwEasier() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    var state = GuessWhoSessionEngine.createSession(characters, Random(55))
+
+    // Round 0 (ONE_TRAIT) -> no precomputed fallback.
+    assertEquals(null, state.rounds[0].fallbackRound)
+    // Round 2 (TWO_TRAITS) -> ONE_TRAIT fallback.
+    assertEquals(GuessWhoStepType.ONE_TRAIT, state.rounds[2].fallbackRound!!.prompt.stepType)
+    // Round 4 (THREE_TRAITS_WITH_NEGATION) -> TWO_TRAITS fallback.
+    assertEquals(GuessWhoStepType.TWO_TRAITS, state.rounds[4].fallbackRound!!.prompt.stepType)
+
+    // Complete round 0 cleanly, then trigger step-down on round 1.
+    state = GuessWhoSessionEngine.submitAnswer(state, state.currentRound!!.prompt.targetCharacter.id).state
+    state = GuessWhoSessionEngine.advanceToNextRound(state)
+    val expectedFallbackTarget = state.rounds[2].fallbackRound!!.prompt.targetCharacter
+
+    repeat(2) {
+      val round = state.currentRound!!
+      val wrong =
+        round.options.first {
+          it.id != round.prompt.targetCharacter.id && it.id !in round.eliminatedCharacterIds
+        }
+      state = GuessWhoSessionEngine.submitAnswer(state, wrong.id).state
+    }
+    state = GuessWhoSessionEngine.submitAnswer(state, state.currentRound!!.prompt.targetCharacter.id).state
+    state = GuessWhoSessionEngine.advanceToNextRound(state)
+
+    val steppedDown = state.currentRound!!
+    assertTrue(steppedDown.isStepDownApplied)
+    assertEquals(GuessWhoStepType.ONE_TRAIT, steppedDown.prompt.stepType)
+    assertEquals(expectedFallbackTarget, steppedDown.prompt.targetCharacter)
+    assertEquals(
+      listOf(expectedFallbackTarget),
+      steppedDown.options.filter { steppedDown.prompt.clue.matches(it) },
+    )
+  }
 }

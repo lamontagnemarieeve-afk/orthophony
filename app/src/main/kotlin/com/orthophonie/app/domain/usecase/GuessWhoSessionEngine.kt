@@ -25,10 +25,10 @@ import com.orthophonie.app.domain.model.VerificationStatus
 import kotlin.random.Random
 
 /**
- * Pure Kotlin state machine for a 6-round receptive "Who is it?" (*Qui est-ce ?*) session.
+ * Pure Kotlin state machine for a configurable receptive "Who is it?" (*Qui est-ce ?*) session.
  *
- * Progresses from 1 to 3 Information-Carrying Words (ICWs) with controlled near-miss distractors
- * and non-punitive errorless elimination on incorrect taps.
+ * Progresses from 1 to 3 Information-Carrying Words (ICWs) with controlled near-miss distractors,
+ * non-punitive errorless elimination, and temporary 1-ICW step-down fallback on repeated errors.
  */
 object GuessWhoSessionEngine {
   private val DefaultStepProgression =
@@ -80,8 +80,6 @@ object GuessWhoSessionEngine {
       DesignIssue.SHORT_TERM_FLUENCY_TRAP,
       DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
       DesignIssue.UNINFORMATIVE_FEEDBACK,
-      DesignIssue.NO_STEP_DOWN_FALLBACK,
-      DesignIssue.HARDCODED_DOSAGE,
       // Clues render text + TTS without attribute pictograms.
       DesignIssue.MISSING_DECLARED_MODALITY,
     )
@@ -106,36 +104,46 @@ object GuessWhoSessionEngine {
   fun createSession(
     characters: List<GuessWhoCharacter>,
     random: Random = Random.Default,
+    sessionConfig: SessionConfig = SessionConfig(),
   ): GuessWhoSessionState {
-    require(characters.size >= DefaultStepProgression.size) {
-      "A Guess Who session needs at least ${DefaultStepProgression.size} characters, found ${characters.size}."
+    require(characters.size >= sessionConfig.roundCount) {
+      "A Guess Who session needs at least ${sessionConfig.roundCount} characters, found ${characters.size}."
     }
 
-    val targets = characters.shuffled(random).take(DefaultStepProgression.size)
+    val progression = scaleStepProgression(DefaultStepProgression, sessionConfig.roundCount)
+    val targets = characters.shuffled(random).take(sessionConfig.roundCount)
     val totalRounds = targets.size
     val rounds =
       targets.mapIndexed { index, target ->
-        val stepType = DefaultStepProgression[index]
-        val distractorCount = stepType.optionCount - 1
-        val clue = pickClueFor(target, stepType, characters, distractorCount, random)
-        val distractors = pickNearMissDistractors(target, clue, characters, distractorCount, random)
-        val options = (listOf(target) + distractors).shuffled(random)
-
-        GuessWhoRound(
-          index = index,
-          totalRounds = totalRounds,
-          prompt =
-            GuessWhoRoundPrompt(
-              targetCharacter = target,
-              stepType = stepType,
-              clue = clue,
-              metadata = metadataFor(stepType),
-            ),
-          options = options,
-        )
+        val stepType = progression[index]
+        val mainRound =
+          buildRound(
+            index = index,
+            totalRounds = totalRounds,
+            target = target,
+            stepType = stepType,
+            characters = characters,
+            random = random,
+          )
+        val fallbackRound =
+          stepDownStepType(stepType)?.let { fallbackStepType ->
+            buildRound(
+              index = index,
+              totalRounds = totalRounds,
+              target = target,
+              stepType = fallbackStepType,
+              characters = characters,
+              random = random,
+            )
+          }
+        mainRound.copy(fallbackRound = fallbackRound)
       }
 
-    return GuessWhoSessionState(rounds = rounds)
+    return GuessWhoSessionState(
+      rounds = rounds,
+      sessionConfig = sessionConfig,
+      stepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
+    )
   }
 
   fun submitAnswer(
@@ -160,7 +168,14 @@ object GuessWhoSessionEngine {
         round.copy(
           eliminatedCharacterIds = round.eliminatedCharacterIds + selectedCharacterId,
           hadIncorrectAttempt = true,
+          incorrectAttemptCount = round.incorrectAttemptCount + 1,
         )
+      }
+    val updatedStepDownState =
+      if (isCorrect) {
+        state.stepDownState.onSuccess(firstTry = !round.hadIncorrectAttempt)
+      } else {
+        state.stepDownState.onError(updatedRound.incorrectAttemptCount)
       }
 
     val updatedRounds =
@@ -168,7 +183,7 @@ object GuessWhoSessionEngine {
         if (index == state.currentRoundIndex) updatedRound else existing
       }
     return GuessWhoAnswerResult(
-      state = state.copy(rounds = updatedRounds),
+      state = state.copy(rounds = updatedRounds, stepDownState = updatedStepDownState),
       isCorrect = isCorrect,
       wasIgnored = false,
     )
@@ -179,11 +194,60 @@ object GuessWhoSessionEngine {
     if (!round.isCompleted) return state
 
     val nextIndex = state.currentRoundIndex + 1
-    return if (nextIndex >= state.rounds.size) {
-      state.copy(isSessionFinished = true)
-    } else {
-      state.copy(currentRoundIndex = nextIndex)
+    if (nextIndex >= state.rounds.size) {
+      return state.copy(isSessionFinished = true)
     }
+
+    val updatedRounds =
+      if (state.stepDownState.isStepDownActive) {
+        state.rounds.mapIndexed { index, existing ->
+          val fallback = existing.fallbackRound
+          if (index == nextIndex && fallback != null) {
+            fallback.copy(isStepDownApplied = true)
+          } else {
+            existing
+          }
+        }
+      } else {
+        state.rounds
+      }
+    return state.copy(
+      rounds = updatedRounds,
+      currentRoundIndex = nextIndex,
+    )
+  }
+
+  private fun stepDownStepType(stepType: GuessWhoStepType): GuessWhoStepType? =
+    when (stepType) {
+      GuessWhoStepType.THREE_TRAITS_WITH_NEGATION -> GuessWhoStepType.TWO_TRAITS
+      GuessWhoStepType.TWO_TRAITS -> GuessWhoStepType.ONE_TRAIT
+      GuessWhoStepType.ONE_TRAIT -> null
+    }
+
+  private fun buildRound(
+    index: Int,
+    totalRounds: Int,
+    target: GuessWhoCharacter,
+    stepType: GuessWhoStepType,
+    characters: List<GuessWhoCharacter>,
+    random: Random,
+  ): GuessWhoRound {
+    val distractorCount = stepType.optionCount - 1
+    val clue = pickClueFor(target, stepType, characters, distractorCount, random)
+    val distractors = pickNearMissDistractors(target, clue, characters, distractorCount, random)
+    val options = (listOf(target) + distractors).shuffled(random)
+    return GuessWhoRound(
+      index = index,
+      totalRounds = totalRounds,
+      prompt =
+        GuessWhoRoundPrompt(
+          targetCharacter = target,
+          stepType = stepType,
+          clue = clue,
+          metadata = metadataFor(stepType),
+        ),
+      options = options,
+    )
   }
 
   private fun pickClueFor(

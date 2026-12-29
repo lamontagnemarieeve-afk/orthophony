@@ -1,5 +1,8 @@
 package com.orthophonie.app.domain.model
 
+import com.orthophonie.app.domain.usecase.SessionConfig
+import com.orthophonie.app.domain.usecase.StepDownState
+
 /**
  * Stable identifiers for characters in the receptive "Who is it?" (*Qui est-ce ?*) cast.
  */
@@ -140,12 +143,17 @@ data class GuessWhoRound(
   val eliminatedCharacterIds: Set<GuessWhoCharacterId> = emptySet(),
   val isCompleted: Boolean = false,
   val hadIncorrectAttempt: Boolean = false,
+  val incorrectAttemptCount: Int = 0,
+  val isStepDownApplied: Boolean = false,
+  val fallbackRound: GuessWhoRound? = null,
 )
 
 data class GuessWhoSessionState(
   val rounds: List<GuessWhoRound>,
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
+  val sessionConfig: SessionConfig = SessionConfig(),
+  val stepDownState: StepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
 ) {
   val currentRound: GuessWhoRound?
     get() = if (isSessionFinished) null else rounds.getOrNull(currentRoundIndex)

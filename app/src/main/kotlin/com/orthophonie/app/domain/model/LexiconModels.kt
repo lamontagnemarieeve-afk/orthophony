@@ -1,5 +1,8 @@
 package com.orthophonie.app.domain.model
 
+import com.orthophonie.app.domain.usecase.SessionConfig
+import com.orthophonie.app.domain.usecase.StepDownState
+
 /**
  * Starter lexical themes grounded in everyday functional vocabulary.
  */
@@ -134,6 +137,8 @@ data class LexiconRound(
   val eliminatedOptionIds: Set<LexiconWordId> = emptySet(),
   val isCompleted: Boolean = false,
   val hadIncorrectAttempt: Boolean = false,
+  val incorrectAttemptCount: Int = 0,
+  val isStepDownApplied: Boolean = false,
 )
 
 data class LexiconSessionState(
@@ -141,6 +146,8 @@ data class LexiconSessionState(
   val rounds: List<LexiconRound>,
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
+  val sessionConfig: SessionConfig = SessionConfig(),
+  val stepDownState: StepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
 ) {
   val currentRound: LexiconRound?
     get() = if (isSessionFinished) null else rounds.getOrNull(currentRoundIndex)

@@ -70,9 +70,7 @@ object GuessWhoDescribeEngine {
       // Error KP banners are text-only with no spoken readback or replay button.
       DesignIssue.UNINFORMATIVE_FEEDBACK,
       DesignIssue.MISSING_SCAFFOLDING_MODEL,
-      DesignIssue.NO_STEP_DOWN_FALLBACK,
       DesignIssue.SENSORY_CLUTTER,
-      DesignIssue.HARDCODED_DOSAGE,
       // Word tiles are text-only without AAC pictograms.
       DesignIssue.MISSING_DECLARED_MODALITY,
     )
@@ -107,17 +105,19 @@ object GuessWhoDescribeEngine {
     characters: List<GuessWhoCharacter>,
     random: Random = Random.Default,
     languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(),
+    sessionConfig: SessionConfig = SessionConfig(),
   ): GuessWhoDescribeSessionState {
-    require(characters.size >= DefaultStepProgression.size) {
-      "A Guess Who describe session needs at least ${DefaultStepProgression.size} characters, found ${characters.size}."
+    require(characters.size >= sessionConfig.roundCount) {
+      "A Guess Who describe session needs at least ${sessionConfig.roundCount} characters, found ${characters.size}."
     }
 
     val grammar = languagePack.descriptionGrammar
-    val targets = characters.shuffled(random).take(DefaultStepProgression.size)
+    val progression = scaleStepProgression(DefaultStepProgression, sessionConfig.roundCount)
+    val targets = characters.shuffled(random).take(sessionConfig.roundCount)
     val totalRounds = targets.size
     val rounds =
       targets.mapIndexed { index, target ->
-        val stepType = DefaultStepProgression[index]
+        val stepType = progression[index]
         val candidates = pickCandidates(target, stepType, characters, grammar, random)
         GuessWhoDescribeRound(
           index = index,
@@ -132,6 +132,8 @@ object GuessWhoDescribeEngine {
     return GuessWhoDescribeSessionState(
       rounds = rounds,
       languageCode = languagePack.languageCode,
+      sessionConfig = sessionConfig,
+      stepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
     )
   }
 
@@ -197,6 +199,13 @@ object GuessWhoDescribeEngine {
       )
     val isUniqueSuccess = result is DescriptionCheckResult.UniqueMatch
     val isFailureAttempt = result !is DescriptionCheckResult.Empty && !isUniqueSuccess
+    val nextIncorrectCount = if (isFailureAttempt) round.incorrectAttemptCount + 1 else round.incorrectAttemptCount
+    val nextStepDownState =
+      when {
+        isUniqueSuccess -> state.stepDownState.onSuccess(firstTry = !round.hadIncorrectAttempt)
+        isFailureAttempt -> state.stepDownState.onError(nextIncorrectCount)
+        else -> state.stepDownState
+      }
 
     val updatedState =
       updateCurrentRound(state) {
@@ -204,8 +213,11 @@ object GuessWhoDescribeEngine {
           lastCheckResult = result,
           isCompleted = isUniqueSuccess,
           hadIncorrectAttempt = it.hadIncorrectAttempt || isFailureAttempt,
+          incorrectAttemptCount = nextIncorrectCount,
+          isStarterModelVisible =
+            it.isStarterModelVisible || (isFailureAttempt && nextStepDownState.isStepDownActive),
         )
-      }
+      }.copy(stepDownState = nextStepDownState)
     return GuessWhoDescribeSubmitResult(
       state = updatedState,
       result = result,
@@ -219,11 +231,29 @@ object GuessWhoDescribeEngine {
     if (!round.isCompleted) return state
 
     val nextIndex = state.currentRoundIndex + 1
-    return if (nextIndex >= state.rounds.size) {
-      state.copy(isSessionFinished = true)
-    } else {
-      state.copy(currentRoundIndex = nextIndex)
+    if (nextIndex >= state.rounds.size) {
+      return state.copy(isSessionFinished = true)
     }
+
+    val updatedRounds =
+      if (state.stepDownState.isStepDownActive) {
+        state.rounds.mapIndexed { index, existing ->
+          if (index == nextIndex) {
+            existing.copy(
+              isStarterModelVisible = true,
+              isStepDownApplied = true,
+            )
+          } else {
+            existing
+          }
+        }
+      } else {
+        state.rounds
+      }
+    return state.copy(
+      rounds = updatedRounds,
+      currentRoundIndex = nextIndex,
+    )
   }
 
   /**

@@ -284,6 +284,84 @@ class GuessWhoDescribeEngineTest {
     GuessWhoDescribeEngine.createSession(characters.take(5))
   }
 
+  @Test
+  fun createSession_scalesStepProgressionForPresetRoundCounts() {
+    val threeRounds =
+      GuessWhoDescribeEngine.createSession(characters, Random(1), sessionConfig = SessionConfig(roundCount = 3))
+    assertEquals(
+      listOf(
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+      ),
+      threeRounds.rounds.map { it.stepType },
+    )
+
+    val fourRounds =
+      GuessWhoDescribeEngine.createSession(characters, Random(1), sessionConfig = SessionConfig(roundCount = 4))
+    assertEquals(
+      listOf(
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+      ),
+      fourRounds.rounds.map { it.stepType },
+    )
+
+    val sixRounds =
+      GuessWhoDescribeEngine.createSession(characters, Random(1), sessionConfig = SessionConfig(roundCount = 6))
+    assertEquals(
+      listOf(
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.SIMPLE_CLAUSE,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+        GuessWhoDescribeStepType.COMPOUND_OR_NEGATION,
+      ),
+      sixRounds.rounds.map { it.stepType },
+    )
+  }
+
+  @Test
+  fun stepDown_showsStarterModelOnRepeatedErrorsAndNextRoundAndIgnoresEmptySubmit() {
+    var state = GuessWhoDescribeEngine.createSession(characters, Random(13))
+    assertFalse(state.currentRound!!.isStarterModelVisible)
+
+    // Empty submission does not count as an error.
+    val emptyResult = GuessWhoDescribeEngine.submitDescription(state)
+    assertEquals(DescriptionCheckResult.Empty, emptyResult.result)
+    assertEquals(0, emptyResult.state.currentRound!!.incorrectAttemptCount)
+    assertFalse(emptyResult.state.stepDownState.isStepDownActive)
+
+    // First error stays below threshold (2).
+    state = GuessWhoDescribeEngine.appendTile(emptyResult.state, DescriptionTileId.VERB_HAS)
+    state = GuessWhoDescribeEngine.submitDescription(state).state
+    assertEquals(1, state.currentRound!!.incorrectAttemptCount)
+    assertFalse(state.currentRound!!.isStarterModelVisible)
+    assertFalse(state.stepDownState.isStepDownActive)
+
+    // Second error activates step-down and reveals starter model on current round.
+    state = GuessWhoDescribeEngine.submitDescription(state).state
+    assertEquals(2, state.currentRound!!.incorrectAttemptCount)
+    assertTrue(state.currentRound!!.isStarterModelVisible)
+    assertTrue(state.stepDownState.isStepDownActive)
+
+    // Assisted completion keeps step-down active and reveals starter model on the next round.
+    state = GuessWhoDescribeEngine.clearTiles(state)
+    val firstRound = state.currentRound!!
+    uniqueDescriptionFor(firstRound.targetCharacter, firstRound.candidates).forEach { tile ->
+      state = GuessWhoDescribeEngine.appendTile(state, tile)
+    }
+    state = GuessWhoDescribeEngine.submitDescription(state).state
+    assertTrue(state.stepDownState.isStepDownActive)
+
+    state = GuessWhoDescribeEngine.advanceToNextRound(state)
+    assertTrue(state.currentRound!!.isStepDownApplied)
+    assertTrue(state.currentRound!!.isStarterModelVisible)
+  }
+
   private fun uniqueDescriptionFor(
     target: GuessWhoCharacter,
     candidates: List<GuessWhoCharacter>,
