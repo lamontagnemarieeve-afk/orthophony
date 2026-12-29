@@ -71,8 +71,6 @@ object GuessWhoDescribeEngine {
       DesignIssue.UNINFORMATIVE_FEEDBACK,
       DesignIssue.MISSING_SCAFFOLDING_MODEL,
       DesignIssue.SENSORY_CLUTTER,
-      // Word tiles are text-only without AAC pictograms.
-      DesignIssue.MISSING_DECLARED_MODALITY,
     )
 
   private fun metadataFor(stepType: GuessWhoDescribeStepType): ExerciseMetadata =

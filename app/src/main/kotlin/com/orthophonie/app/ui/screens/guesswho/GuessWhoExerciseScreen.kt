@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +22,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,6 +33,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,11 +58,14 @@ import com.orthophonie.app.ui.components.CarryoverPromptCard
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
+import com.orthophonie.app.ui.guesswho.AttributePictogram
 import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
+import com.orthophonie.app.ui.guesswho.cluePictograms
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
 
+internal const val GUESS_WHO_CLUE_PICTOGRAMS_TAG = "guess_who_clue_pictograms"
 internal const val GUESS_WHO_LISTEN_BUTTON_TAG = "guess_who_listen_button"
 internal const val GUESS_WHO_NEXT_BUTTON_TAG = "guess_who_next_button"
 internal const val GUESS_WHO_OPTION_TAG_PREFIX = "guess_who_option_"
@@ -66,6 +73,7 @@ internal const val GUESS_WHO_SUMMARY_TAG = "guess_who_summary"
 
 private val CharacterAvatarSize = 92.dp
 private val SummaryAvatarSize = 68.dp
+private val CluePictogramSize = 24.dp
 private val CharacterCardMinHeight = 148.dp
 private const val ELIMINATED_CARD_ALPHA = 0.38f
 
@@ -157,6 +165,11 @@ private fun GuessWhoRoundContent(
       modifier = Modifier.fillMaxWidth(),
     )
 
+    CluePictogramRow(
+      pictograms = GuessWhoResourceMapper.cluePictograms(round.prompt.clue),
+      modifier = Modifier.fillMaxWidth(),
+    )
+
     val listenCd = stringResource(R.string.guess_who_listen_clue_cd)
     FilledTonalButton(
       onClick = { speechPrompter.speak(clueText) },
@@ -236,6 +249,58 @@ private fun GuessWhoRoundContent(
       text = stringResource(R.string.guess_who_feedback_retry),
       isPositive = false,
     )
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CluePictogramRow(
+  pictograms: List<AttributePictogram>,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  FlowRow(
+    modifier = modifier.testTag(GUESS_WHO_CLUE_PICTOGRAMS_TAG),
+    horizontalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterHorizontally),
+    verticalArrangement = Arrangement.spacedBy(spacing.xs),
+  ) {
+    pictograms.forEach { pictogram ->
+      Surface(
+        modifier =
+          Modifier
+            // Clue sentence above is already announced by TalkBack; skip duplicate badge labels.
+            .clearAndSetSemantics {},
+        shape = MaterialTheme.shapes.small,
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+      ) {
+        Row(
+          modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(spacing.xxs),
+        ) {
+          if (pictogram.preserveColors) {
+            Image(
+              painter = painterResource(pictogram.iconRes),
+              contentDescription = null,
+              modifier = Modifier.size(CluePictogramSize),
+            )
+          } else {
+            Icon(
+              painter = painterResource(pictogram.iconRes),
+              contentDescription = null,
+              tint = MaterialTheme.colorScheme.onSurface,
+              modifier = Modifier.size(CluePictogramSize),
+            )
+          }
+          Text(
+            text = stringResource(pictogram.labelRes),
+            style = MaterialTheme.typography.labelLarge,
+          )
+        }
+      }
+    }
   }
 }
 

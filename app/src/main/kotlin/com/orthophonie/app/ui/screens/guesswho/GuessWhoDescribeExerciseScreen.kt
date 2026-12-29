@@ -30,6 +30,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -63,11 +64,13 @@ import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
 import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
+import com.orthophonie.app.ui.guesswho.tilePictogram
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
 
 internal const val GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX = "guess_who_describe_tile_"
+internal const val GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX = "guess_who_describe_tile_icon_"
 internal const val GUESS_WHO_DESCRIBE_PLACED_TAG_PREFIX = "guess_who_describe_placed_"
 internal const val GUESS_WHO_DESCRIBE_CHECK_TAG = "guess_who_describe_check"
 internal const val GUESS_WHO_DESCRIBE_CLEAR_TAG = "guess_who_describe_clear"
@@ -79,6 +82,7 @@ internal const val GUESS_WHO_DESCRIBE_FEEDBACK_TAG = "guess_who_describe_feedbac
 private val TargetAvatarSize = 96.dp
 private val CandidateAvatarSize = 60.dp
 private val SummaryAvatarSize = 68.dp
+private val TilePictogramSize = 20.dp
 private const val NON_MATCHING_CANDIDATE_ALPHA = 0.38f
 private const val TARGET_PANEL_WEIGHT = 0.42f
 private const val CANDIDATES_PANEL_WEIGHT = 0.58f
@@ -467,8 +471,8 @@ private fun SentenceBuilderCard(
           val label = stringResource(GuessWhoResourceMapper.tileLabelRes(tileId))
           val removeCd = stringResource(R.string.guess_who_describe_remove_tile_cd, label)
           WordTileChip(
+            tileId = tileId,
             label = label,
-            role = tileId.role,
             enabled = !round.isCompleted,
             contentDesc = if (round.isCompleted) label else removeCd,
             onClick = { onRemoveTileAt(index) },
@@ -534,8 +538,8 @@ private fun TileBankCard(
             val label = stringResource(GuessWhoResourceMapper.tileLabelRes(tileId))
             val addCd = stringResource(R.string.guess_who_describe_add_tile_cd, label)
             WordTileChip(
+              tileId = tileId,
               label = label,
-              role = tileId.role,
               enabled = enabled,
               contentDesc = addCd,
               onClick = {
@@ -553,34 +557,16 @@ private fun TileBankCard(
 
 @Composable
 private fun WordTileChip(
+  tileId: DescriptionTileId,
   label: String,
-  role: DescriptionTileRole,
   enabled: Boolean,
   contentDesc: String,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val spacing = AppTheme.spacing
-  val (containerColor, contentColor) =
-    when (role) {
-      DescriptionTileRole.SUBJECT -> {
-        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
-      }
-
-      DescriptionTileRole.VERB -> {
-        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
-      }
-
-      DescriptionTileRole.POSITIVE_TRAIT -> {
-        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
-      }
-
-      DescriptionTileRole.CONNECTOR,
-      DescriptionTileRole.NEGATION_TRAIT,
-      -> {
-        MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
-      }
-    }
+  val pictogram = GuessWhoResourceMapper.tilePictogram(tileId)
+  val (containerColor, contentColor) = tileColorsFor(tileId.role)
 
   Surface(
     onClick = onClick,
@@ -597,7 +583,26 @@ private fun WordTileChip(
     Row(
       modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
       verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
+      val iconModifier =
+        Modifier
+          .size(TilePictogramSize)
+          .testTag("$GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX${tileId.name}")
+      if (pictogram.preserveColors) {
+        Image(
+          painter = painterResource(pictogram.iconRes),
+          contentDescription = null,
+          modifier = iconModifier,
+        )
+      } else {
+        Icon(
+          painter = painterResource(pictogram.iconRes),
+          contentDescription = null,
+          tint = contentColor,
+          modifier = iconModifier,
+        )
+      }
       Text(
         text = label,
         style = MaterialTheme.typography.titleMedium,
@@ -606,6 +611,28 @@ private fun WordTileChip(
     }
   }
 }
+
+@Composable
+private fun tileColorsFor(role: DescriptionTileRole): Pair<Color, Color> =
+  when (role) {
+    DescriptionTileRole.SUBJECT -> {
+      MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer
+    }
+
+    DescriptionTileRole.VERB -> {
+      MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
+    }
+
+    DescriptionTileRole.POSITIVE_TRAIT -> {
+      MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer
+    }
+
+    DescriptionTileRole.CONNECTOR,
+    DescriptionTileRole.NEGATION_TRAIT,
+    -> {
+      MaterialTheme.colorScheme.surfaceContainerHighest to MaterialTheme.colorScheme.onSurface
+    }
+  }
 
 @Composable
 private fun describeFeedbackText(
