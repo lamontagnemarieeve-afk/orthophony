@@ -117,13 +117,16 @@ object GuessWhoDescribeEngine {
       targets.mapIndexed { index, target ->
         val stepType = progression[index]
         val candidates = pickCandidates(target, stepType, characters, grammar, random)
+        val metadata = metadataFor(stepType)
+        val policy = LearningPhasePolicy.forPhase(sessionConfig.learningPhase ?: metadata.learningPhase)
         GuessWhoDescribeRound(
           index = index,
           totalRounds = totalRounds,
           targetCharacter = target,
           candidates = candidates,
           stepType = stepType,
-          metadata = metadataFor(stepType),
+          metadata = metadata,
+          isStarterModelVisible = policy.showStarterModelOnArrival,
         )
       }
 

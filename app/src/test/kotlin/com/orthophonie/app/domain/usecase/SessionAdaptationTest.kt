@@ -1,5 +1,6 @@
 package com.orthophonie.app.domain.usecase
 
+import com.orthophonie.app.domain.model.LearningPhase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -23,6 +24,13 @@ class SessionAdaptationTest {
     val minConfig = SessionConfig(roundCount = 1, stepDownErrorThreshold = 1)
     assertEquals(1, minConfig.roundCount)
     assertEquals(1, minConfig.stepDownErrorThreshold)
+  }
+
+  @Test
+  fun learningPhasePolicy_showsStarterModelOnArrivalOnlyInAcquisition() {
+    assertTrue(LearningPhasePolicy.forPhase(LearningPhase.ACQUISITION).showStarterModelOnArrival)
+    assertFalse(LearningPhasePolicy.forPhase(LearningPhase.CONSOLIDATION).showStarterModelOnArrival)
+    assertFalse(LearningPhasePolicy.forPhase(LearningPhase.GENERALIZATION).showStarterModelOnArrival)
   }
 
   @Test

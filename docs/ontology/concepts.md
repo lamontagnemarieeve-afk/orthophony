@@ -196,3 +196,16 @@ Population-specific calibrations layered on top of general `design.*` principles
 - **Fade prompts, keep accommodations:** Systematically fade *instructional scaffolds* (`calibration.ds_visual_orthographic_scaffolding`), such as errorless choice locks or automatic modeling, once mastery stabilizes. Never strip *accessibility/sensory accommodations* (clear paced audio, replay, print/pictogram option, low clutter, no background noise) unless a clinician intentionally configures a specific target condition.
 - **No invented thresholds:** Numeric parameters (exact spacing intervals, trial counts, set duration, accuracy gates for fading) must remain **configurable or clinician-guided** until backed by target-specific evidence — never hardcode arbitrary constants as clinical rules.
 - **Avoidance-aware fallback (not punishment):** When repeated errors or inactivity occur, step down *temporarily* to a higher-support cue or familiar anchor item rather than locking progress, displaying red failure states, or letting the child practice guessing.
+
+### 10.3 Per-Phase Scaffolding Defaults (`Draft`)
+
+Engineering defaults implementing §9.1 and §10.2, **to be validated by a qualified *orthophoniste***. The sources support fading scaffolds as competence rises; they do not prescribe this per-phase mapping.
+
+| Scaffold | `design.phase_acquisition` | `design.phase_consolidation` | `design.phase_generalization` |
+| :--- | :--- | :--- | :--- |
+| Starter model (expressive *Qui est-ce ?*) | Shown on arrival | On request | On request |
+| Temporary step-down after repeated errors | On | On | On |
+| Errorless elimination of wrong choices | On | On | On |
+| Accessibility and sensory accommodations | On | On | On |
+
+No prompt fading applies yet. A session may override the phase; otherwise each round's tagged `learningPhase` decides.

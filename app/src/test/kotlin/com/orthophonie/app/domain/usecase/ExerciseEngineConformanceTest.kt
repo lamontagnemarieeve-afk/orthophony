@@ -11,6 +11,7 @@ import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.model.GuessWhoSessionState
 import com.orthophonie.app.domain.model.HairColor
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import org.junit.Assert.assertEquals
@@ -58,12 +59,23 @@ class ExerciseEngineConformanceTest {
   }
 
   @Test
+  fun allActiveEngines_keepStepDownOnInEveryLearningPhase() {
+    LearningPhase.entries.forEach { phase ->
+      engines.forEach { verifyStepDownAndRecovery(it, phase) }
+    }
+  }
+
+  @Test
   fun allActiveEngines_triggerStepDownStayActiveWhenAssistedAndRecoverOnFirstTryWin() {
     engines.forEach { verifyStepDownAndRecovery(it) }
   }
 
-  private fun <S> verifyStepDownAndRecovery(adapter: EngineAdapter<S>) {
-    var session = adapter.create(SessionConfig(roundCount = 6, stepDownErrorThreshold = 2), Random(1234))
+  private fun <S> verifyStepDownAndRecovery(
+    adapter: EngineAdapter<S>,
+    phase: LearningPhase? = null,
+  ) {
+    val config = SessionConfig(roundCount = 6, stepDownErrorThreshold = 2, learningPhase = phase)
+    var session = adapter.create(config, Random(1234))
 
     // Trigger step-down on a round whose successor supports a step-down fallback.
     val triggerRoundIndex = adapter.stepDownTriggerRoundIndex
@@ -122,6 +134,23 @@ class ExerciseEngineConformanceTest {
   }
 
   @Test
+  fun allActiveEngines_learningPhaseChangesScaffoldingOnly() {
+    engines.forEach { verifyPhaseChangesScaffoldingOnly(it) }
+  }
+
+  private fun <S> verifyPhaseChangesScaffoldingOnly(adapter: EngineAdapter<S>) {
+    val default = adapter.create(SessionConfig(), Random(99))
+    LearningPhase.entries.forEach { phase ->
+      val phased = adapter.create(SessionConfig(learningPhase = phase), Random(99))
+      assertEquals(
+        "${adapter.name}: $phase must not change round types, choices or metadata",
+        adapter.withoutScaffolding(default),
+        adapter.withoutScaffolding(phased),
+      )
+    }
+  }
+
+  @Test
   fun allActiveEngines_clearHardcodedDosageAndNoStepDownFallbackMetadataIssues() {
     engines.forEach { verifyClearedMetadataIssues(it) }
   }
@@ -167,6 +196,9 @@ class ExerciseEngineConformanceTest {
     fun advance(state: S): S
 
     fun allMetadata(state: S): List<ExerciseMetadata>
+
+    /** The session minus the requested phase and whatever the phase is allowed to change. */
+    fun withoutScaffolding(state: S): S
   }
 
   private fun lexiconAdapter(): EngineAdapter<LexiconSessionState> {
@@ -210,6 +242,9 @@ class ExerciseEngineConformanceTest {
       override fun advance(state: LexiconSessionState) = LexiconSessionEngine.advanceToNextRound(state)
 
       override fun allMetadata(state: LexiconSessionState) = state.rounds.map { it.prompt.metadata }
+
+      override fun withoutScaffolding(state: LexiconSessionState) =
+        state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
     }
   }
 
@@ -257,6 +292,9 @@ class ExerciseEngineConformanceTest {
       override fun advance(state: GuessWhoSessionState) = GuessWhoSessionEngine.advanceToNextRound(state)
 
       override fun allMetadata(state: GuessWhoSessionState) = state.rounds.map { it.prompt.metadata }
+
+      override fun withoutScaffolding(state: GuessWhoSessionState) =
+        state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
     }
   }
 
@@ -302,6 +340,12 @@ class ExerciseEngineConformanceTest {
       override fun advance(state: GuessWhoDescribeSessionState) = GuessWhoDescribeEngine.advanceToNextRound(state)
 
       override fun allMetadata(state: GuessWhoDescribeSessionState) = state.rounds.map { it.metadata }
+
+      override fun withoutScaffolding(state: GuessWhoDescribeSessionState) =
+        state.copy(
+          sessionConfig = state.sessionConfig.copy(learningPhase = null),
+          rounds = state.rounds.map { it.copy(isStarterModelVisible = false) },
+        )
     }
   }
 

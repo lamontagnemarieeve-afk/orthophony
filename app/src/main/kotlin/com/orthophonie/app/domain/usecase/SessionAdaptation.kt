@@ -1,5 +1,7 @@
 package com.orthophonie.app.domain.usecase
 
+import com.orthophonie.app.domain.model.LearningPhase
+
 /**
  * Default number of active trials per session micro-set (`calibration.ds_short_predictable_dosage`).
  */
@@ -20,10 +22,14 @@ const val DEFAULT_STEP_DOWN_ERROR_THRESHOLD = 2
  *
  * Defaults are editable presets rather than hardcoded clinical cutoffs
  * (`docs/ontology/concepts.md` §10.2).
+ *
+ * A null [learningPhase] lets each round's own metadata phase pick its scaffolding. Setting it
+ * changes scaffolding only, never the step progression or recorded metadata.
  */
 data class SessionConfig(
   val roundCount: Int = DEFAULT_ROUND_COUNT,
   val stepDownErrorThreshold: Int = DEFAULT_STEP_DOWN_ERROR_THRESHOLD,
+  val learningPhase: LearningPhase? = null,
 ) {
   init {
     require(roundCount >= 1) { "roundCount must be >= 1, found $roundCount." }
@@ -31,6 +37,27 @@ data class SessionConfig(
       "stepDownErrorThreshold must be >= 1, found $stepDownErrorThreshold."
     }
   }
+}
+
+/**
+ * Instructional scaffolds that differ by learning phase (`docs/ontology/concepts.md` §10.3, Draft).
+ *
+ * Accessibility accommodations, temporary step-down and errorless elimination stay on in every
+ * phase, so they are deliberately not configurable here.
+ */
+data class ScaffoldingPolicy(
+  val showStarterModelOnArrival: Boolean,
+)
+
+object LearningPhasePolicy {
+  fun forPhase(phase: LearningPhase): ScaffoldingPolicy =
+    when (phase) {
+      LearningPhase.ACQUISITION -> ScaffoldingPolicy(showStarterModelOnArrival = true)
+
+      LearningPhase.CONSOLIDATION,
+      LearningPhase.GENERALIZATION,
+      -> ScaffoldingPolicy(showStarterModelOnArrival = false)
+    }
 }
 
 /**
