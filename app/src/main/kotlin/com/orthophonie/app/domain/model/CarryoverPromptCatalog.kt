@@ -26,6 +26,10 @@ enum class CarryoverPromptId(
     targetIds = setOf(TargetId.LEXICAL_MATCHING, TargetId.RECEPTIVE_WORD_SELECTION),
     themeId = LexiconThemeId.ANIMALS,
   ),
+  MEMORY_TWO_THINGS_ERRAND(
+    ontologyId = "prompt.memory_two_things_errand",
+    targetIds = setOf(TargetId.VWM_VISUAL_ANCHORED_SPAN),
+  ),
   GUESS_WHO_ONE_CLUE_ROUTINE(
     ontologyId = "prompt.guess_who_one_clue_routine",
     targetIds = setOf(TargetId.RECEPTIVE_ATTRIBUTE_IDENTIFICATION),

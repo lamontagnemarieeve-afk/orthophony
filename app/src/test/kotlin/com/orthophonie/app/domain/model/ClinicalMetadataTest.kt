@@ -10,7 +10,7 @@ class ClinicalMetadataTest {
     assertEquals(6, PillarId.entries.size)
     assertTrue(PillarId.entries.all { it.ontologyId.startsWith("pillar.") })
 
-    assertEquals(5, TargetId.entries.size)
+    assertEquals(6, TargetId.entries.size)
     assertTrue(TargetId.entries.all { it.ontologyId.startsWith("target.") })
 
     assertEquals(4, IcfDimension.entries.size)

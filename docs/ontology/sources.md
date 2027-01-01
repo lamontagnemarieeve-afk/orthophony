@@ -41,6 +41,16 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 - **Role in Ontology:** Grounds controlled-context receptive selection where distractors systematically prevent guessing so the child must process 1, 2, or 3+ information-carrying words (attributes, pronouns, negation) within auditory-verbal working memory limits.
 - **Used by:** `pillar.morphosyntax`, `pillar.verbal_working_memory`, `target.receptive_attribute_identification`, `target.expressive_attribute_description`.
 
+### `SRC-LANFRANCHI-2004`
+- **Source:** Silvia Lanfranchi, Cesare Cornoldi, & Renzo Vianello (2004) — *Verbal and visuospatial working memory deficits in children with Down syndrome*. *American Journal on Mental Retardation*, 109(6), 456–466 (DOI: `10.1352/0895-8017(2004)109<456:VAVWMD>2.0.CO;2`).
+- **Role in Ontology:** Distinguishes passive short-term memory (low control) from active working memory (high control/manipulation) and verbal vs. visuospatial processing demands.
+- **Used by:** `target.vwm_visual_anchored_span`.
+
+### `SRC-GATHERCOLE-2008`
+- **Source:** Susan E. Gathercole & Tracy Packiam Alloway (2008) — *Working Memory and Learning: A Practical Guide for Teachers*. SAGE Publications.
+- **Role in Ontology:** Grounds classroom and everyday-routine accommodations for working-memory overload, including breaking down multi-step instructions and pairing verbal sequences with visual memory aids.
+- **Used by:** `prompt.memory_two_things_errand`.
+
 ---
 
 ## Exercise Design & Learning Science References

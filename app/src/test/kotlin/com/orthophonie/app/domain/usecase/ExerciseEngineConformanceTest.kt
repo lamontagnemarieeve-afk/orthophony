@@ -14,6 +14,8 @@ import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
+import com.orthophonie.app.domain.model.LexiconWordId
+import com.orthophonie.app.domain.model.MemorySpanSessionState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertThrows
@@ -27,6 +29,7 @@ class ExerciseEngineConformanceTest {
       lexiconAdapter(),
       guessWhoReceptiveAdapter(),
       guessWhoDescribeAdapter(),
+      memorySpanAdapter(),
     )
 
   @Test
@@ -346,6 +349,54 @@ class ExerciseEngineConformanceTest {
           sessionConfig = state.sessionConfig.copy(learningPhase = null),
           rounds = state.rounds.map { it.copy(isStarterModelVisible = false) },
         )
+    }
+  }
+
+  private fun memorySpanAdapter(): EngineAdapter<MemorySpanSessionState> {
+    val words = LexiconWordId.entries
+    return object : EngineAdapter<MemorySpanSessionState> {
+      override val name = "MemorySpanSessionEngine"
+      override val maxValidRoundCount = words.size
+
+      // Round 1 is TWO_ITEMS; round 2 is TWO_ITEMS_WITH_DISTRACTOR (downgrades).
+      override val stepDownTriggerRoundIndex = 1
+
+      override fun create(
+        config: SessionConfig,
+        random: Random,
+      ) = MemorySpanSessionEngine.createSession(words, random, config)
+
+      override fun roundCount(state: MemorySpanSessionState) = state.rounds.size
+
+      override fun sessionConfig(state: MemorySpanSessionState) = state.sessionConfig
+
+      override fun stepDownState(state: MemorySpanSessionState) = state.stepDownState
+
+      override fun currentIncorrectAttemptCount(state: MemorySpanSessionState) =
+        state.currentRound!!.incorrectAttemptCount
+
+      override fun currentIsStepDownApplied(state: MemorySpanSessionState) = state.currentRound!!.isStepDownApplied
+
+      override fun submitWrongAttempt(state: MemorySpanSessionState): MemorySpanSessionState {
+        val round = state.currentRound!!
+        val wrong =
+          round.options.first {
+            it != round.sequence[round.placedCount] && it !in round.eliminatedOptionIds
+          }
+        return MemorySpanSessionEngine.submitSelection(state, wrong).state
+      }
+
+      override fun completeCurrentRound(state: MemorySpanSessionState) =
+        state.currentRound!!.sequence.fold(state) { current, wordId ->
+          MemorySpanSessionEngine.submitSelection(current, wordId).state
+        }
+
+      override fun advance(state: MemorySpanSessionState) = MemorySpanSessionEngine.advanceToNextRound(state)
+
+      override fun allMetadata(state: MemorySpanSessionState) = state.rounds.map { it.metadata }
+
+      override fun withoutScaffolding(state: MemorySpanSessionState) =
+        state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
     }
   }
 

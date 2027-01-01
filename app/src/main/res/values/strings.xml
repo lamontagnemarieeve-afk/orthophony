@@ -395,6 +395,11 @@
     <string name="carryover_animals_looking_model">Suivez le regard de l’enfant, pointez l’animal et commentez : « Oh, un chat ! » (ajoutez le signe ou le bruit si l’enfant aime).</string>
     <string name="carryover_animals_looking_pause">Restez silencieux un instant pour laisser place à une réaction, un pointage ou un essai vocal.</string>
     <string name="carryover_animals_looking_recast">Reprenez son intérêt en ajoutant une petite idée : « Oui, le chat dort ! »</string>
+    <string name="carryover_memory_errand_title">Aller chercher deux choses</string>
+    <string name="carryover_memory_errand_when">Au moment du bain, de mettre la table ou de ranger.</string>
+    <string name="carryover_memory_errand_model">Face à l’enfant, nommez calmement deux objets en les montrant ou avec une image : « Le savon, et la serviette. »</string>
+    <string name="carryover_memory_errand_pause">Laissez-lui le temps. Redites les deux mots si besoin, sans presser.</string>
+    <string name="carryover_memory_errand_recast">Accueillez chaque essai et redites : « Oui, le savon et la serviette ! »</string>
 
     <string name="carryover_guess_who_one_clue_title">Trouver avec 1 ou 2 indices au quotidien</string>
     <string name="carryover_guess_who_one_clue_when">En regardant des photos de famille, un album ou en choisissant des accessoires avant de sortir.</string>
