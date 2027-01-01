@@ -72,8 +72,6 @@ object LexiconSessionEngine {
       CalibrationId.DS_GRADUATED_VARIABILITY,
     )
 
-  private val BaseDesignIssues = setOf(DesignIssue.UNINFORMATIVE_FEEDBACK)
-
   /**
    * Distinct words in a session of [roundCount] rounds. At least two, so a re-check is never back-to-back.
    */
@@ -267,9 +265,9 @@ object LexiconSessionEngine {
     val issues =
       if (stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO) {
         // Hides written word when TTS is available (conductive hearing / OME risk).
-        BaseDesignIssues + DesignIssue.AUDIO_ONLY_PROMPT_RISK
+        setOf(DesignIssue.AUDIO_ONLY_PROMPT_RISK)
       } else {
-        BaseDesignIssues
+        emptySet()
       }
     return ExerciseMetadata(
       pillarId = PillarId.LEXICON,

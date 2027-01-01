@@ -73,8 +73,9 @@
     <string name="lexicon_listen_again_cd">Écouter le mot à voix haute</string>
     <string name="lexicon_audio_fallback_hint">Si le son ne démarre pas, appuie sur le mot ou lis le repère visuel.</string>
     <string name="lexicon_step_down_written_hint">Voici le mot écrit pour t’aider.</string>
-    <string name="lexicon_feedback_retry">Essaie encore, écoute bien le mot.</string>
+    <string name="lexicon_feedback_retry">Ça, c’est : %1$s. Cherche : %2$s.</string>
     <string name="lexicon_feedback_correct">Bravo ! C’est bien : %1$s</string>
+    <string name="lexicon_feedback_replay_cd">Réécouter le retour à voix haute</string>
     <string name="lexicon_next_round">Suivant</string>
     <string name="lexicon_finish_session">Terminer</string>
     <string name="lexicon_summary_title">Séance terminée !</string>

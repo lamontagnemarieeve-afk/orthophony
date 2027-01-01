@@ -120,6 +120,7 @@ class LexiconSessionEngineTest {
         assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
         assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)
         assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
+        assertFalse(DesignIssue.UNINFORMATIVE_FEEDBACK in metadata.knownDesignIssues)
         val prompt = CarryoverPromptCatalog.findById(metadata.generalizationPromptId)
         assertNotNull(prompt)
         assertEquals(themeId, prompt!!.themeId)
