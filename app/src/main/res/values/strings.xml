@@ -199,6 +199,12 @@
     <string name="guess_who_describe_clear">Effacer</string>
     <string name="guess_who_describe_clear_cd">Effacer toutes les tuiles de la phrase</string>
     <string name="guess_who_describe_check">Vérifier</string>
+    <string name="guess_who_describe_feedback_replay_cd">Réécouter le retour à voix haute</string>
+    <string name="guess_who_describe_starter_toggle">Voir un début de phrase</string>
+    <string name="guess_who_describe_starter_toggle_cd">Afficher un modèle de début de phrase</string>
+    <string name="guess_who_describe_starter_title">Modèle pour commencer</string>
+    <string name="guess_who_describe_starter_apply">Utiliser ce début</string>
+    <string name="guess_who_describe_starter_apply_cd">Insérer ce début de phrase dans la zone de construction</string>
     <string name="guess_who_describe_role_subject">Qui ?</string>
     <string name="guess_who_describe_role_verb">Verbe</string>
     <string name="guess_who_describe_role_trait">Indice</string>

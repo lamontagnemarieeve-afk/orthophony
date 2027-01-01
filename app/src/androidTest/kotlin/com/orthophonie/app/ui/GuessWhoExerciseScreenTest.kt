@@ -32,6 +32,7 @@ import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
 import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
 import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
+import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
 import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
@@ -41,8 +42,13 @@ import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_CLUE_PICTOGRAMS_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_FEEDBACK_REPLAY_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_FEEDBACK_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_NEXT_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_PLACED_TAG_PREFIX
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_STARTER_APPLY_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_STARTER_CARD_TAG
+import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_STARTER_TOGGLE_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_SUMMARY_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_TILE_TAG_PREFIX
@@ -63,6 +69,8 @@ import com.orthophonie.app.ui.screens.guesswho.GuessWhoDescribeSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoVoiceSessionScreen
 import com.orthophonie.app.ui.theme.AppTheme
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import kotlin.random.Random
@@ -403,5 +411,148 @@ class GuessWhoExerciseScreenTest {
 
     val expectedDescribeProgress = composeTestRule.activity.getString(R.string.guess_who_describe_progress, 1, 3)
     composeTestRule.onNodeWithText(expectedDescribeProgress).assertIsDisplayed()
+  }
+
+  @Test
+  fun guessWhoDescribeSession_autoSpeaksAndReplaysErrorFeedbackAndAppliesStarterModel() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    var sessionState by mutableStateOf(GuessWhoDescribeEngine.createSession(characters, Random(42)))
+    val recorder = RecordingSpeechPrompter()
+
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
+          GuessWhoDescribeSessionScreen(
+            sessionState = sessionState,
+            speechPrompter = recorder,
+            onAppendTile = { tileId ->
+              sessionState = GuessWhoDescribeEngine.appendTile(sessionState, tileId)
+            },
+            onRemoveTileAt = { index ->
+              sessionState = GuessWhoDescribeEngine.removeTileAt(sessionState, index)
+            },
+            onClearTiles = {
+              sessionState = GuessWhoDescribeEngine.clearTiles(sessionState)
+            },
+            onShowStarterModel = {
+              sessionState = GuessWhoDescribeEngine.showStarterModel(sessionState)
+            },
+            onApplyStarterModel = {
+              sessionState = GuessWhoDescribeEngine.applyStarterModel(sessionState)
+            },
+            onCheckDescription = {
+              sessionState = GuessWhoDescribeEngine.submitDescription(sessionState).state
+            },
+            onNextRound = {
+              sessionState = GuessWhoDescribeEngine.advanceToNextRound(sessionState)
+            },
+            onRestartSession = {
+              sessionState = GuessWhoDescribeEngine.createSession(characters, Random(42))
+            },
+            onNavigateBack = {},
+          )
+        }
+      }
+    }
+
+    // Starter toggle reveals the preview card and « Utiliser ce début » populates starter tiles.
+    val expectedStarter =
+      FrenchMorphosyntaxPack.descriptionGrammar.starterModelFor(sessionState.currentRound!!.targetCharacter)
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_STARTER_TOGGLE_TAG)
+      .performScrollTo()
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_STARTER_CARD_TAG)
+      .performScrollTo()
+      .assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_STARTER_APPLY_TAG)
+      .performScrollTo()
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+
+    composeTestRule.runOnIdle {
+      assertEquals(expectedStarter, sessionState.currentRound!!.selectedTiles)
+    }
+    expectedStarter.indices.forEach { index ->
+      composeTestRule
+        .onNodeWithTag("$GUESS_WHO_DESCRIBE_PLACED_TAG_PREFIX$index")
+        .performScrollTo()
+        .assertIsDisplayed()
+    }
+
+    // Submitting only the starter (missing trait) auto-speaks the error KP feedback.
+    val expectedFeedback = composeTestRule.activity.getString(R.string.guess_who_describe_issue_missing_trait)
+    recorder.spokenTexts.clear()
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_CHECK_TAG)
+      .performScrollTo()
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+
+    composeTestRule.onNodeWithTag(GUESS_WHO_DESCRIBE_FEEDBACK_TAG).performScrollTo().assertIsDisplayed()
+    composeTestRule.runOnIdle {
+      assertTrue(expectedFeedback in recorder.spokenTexts)
+    }
+
+    // Tapping the replay button speaks the error KP feedback again.
+    val countBeforeReplay = recorder.spokenTexts.count { it == expectedFeedback }
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_FEEDBACK_REPLAY_TAG)
+      .performScrollTo()
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+    composeTestRule.runOnIdle {
+      assertEquals(countBeforeReplay + 1, recorder.spokenTexts.count { it == expectedFeedback })
+    }
+  }
+
+  @Test
+  fun guessWhoDescribeSession_autoDisplaysStarterModelWhenVisible() {
+    val characters = BuiltInGuessWhoCatalog.getCharacters()
+    val sessionState =
+      GuessWhoDescribeEngine.showStarterModel(
+        GuessWhoDescribeEngine.createSession(characters, Random(42)),
+      )
+
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
+        Box(modifier = Modifier.size(width = 1280.dp, height = 800.dp)) {
+          GuessWhoDescribeSessionScreen(
+            sessionState = sessionState,
+            speechPrompter = NoOpSpeechPrompter,
+            onAppendTile = {},
+            onRemoveTileAt = {},
+            onClearTiles = {},
+            onCheckDescription = {},
+            onNextRound = {},
+            onRestartSession = {},
+            onNavigateBack = {},
+          )
+        }
+      }
+    }
+
+    composeTestRule.onNodeWithTag(GUESS_WHO_DESCRIBE_STARTER_TOGGLE_TAG).assertDoesNotExist()
+    composeTestRule.onNodeWithTag(GUESS_WHO_DESCRIBE_STARTER_CARD_TAG).assertIsDisplayed()
+    composeTestRule
+      .onNodeWithTag(GUESS_WHO_DESCRIBE_STARTER_APPLY_TAG)
+      .assertIsDisplayed()
+      .assertHeightIsAtLeast(48.dp)
+  }
+
+  private class RecordingSpeechPrompter : SpeechPrompter {
+    override val isAvailable: Boolean = true
+    val spokenTexts = mutableListOf<String>()
+
+    override fun speak(text: String) {
+      spokenTexts += text
+    }
   }
 }

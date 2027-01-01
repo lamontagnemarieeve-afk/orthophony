@@ -360,6 +360,11 @@ fun ExercisesScreen(
         sessionState = activeDescribe,
         speechPrompter = speechPrompter,
         tileBankGroups = morphosyntaxLanguagePack.descriptionGrammar.tileBankGroups,
+        starterModelTiles =
+          activeDescribe.currentRound
+            ?.let { round ->
+              morphosyntaxLanguagePack.descriptionGrammar.starterModelFor(round.targetCharacter)
+            }.orEmpty(),
         onAppendTile = { tileId ->
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.appendTile(activeDescribe, tileId)
         },
@@ -368,6 +373,13 @@ fun ExercisesScreen(
         },
         onClearTiles = {
           guessWhoDescribeSessionState = GuessWhoDescribeEngine.clearTiles(activeDescribe)
+        },
+        onShowStarterModel = {
+          guessWhoDescribeSessionState = GuessWhoDescribeEngine.showStarterModel(activeDescribe)
+        },
+        onApplyStarterModel = {
+          guessWhoDescribeSessionState =
+            GuessWhoDescribeEngine.applyStarterModel(activeDescribe, morphosyntaxLanguagePack)
         },
         onCheckDescription = {
           val previousRound = activeDescribe.currentRound

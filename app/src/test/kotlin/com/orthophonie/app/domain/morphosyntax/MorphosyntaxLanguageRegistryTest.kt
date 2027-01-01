@@ -214,6 +214,39 @@ class MorphosyntaxLanguageRegistryTest {
     assertTrue(voiceResult.isUniqueSuccess)
   }
 
+  @Test
+  fun descriptionGrammar_starterModelMatchesTargetGenderAndRespectsCustomOverrides() {
+    val emma = character(GuessWhoCharacterId.EMMA) // F
+    val lucas = character(GuessWhoCharacterId.LUCAS) // M
+
+    listOf(FrenchMorphosyntaxPack, EnglishMorphosyntaxPack).forEach { pack ->
+      val emmaStarter = pack.descriptionGrammar.starterModelFor(emma)
+      val lucasStarter = pack.descriptionGrammar.starterModelFor(lucas)
+      assertEquals(listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.VERB_HAS), emmaStarter)
+      assertEquals(listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_HAS), lucasStarter)
+    }
+
+    val sovPack = createSyntheticSovPack()
+    assertEquals(
+      listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.TRAIT_BLOND_HAIR),
+      sovPack.descriptionGrammar.starterModelFor(emma),
+    )
+
+    val customStarter = listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS)
+    val customGrammar =
+      object : DescriptionGrammar {
+        override val tileBankGroups: List<List<DescriptionTileId>> = emptyList()
+
+        override fun validate(tiles: List<DescriptionTileId>): DescriptionGrammarResult =
+          DescriptionGrammarResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_SUBJECT)
+
+        override fun simplePositiveCluesFor(target: GuessWhoCharacter): List<List<DescriptionTileId>> = emptyList()
+
+        override fun starterModelFor(target: GuessWhoCharacter): List<DescriptionTileId> = customStarter
+      }
+    assertEquals(customStarter, customGrammar.starterModelFor(lucas))
+  }
+
   private fun englishDescriptionFor(target: GuessWhoCharacter): String {
     val subject = if (target.gender == CharacterGender.MASCULINE) "he" else "she"
     val hair = if (target.hairColor == HairColor.BLOND) "blond hair" else "brown hair"
