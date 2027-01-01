@@ -52,8 +52,8 @@ class LexiconSessionEngineTest {
     assertEquals(0, session.currentRoundIndex)
     assertFalse(session.isSessionFinished)
 
-    // Every word in the 6-word theme is practiced once.
-    assertEquals(hygiene.words.map { it.id }.toSet(), session.practicedWordIds.toSet())
+    // Three new words, then the same three re-checked in the order first seen.
+    assertEquals(session.practicedWordIds.take(3) + session.practicedWordIds.take(3), session.practicedWordIds)
 
     // Step progression moves from Match -> Select (word+audio) -> Select (audio) -> Select (written word).
     assertEquals(
@@ -180,6 +180,43 @@ class LexiconSessionEngineTest {
 
     assertTrue(state.isSessionFinished)
     assertEquals(null, state.currentRound)
+  }
+
+  @Test
+  fun createSession_reChecksEarlierWordsWithoutBackToBackRepeats() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+    val expectedNewWords = mapOf(1 to 1, 2 to 2, 3 to 2, 4 to 2, 5 to 3, 6 to 3)
+
+    expectedNewWords.forEach { (roundCount, newWords) ->
+      val targets =
+        LexiconSessionEngine
+          .createSession(hygiene, Random(3), SessionConfig(roundCount = roundCount))
+          .practicedWordIds
+      assertEquals(newWords, LexiconSessionEngine.newWordCount(roundCount))
+      assertEquals(newWords, targets.distinct().size)
+      assertTrue(targets.zipWithNext().none { (previous, next) -> previous == next })
+    }
+  }
+
+  @Test
+  fun reCheck_keepsWrittenWordAndAudioOnlyForMissedWords() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+    var state = LexiconSessionEngine.createSession(hygiene, Random(5))
+
+    // One miss on the first word: below the step-down threshold.
+    val first = state.currentRound!!
+    val wrong = first.options.first { it.wordId != first.prompt.targetWordId }.wordId
+    state = LexiconSessionEngine.submitAnswer(state, wrong).state
+    repeat(3) { state = LexiconSessionEngine.advanceToNextRound(completeCurrentRound(state)) }
+
+    val missedReCheck = state.currentRound!!
+    assertEquals(first.prompt.targetWordId, missedReCheck.prompt.targetWordId)
+    assertEquals(LexiconStepType.SELECT_PICTURE_FROM_AUDIO_AND_WORD, missedReCheck.prompt.stepType)
+    assertFalse(state.stepDownState.isStepDownActive)
+
+    // The next word was found first try, so it keeps the faded format.
+    state = LexiconSessionEngine.advanceToNextRound(completeCurrentRound(state))
+    assertEquals(LexiconStepType.SELECT_PICTURE_FROM_AUDIO, state.currentRound!!.prompt.stepType)
   }
 
   @Test(expected = IllegalArgumentException::class)

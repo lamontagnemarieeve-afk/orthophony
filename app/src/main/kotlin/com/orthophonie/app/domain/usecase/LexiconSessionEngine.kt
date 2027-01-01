@@ -8,6 +8,7 @@ import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.IcfDimension
 import com.orthophonie.app.domain.model.InteractionPrimitive
 import com.orthophonie.app.domain.model.InteractionTier
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.LexiconAnswerResult
 import com.orthophonie.app.domain.model.LexiconOption
 import com.orthophonie.app.domain.model.LexiconRound
@@ -26,6 +27,7 @@ import kotlin.random.Random
  *
  * Uses a configurable Match -> Select (picture) -> Select (written word) progression
  * with non-punitive errorless elimination and temporary step-down fallback on repeated errors.
+ * Consolidation rounds re-check words from earlier rounds.
  */
 object LexiconSessionEngine {
   private val DefaultStepProgression =
@@ -50,6 +52,7 @@ object LexiconSessionEngine {
 
   private val LexiconDesignPrinciples =
     setOf(
+      DesignPrincipleId.SPACED_RETRIEVAL,
       DesignPrincipleId.SCAFFOLDING_FADING,
       DesignPrincipleId.INFORMATIVE_FEEDBACK,
       DesignPrincipleId.INTRINSIC_MOTIVATION,
@@ -59,6 +62,7 @@ object LexiconSessionEngine {
 
   private val LexiconCalibrations =
     setOf(
+      CalibrationId.DS_PACED_SPACED_RETRIEVAL,
       CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING,
       CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
       CalibrationId.DS_SENSORY_COGNITIVE_PACING,
@@ -68,10 +72,18 @@ object LexiconSessionEngine {
 
   private val BaseDesignIssues =
     setOf(
-      DesignIssue.SHORT_TERM_FLUENCY_TRAP,
       DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
       DesignIssue.UNINFORMATIVE_FEEDBACK,
     )
+
+  /**
+   * Distinct words in a session of [roundCount] rounds. At least two, so a re-check is never back-to-back.
+   */
+  fun newWordCount(roundCount: Int): Int =
+    scaleStepProgression(DefaultStepProgression, roundCount)
+      .count { it.learningPhase == LearningPhase.ACQUISITION }
+      .coerceAtLeast(2)
+      .coerceAtMost(roundCount)
 
   fun createSession(
     theme: LexiconTheme,
@@ -87,7 +99,9 @@ object LexiconSessionEngine {
     }
 
     val progression = scaleStepProgression(DefaultStepProgression, sessionConfig.roundCount)
-    val targets = words.shuffled(random).take(sessionConfig.roundCount)
+    val newWords = words.shuffled(random).take(newWordCount(sessionConfig.roundCount))
+    // Rounds past the new words re-check them in first-seen order.
+    val targets = List(sessionConfig.roundCount) { newWords[it % newWords.size] }
     val totalRounds = targets.size
     val rounds =
       targets.mapIndexed { index, targetId ->
@@ -182,8 +196,13 @@ object LexiconSessionEngine {
       return state.copy(isSessionFinished = true)
     }
 
+    // Missed words keep visual support on re-check (calibration.ds_paced_spaced_retrieval).
+    // Choosing by first attempt is our inference (Draft), not a sourced finding.
+    val nextTargetId = state.rounds[nextIndex].prompt.targetWordId
+    val wasMissed =
+      state.rounds.take(nextIndex).any { it.prompt.targetWordId == nextTargetId && it.hadIncorrectAttempt }
     val updatedRounds =
-      if (state.stepDownState.isStepDownActive) {
+      if (state.stepDownState.isStepDownActive || wasMissed) {
         state.rounds.mapIndexed { index, existing ->
           if (index == nextIndex) applyStepDown(existing, state.themeId) else existing
         }
