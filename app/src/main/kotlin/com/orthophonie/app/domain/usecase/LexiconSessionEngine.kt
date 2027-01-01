@@ -27,7 +27,7 @@ import kotlin.random.Random
  *
  * Uses a configurable Match -> Select (picture) -> Select (written word) progression
  * with non-punitive errorless elimination and temporary step-down fallback on repeated errors.
- * Consolidation rounds re-check words from earlier rounds.
+ * Consolidation rounds re-check words from earlier rounds, with a second illustration of each word.
  */
 object LexiconSessionEngine {
   private val DefaultStepProgression =
@@ -58,6 +58,7 @@ object LexiconSessionEngine {
       DesignPrincipleId.INTRINSIC_MOTIVATION,
       DesignPrincipleId.ACTIVE_DOSAGE,
       DesignPrincipleId.TRANSFER_CO_ENGAGEMENT,
+      DesignPrincipleId.VARIABILITY_INTERLEAVING,
     )
 
   private val LexiconCalibrations =
@@ -68,13 +69,10 @@ object LexiconSessionEngine {
       CalibrationId.DS_SENSORY_COGNITIVE_PACING,
       CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
       CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE,
+      CalibrationId.DS_GRADUATED_VARIABILITY,
     )
 
-  private val BaseDesignIssues =
-    setOf(
-      DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
-      DesignIssue.UNINFORMATIVE_FEEDBACK,
-    )
+  private val BaseDesignIssues = setOf(DesignIssue.UNINFORMATIVE_FEEDBACK)
 
   /**
    * Distinct words in a session of [roundCount] rounds. At least two, so a re-check is never back-to-back.
@@ -133,6 +131,7 @@ object LexiconSessionEngine {
               metadata = metadataFor(theme.id, stepType),
             ),
           options = options,
+          showsAlternateExemplar = index >= newWords.size,
         )
       }
 
@@ -196,7 +195,8 @@ object LexiconSessionEngine {
       return state.copy(isSessionFinished = true)
     }
 
-    // Missed words keep visual support on re-check (calibration.ds_paced_spaced_retrieval).
+    // Missed words keep visual support on re-check (calibration.ds_paced_spaced_retrieval),
+    // and the familiar illustration: no new exemplar before mastery (calibration.ds_graduated_variability).
     // Choosing by first attempt is our inference (Draft), not a sourced finding.
     val nextTargetId = state.rounds[nextIndex].prompt.targetWordId
     val wasMissed =
@@ -204,7 +204,11 @@ object LexiconSessionEngine {
     val updatedRounds =
       if (state.stepDownState.isStepDownActive || wasMissed) {
         state.rounds.mapIndexed { index, existing ->
-          if (index == nextIndex) applyStepDown(existing, state.themeId) else existing
+          if (index == nextIndex) {
+            applyStepDown(existing, state.themeId).copy(showsAlternateExemplar = false)
+          } else {
+            existing
+          }
         }
       } else {
         state.rounds

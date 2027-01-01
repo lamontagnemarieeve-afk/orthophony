@@ -324,6 +324,30 @@ class LexiconSessionEngineTest {
     assertTrue(downgradedWord.options.all { it.showPicture && !it.showWrittenWord })
   }
 
+  @Test
+  fun reChecks_showTheAlternateExemplarOnlyForWordsNotMissed() {
+    val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
+    AVAILABLE_ROUND_COUNTS.forEach { roundCount ->
+      val session =
+        LexiconSessionEngine.createSession(hygiene, Random(20), SessionConfig(roundCount = roundCount))
+      val newWords = LexiconSessionEngine.newWordCount(roundCount)
+      assertEquals(
+        List(roundCount) { it >= newWords },
+        session.rounds.map { it.showsAlternateExemplar },
+      )
+      session.rounds.forEach {
+        assertFalse(DesignIssue.FIXED_STIMULI_NO_VARIABILITY in it.prompt.metadata.knownDesignIssues)
+      }
+    }
+
+    // Round 4 re-checks the word missed in round 1.
+    var state = LexiconSessionEngine.createSession(hygiene, Random(21))
+    val wrong = state.currentRound!!.options.first { it.wordId != state.currentRound!!.prompt.targetWordId }
+    state = LexiconSessionEngine.submitAnswer(state, wrong.wordId).state
+    repeat(3) { state = LexiconSessionEngine.advanceToNextRound(completeCurrentRound(state)) }
+    assertFalse(state.currentRound!!.showsAlternateExemplar)
+  }
+
   private fun triggerStepDownOnCurrentRound(state: LexiconSessionState) =
     generateSequence(state) { current ->
       val round = current.currentRound!!

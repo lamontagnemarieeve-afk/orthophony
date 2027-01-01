@@ -139,6 +139,7 @@ data class LexiconRound(
   val hadIncorrectAttempt: Boolean = false,
   val incorrectAttemptCount: Int = 0,
   val isStepDownApplied: Boolean = false,
+  val showsAlternateExemplar: Boolean = false,
 )
 
 data class LexiconSessionState(
