@@ -379,6 +379,24 @@ class GuessWhoDescribeEngineTest {
   }
 
   @Test
+  fun createSession_showsStarterModelOnArrivalOnlyInAcquisition() {
+    // Null follows the rounds' own metadata (consolidation), so the model waits for a tap.
+    listOf(null, *LearningPhase.entries.toTypedArray()).forEach { phase ->
+      val session =
+        GuessWhoDescribeEngine.createSession(
+          characters,
+          Random(19),
+          sessionConfig = SessionConfig(learningPhase = phase),
+        )
+      session.rounds.forEach { round ->
+        assertEquals("$phase", phase == LearningPhase.ACQUISITION, round.isStarterModelVisible)
+        // The override changes scaffolding only, never recorded metadata.
+        assertEquals(LearningPhase.CONSOLIDATION, round.metadata.learningPhase)
+      }
+    }
+  }
+
+  @Test
   fun starterModel_showAndApplyRespectRoundStateAndClearStaleFeedback() {
     val initial = GuessWhoDescribeEngine.createSession(characters, Random(19))
     assertFalse(initial.currentRound!!.isStarterModelVisible)

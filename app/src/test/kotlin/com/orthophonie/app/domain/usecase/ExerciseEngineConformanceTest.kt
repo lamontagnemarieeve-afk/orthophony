@@ -11,6 +11,7 @@ import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.model.GuessWhoSessionState
 import com.orthophonie.app.domain.model.HairColor
+import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.LexiconSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import org.junit.Assert.assertEquals
@@ -58,12 +59,23 @@ class ExerciseEngineConformanceTest {
   }
 
   @Test
+  fun allActiveEngines_keepStepDownOnInEveryLearningPhase() {
+    LearningPhase.entries.forEach { phase ->
+      engines.forEach { verifyStepDownAndRecovery(it, phase) }
+    }
+  }
+
+  @Test
   fun allActiveEngines_triggerStepDownStayActiveWhenAssistedAndRecoverOnFirstTryWin() {
     engines.forEach { verifyStepDownAndRecovery(it) }
   }
 
-  private fun <S> verifyStepDownAndRecovery(adapter: EngineAdapter<S>) {
-    var session = adapter.create(SessionConfig(roundCount = 6, stepDownErrorThreshold = 2), Random(1234))
+  private fun <S> verifyStepDownAndRecovery(
+    adapter: EngineAdapter<S>,
+    phase: LearningPhase? = null,
+  ) {
+    val config = SessionConfig(roundCount = 6, stepDownErrorThreshold = 2, learningPhase = phase)
+    var session = adapter.create(config, Random(1234))
 
     // Trigger step-down on a round whose successor supports a step-down fallback.
     val triggerRoundIndex = adapter.stepDownTriggerRoundIndex
