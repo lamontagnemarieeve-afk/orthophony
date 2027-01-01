@@ -21,6 +21,8 @@ sealed interface DescriptionGrammarResult {
   ) : DescriptionGrammarResult
 }
 
+private const val STARTER_MODEL_TILE_COUNT = 2
+
 /**
  * Open/Closed extension point for language-specific tile-based morphosyntax rules.
  *
@@ -36,6 +38,10 @@ interface DescriptionGrammar {
 
   /** Returns minimal valid positive clauses for [target], used to build solvable boards. */
   fun simplePositiveCluesFor(target: GuessWhoCharacter): List<List<DescriptionTileId>>
+
+  /** Returns a valid partial starter sequence for [target] matching the language's clause order. */
+  fun starterModelFor(target: GuessWhoCharacter): List<DescriptionTileId> =
+    simplePositiveCluesFor(target).firstOrNull()?.take(STARTER_MODEL_TILE_COUNT).orEmpty()
 }
 
 /**

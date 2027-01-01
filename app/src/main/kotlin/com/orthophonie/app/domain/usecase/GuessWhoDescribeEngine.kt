@@ -50,6 +50,7 @@ object GuessWhoDescribeEngine {
 
   private val DescribeDesignPrinciples =
     setOf(
+      DesignPrincipleId.SCAFFOLDING_FADING,
       DesignPrincipleId.INFORMATIVE_FEEDBACK,
       DesignPrincipleId.INTRINSIC_MOTIVATION,
       DesignPrincipleId.ACTIVE_DOSAGE,
@@ -58,6 +59,8 @@ object GuessWhoDescribeEngine {
 
   private val DescribeCalibrations =
     setOf(
+      CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING,
+      CalibrationId.DS_CLEAR_AUDIO_VISUAL_FEEDBACK,
       CalibrationId.DS_SHORT_PREDICTABLE_DOSAGE,
       CalibrationId.DS_SOCIAL_COMPETENCE_MOTIVATION,
       CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE,
@@ -67,9 +70,6 @@ object GuessWhoDescribeEngine {
     setOf(
       DesignIssue.SHORT_TERM_FLUENCY_TRAP,
       DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
-      // Error KP banners are text-only with no spoken readback or replay button.
-      DesignIssue.UNINFORMATIVE_FEEDBACK,
-      DesignIssue.MISSING_SCAFFOLDING_MODEL,
       DesignIssue.SENSORY_CLUTTER,
     )
 
@@ -170,6 +170,31 @@ object GuessWhoDescribeEngine {
       it.copy(
         selectedTiles = emptyList(),
         lastCheckResult = null,
+      )
+    }
+  }
+
+  fun showStarterModel(state: GuessWhoDescribeSessionState): GuessWhoDescribeSessionState {
+    val round = state.currentRound
+    if (round == null || round.isCompleted) return state
+    return updateCurrentRound(state) {
+      it.copy(isStarterModelVisible = true)
+    }
+  }
+
+  fun applyStarterModel(
+    state: GuessWhoDescribeSessionState,
+    languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(state.languageCode),
+  ): GuessWhoDescribeSessionState {
+    val round = state.currentRound?.takeUnless { it.isCompleted }
+    val starterTiles =
+      round?.let { languagePack.descriptionGrammar.starterModelFor(it.targetCharacter) }.orEmpty()
+    if (starterTiles.isEmpty()) return state
+    return updateCurrentRound(state) {
+      it.copy(
+        selectedTiles = starterTiles,
+        lastCheckResult = null,
+        isStarterModelVisible = true,
       )
     }
   }

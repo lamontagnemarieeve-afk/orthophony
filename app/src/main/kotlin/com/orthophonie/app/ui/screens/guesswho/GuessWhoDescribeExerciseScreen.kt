@@ -78,6 +78,10 @@ internal const val GUESS_WHO_DESCRIBE_LISTEN_TAG = "guess_who_describe_listen"
 internal const val GUESS_WHO_DESCRIBE_NEXT_TAG = "guess_who_describe_next"
 internal const val GUESS_WHO_DESCRIBE_SUMMARY_TAG = "guess_who_describe_summary"
 internal const val GUESS_WHO_DESCRIBE_FEEDBACK_TAG = "guess_who_describe_feedback"
+internal const val GUESS_WHO_DESCRIBE_FEEDBACK_REPLAY_TAG = "guess_who_describe_feedback_replay"
+internal const val GUESS_WHO_DESCRIBE_STARTER_TOGGLE_TAG = "guess_who_describe_starter_toggle"
+internal const val GUESS_WHO_DESCRIBE_STARTER_CARD_TAG = "guess_who_describe_starter_card"
+internal const val GUESS_WHO_DESCRIBE_STARTER_APPLY_TAG = "guess_who_describe_starter_apply"
 
 private val TargetAvatarSize = 96.dp
 private val CandidateAvatarSize = 60.dp
@@ -102,6 +106,16 @@ fun GuessWhoDescribeSessionScreen(
   contentPadding: PaddingValues = PaddingValues(),
   tileBankGroups: List<List<DescriptionTileId>> =
     MorphosyntaxLanguageRegistry.resolve(sessionState.languageCode).descriptionGrammar.tileBankGroups,
+  onShowStarterModel: () -> Unit = {},
+  onApplyStarterModel: () -> Unit = {},
+  starterModelTiles: List<DescriptionTileId> =
+    sessionState.currentRound
+      ?.let { round ->
+        MorphosyntaxLanguageRegistry
+          .resolve(sessionState.languageCode)
+          .descriptionGrammar
+          .starterModelFor(round.targetCharacter)
+      }.orEmpty(),
 ) {
   val spacing = AppTheme.spacing
   val currentRound = sessionState.currentRound
@@ -127,10 +141,13 @@ fun GuessWhoDescribeSessionScreen(
       GuessWhoDescribeRoundContent(
         round = currentRound,
         tileBankGroups = tileBankGroups,
+        starterModelTiles = starterModelTiles,
         speechPrompter = speechPrompter,
         onAppendTile = onAppendTile,
         onRemoveTileAt = onRemoveTileAt,
         onClearTiles = onClearTiles,
+        onShowStarterModel = onShowStarterModel,
+        onApplyStarterModel = onApplyStarterModel,
         onCheckDescription = onCheckDescription,
         onNextRound = onNextRound,
       )
@@ -142,10 +159,13 @@ fun GuessWhoDescribeSessionScreen(
 private fun GuessWhoDescribeRoundContent(
   round: GuessWhoDescribeRound,
   tileBankGroups: List<List<DescriptionTileId>>,
+  starterModelTiles: List<DescriptionTileId>,
   speechPrompter: SpeechPrompter,
   onAppendTile: (DescriptionTileId) -> Unit,
   onRemoveTileAt: (Int) -> Unit,
   onClearTiles: () -> Unit,
+  onShowStarterModel: () -> Unit,
+  onApplyStarterModel: () -> Unit,
   onCheckDescription: () -> Unit,
   onNextRound: () -> Unit,
 ) {
@@ -156,7 +176,6 @@ private fun GuessWhoDescribeRoundContent(
     round.selectedTiles
       .map { stringResource(GuessWhoResourceMapper.tileLabelRes(it)) }
       .joinToString(" ")
-
   LaunchedEffect(round.index, round.isCompleted) {
     if (round.isCompleted && sentenceText.isNotBlank()) {
       speechPrompter.speak(sentenceText)
@@ -213,6 +232,13 @@ private fun GuessWhoDescribeRoundContent(
     onClearTiles = onClearTiles,
   )
 
+  StarterModelSection(
+    round = round,
+    starterTiles = starterModelTiles,
+    onShowStarterModel = onShowStarterModel,
+    onApplyStarterModel = onApplyStarterModel,
+  )
+
   if (!round.isCompleted) {
     TileBankCard(
       tileBankGroups = tileBankGroups,
@@ -222,16 +248,11 @@ private fun GuessWhoDescribeRoundContent(
     )
   }
 
-  round.lastCheckResult?.let { result ->
-    val feedbackText = describeFeedbackText(result, targetName)
-    if (feedbackText != null) {
-      ExerciseFeedbackBanner(
-        text = feedbackText,
-        isPositive = result is DescriptionCheckResult.UniqueMatch,
-        modifier = Modifier.testTag(GUESS_WHO_DESCRIBE_FEEDBACK_TAG),
-      )
-    }
-  }
+  RoundFeedback(
+    round = round,
+    targetName = targetName,
+    speechPrompter = speechPrompter,
+  )
 
   if (round.isCompleted) {
     val nextLabel =
@@ -259,6 +280,65 @@ private fun GuessWhoDescribeRoundContent(
           .testTag(GUESS_WHO_DESCRIBE_CHECK_TAG),
     )
   }
+}
+
+@Composable
+private fun StarterModelSection(
+  round: GuessWhoDescribeRound,
+  starterTiles: List<DescriptionTileId>,
+  onShowStarterModel: () -> Unit,
+  onApplyStarterModel: () -> Unit,
+) {
+  if (round.isCompleted || starterTiles.isEmpty()) return
+  if (round.isStarterModelVisible) {
+    StarterModelCard(
+      starterTiles = starterTiles,
+      onApplyStarterModel = onApplyStarterModel,
+    )
+  } else {
+    val toggleCd = stringResource(R.string.guess_who_describe_starter_toggle_cd)
+    OutlinedButton(
+      onClick = onShowStarterModel,
+      shape = MaterialTheme.shapes.medium,
+      modifier =
+        Modifier
+          .heightIn(min = AppTheme.spacing.minTouchTarget)
+          .testTag(GUESS_WHO_DESCRIBE_STARTER_TOGGLE_TAG)
+          .semantics { contentDescription = toggleCd },
+    ) {
+      Text(
+        text = stringResource(R.string.guess_who_describe_starter_toggle),
+        style = MaterialTheme.typography.labelLarge,
+      )
+    }
+  }
+}
+
+/** Check-result banner; errors are also read aloud and can be replayed. */
+@Composable
+private fun RoundFeedback(
+  round: GuessWhoDescribeRound,
+  targetName: String,
+  speechPrompter: SpeechPrompter,
+) {
+  val result = round.lastCheckResult ?: return
+  val feedbackText = describeFeedbackText(result, targetName) ?: return
+  val isPositive = result is DescriptionCheckResult.UniqueMatch
+  val isError = !isPositive && result !is DescriptionCheckResult.Empty
+
+  LaunchedEffect(round.index, round.incorrectAttemptCount, result) {
+    if (isError) speechPrompter.speak(feedbackText)
+  }
+
+  ExerciseFeedbackBanner(
+    text = feedbackText,
+    isPositive = isPositive,
+    modifier = Modifier.testTag(GUESS_WHO_DESCRIBE_FEEDBACK_TAG),
+    onReplayClick = if (isError) ({ speechPrompter.speak(feedbackText) }) else null,
+    replayContentDescription =
+      if (isError) stringResource(R.string.guess_who_describe_feedback_replay_cd) else null,
+    replayTestTag = if (isError) GUESS_WHO_DESCRIBE_FEEDBACK_REPLAY_TAG else null,
+  )
 }
 
 @Composable
@@ -511,6 +591,89 @@ private fun SentenceBuilderCard(
   }
 }
 
+@Composable
+private fun StarterTileChip(tileId: DescriptionTileId) {
+  val spacing = AppTheme.spacing
+  val (containerColor, contentColor) = tileColorsFor(tileId.role)
+  Surface(
+    shape = MaterialTheme.shapes.medium,
+    color = containerColor,
+    contentColor = contentColor,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+  ) {
+    Row(
+      modifier = Modifier.padding(horizontal = spacing.sm, vertical = spacing.xs),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+    ) {
+      TilePictogramIcon(
+        tileId = tileId,
+        contentColor = contentColor,
+      )
+      Text(
+        text = stringResource(GuessWhoResourceMapper.tileLabelRes(tileId)),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Medium,
+      )
+    }
+  }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StarterModelCard(
+  starterTiles: List<DescriptionTileId>,
+  onApplyStarterModel: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  val spacing = AppTheme.spacing
+  val applyCd = stringResource(R.string.guess_who_describe_starter_apply_cd)
+  OutlinedCard(
+    modifier =
+      modifier
+        .fillMaxWidth()
+        .testTag(GUESS_WHO_DESCRIBE_STARTER_CARD_TAG),
+    shape = MaterialTheme.shapes.medium,
+    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+    colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+  ) {
+    Column(
+      modifier =
+        Modifier
+          .fillMaxWidth()
+          .padding(spacing.md),
+      verticalArrangement = Arrangement.spacedBy(spacing.sm),
+    ) {
+      Text(
+        text = stringResource(R.string.guess_who_describe_starter_title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+      FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+        verticalArrangement = Arrangement.spacedBy(spacing.xs),
+        modifier = Modifier.fillMaxWidth(),
+      ) {
+        starterTiles.forEach { StarterTileChip(it) }
+      }
+      FilledTonalButton(
+        onClick = onApplyStarterModel,
+        shape = MaterialTheme.shapes.medium,
+        modifier =
+          Modifier
+            .heightIn(min = spacing.minTouchTarget)
+            .testTag(GUESS_WHO_DESCRIBE_STARTER_APPLY_TAG)
+            .semantics { contentDescription = applyCd },
+      ) {
+        Text(
+          text = stringResource(R.string.guess_who_describe_starter_apply),
+          style = MaterialTheme.typography.labelLarge,
+        )
+      }
+    }
+  }
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TileBankCard(
@@ -565,7 +728,6 @@ private fun WordTileChip(
   modifier: Modifier = Modifier,
 ) {
   val spacing = AppTheme.spacing
-  val pictogram = GuessWhoResourceMapper.tilePictogram(tileId)
   val (containerColor, contentColor) = tileColorsFor(tileId.role)
 
   Surface(
@@ -585,30 +747,41 @@ private fun WordTileChip(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-      val iconModifier =
-        Modifier
-          .size(TilePictogramSize)
-          .testTag("$GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX${tileId.name}")
-      if (pictogram.preserveColors) {
-        Image(
-          painter = painterResource(pictogram.iconRes),
-          contentDescription = null,
-          modifier = iconModifier,
-        )
-      } else {
-        Icon(
-          painter = painterResource(pictogram.iconRes),
-          contentDescription = null,
-          tint = contentColor,
-          modifier = iconModifier,
-        )
-      }
+      TilePictogramIcon(
+        tileId = tileId,
+        contentColor = contentColor,
+        modifier = Modifier.testTag("$GUESS_WHO_DESCRIBE_TILE_ICON_TAG_PREFIX${tileId.name}"),
+      )
       Text(
         text = label,
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.Medium,
       )
     }
+  }
+}
+
+@Composable
+private fun TilePictogramIcon(
+  tileId: DescriptionTileId,
+  contentColor: Color,
+  modifier: Modifier = Modifier,
+) {
+  val pictogram = GuessWhoResourceMapper.tilePictogram(tileId)
+  val iconModifier = modifier.size(TilePictogramSize)
+  if (pictogram.preserveColors) {
+    Image(
+      painter = painterResource(pictogram.iconRes),
+      contentDescription = null,
+      modifier = iconModifier,
+    )
+  } else {
+    Icon(
+      painter = painterResource(pictogram.iconRes),
+      contentDescription = null,
+      tint = contentColor,
+      modifier = iconModifier,
+    )
   }
 }
 

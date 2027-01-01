@@ -15,11 +15,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -40,29 +43,60 @@ fun ExerciseFeedbackBanner(
   text: String,
   isPositive: Boolean,
   modifier: Modifier = Modifier,
+  onReplayClick: (() -> Unit)? = null,
+  replayContentDescription: String? = null,
+  replayTestTag: String? = null,
 ) {
   val spacing = AppTheme.spacing
+  val (containerColor, contentColor) =
+    with(MaterialTheme.colorScheme) {
+      if (isPositive) primaryContainer to onPrimaryContainer else secondaryContainer to onSecondaryContainer
+    }
   Surface(
     modifier = modifier.fillMaxWidth(),
     shape = MaterialTheme.shapes.medium,
-    color =
-      if (isPositive) {
-        MaterialTheme.colorScheme.primaryContainer
-      } else {
-        MaterialTheme.colorScheme.secondaryContainer
-      },
-    contentColor =
-      if (isPositive) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-      } else {
-        MaterialTheme.colorScheme.onSecondaryContainer
-      },
+    color = containerColor,
+    contentColor = contentColor,
   ) {
-    Text(
-      text = text,
-      style = MaterialTheme.typography.titleMedium,
-      modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
-    )
+    if (onReplayClick == null) {
+      Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(horizontal = spacing.md, vertical = spacing.sm),
+      )
+    } else {
+      Row(
+        modifier =
+          Modifier
+            .fillMaxWidth()
+            .padding(start = spacing.md, end = spacing.xs, top = spacing.xs, bottom = spacing.xs),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+      ) {
+        Text(
+          text = text,
+          style = MaterialTheme.typography.titleMedium,
+          modifier =
+            Modifier
+              .weight(1f)
+              .padding(vertical = spacing.xs),
+        )
+        IconButton(
+          onClick = onReplayClick,
+          colors = IconButtonDefaults.iconButtonColors(contentColor = contentColor),
+          modifier =
+            Modifier
+              .widthIn(min = spacing.minTouchTarget)
+              .heightIn(min = spacing.minTouchTarget)
+              .then(if (replayTestTag != null) Modifier.testTag(replayTestTag) else Modifier),
+        ) {
+          Icon(
+            painter = painterResource(R.drawable.ic_speaker),
+            contentDescription = replayContentDescription,
+          )
+        }
+      }
+    }
   }
 }
 

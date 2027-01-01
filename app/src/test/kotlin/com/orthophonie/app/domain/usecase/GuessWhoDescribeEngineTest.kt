@@ -12,6 +12,7 @@ import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
+import com.orthophonie.app.domain.model.GuessWhoDescribeRound
 import com.orthophonie.app.domain.model.GuessWhoDescribeStepType
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.IcfDimension
@@ -22,8 +23,14 @@ import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.SupportModality
 import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
+import com.orthophonie.app.domain.morphosyntax.DescriptionGrammar
+import com.orthophonie.app.domain.morphosyntax.DescriptionGrammarResult
+import com.orthophonie.app.domain.morphosyntax.FrenchMorphosyntaxPack
+import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
+import com.orthophonie.app.domain.morphosyntax.VoiceTraitParser
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
@@ -32,6 +39,35 @@ class GuessWhoDescribeEngineTest {
   private val characters = BuiltInGuessWhoCatalog.getCharacters()
 
   private fun character(id: GuessWhoCharacterId): GuessWhoCharacter = characters.first { it.id == id }
+
+  private fun assertDescribeMetadata(round: GuessWhoDescribeRound) {
+    val metadata = round.metadata
+    assertEquals(PillarId.MORPHOSYNTAX, metadata.pillarId)
+    assertEquals(TargetId.EXPRESSIVE_ATTRIBUTE_DESCRIPTION, metadata.targetId)
+    assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
+    assertEquals(InteractionPrimitive.SEQUENCE_ORDERING, metadata.primitiveId)
+    assertEquals(LearningPhase.CONSOLIDATION, metadata.learningPhase)
+    assertFalse(DesignIssue.UNINFORMATIVE_FEEDBACK in metadata.knownDesignIssues)
+    assertFalse(DesignIssue.MISSING_SCAFFOLDING_MODEL in metadata.knownDesignIssues)
+    assertTrue(DesignIssue.SENSORY_CLUTTER in metadata.knownDesignIssues)
+    assertFalse(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
+    assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
+    assertTrue(DesignPrincipleId.SCAFFOLDING_FADING in metadata.designPrincipleIds)
+    assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
+    assertTrue(CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING in metadata.calibrationIds)
+    assertTrue(CalibrationId.DS_CLEAR_AUDIO_VISUAL_FEEDBACK in metadata.calibrationIds)
+    assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)
+    val expectedPrompt =
+      if (round.stepType == GuessWhoDescribeStepType.SIMPLE_CLAUSE) {
+        CarryoverPromptId.GUESS_WHO_PARTNER_DESCRIBE_TURN
+      } else {
+        CarryoverPromptId.GUESS_WHO_NEGATION_PLAY
+      }
+    assertEquals(expectedPrompt, CarryoverPromptCatalog.findById(metadata.generalizationPromptId))
+    assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
+    assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
+    assertTrue(SupportModality.ORTHOGRAPHIC_PRINT in metadata.modalityIds)
+  }
 
   @Test
   fun createSession_buildsSixRoundsWithValidMetadataAndCandidateInvariants() {
@@ -71,28 +107,7 @@ class GuessWhoDescribeEngineTest {
       )
       assertTrue(round.targetCharacter in round.candidates)
 
-      val metadata = round.metadata
-      assertEquals(PillarId.MORPHOSYNTAX, metadata.pillarId)
-      assertEquals(TargetId.EXPRESSIVE_ATTRIBUTE_DESCRIPTION, metadata.targetId)
-      assertEquals(InteractionTier.INDEPENDENT_APP_VERIFIABLE, metadata.interactionTier)
-      assertEquals(InteractionPrimitive.SEQUENCE_ORDERING, metadata.primitiveId)
-      assertEquals(LearningPhase.CONSOLIDATION, metadata.learningPhase)
-      assertTrue(DesignIssue.MISSING_SCAFFOLDING_MODEL in metadata.knownDesignIssues)
-      assertTrue(DesignIssue.SENSORY_CLUTTER in metadata.knownDesignIssues)
-      assertFalse(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
-      assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
-      assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
-      assertTrue(CalibrationId.DS_PARTNER_GENERALIZATION_BRIDGE in metadata.calibrationIds)
-      val expectedPrompt =
-        if (round.stepType == GuessWhoDescribeStepType.SIMPLE_CLAUSE) {
-          CarryoverPromptId.GUESS_WHO_PARTNER_DESCRIBE_TURN
-        } else {
-          CarryoverPromptId.GUESS_WHO_NEGATION_PLAY
-        }
-      assertEquals(expectedPrompt, CarryoverPromptCatalog.findById(metadata.generalizationPromptId))
-      assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
-      assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
-      assertTrue(SupportModality.ORTHOGRAPHIC_PRINT in metadata.modalityIds)
+      assertDescribeMetadata(round)
     }
   }
 
@@ -361,6 +376,62 @@ class GuessWhoDescribeEngineTest {
     state = GuessWhoDescribeEngine.advanceToNextRound(state)
     assertTrue(state.currentRound!!.isStepDownApplied)
     assertTrue(state.currentRound!!.isStarterModelVisible)
+  }
+
+  @Test
+  fun starterModel_showAndApplyRespectRoundStateAndClearStaleFeedback() {
+    val initial = GuessWhoDescribeEngine.createSession(characters, Random(19))
+    assertFalse(initial.currentRound!!.isStarterModelVisible)
+
+    // showStarterModel reveals the model once and is a no-op when already visible.
+    val shown = GuessWhoDescribeEngine.showStarterModel(initial)
+    assertTrue(shown.currentRound!!.isStarterModelVisible)
+    assertEquals(shown, GuessWhoDescribeEngine.showStarterModel(shown))
+
+    // Trigger a failing check result, then applyStarterModel populates starter tiles and clears feedback.
+    val failed =
+      GuessWhoDescribeEngine
+        .submitDescription(
+          GuessWhoDescribeEngine.appendTile(shown, DescriptionTileId.VERB_HAS),
+        ).state
+    assertTrue(failed.currentRound!!.lastCheckResult is DescriptionCheckResult.SyntaxProblem)
+
+    val applied = GuessWhoDescribeEngine.applyStarterModel(failed)
+    val expectedStarter =
+      FrenchMorphosyntaxPack.descriptionGrammar.starterModelFor(applied.currentRound!!.targetCharacter)
+    assertTrue(expectedStarter.isNotEmpty())
+    assertEquals(expectedStarter, applied.currentRound!!.selectedTiles)
+    assertNull(applied.currentRound!!.lastCheckResult)
+    assertTrue(applied.currentRound!!.isStarterModelVisible)
+
+    // Empty starter model is a no-op.
+    val emptyPack =
+      object : MorphosyntaxLanguagePack {
+        override val languageCode: String = "xx-empty"
+        override val defaultSpeechLocale: String = "fr-FR"
+        override val descriptionGrammar: DescriptionGrammar =
+          object : DescriptionGrammar {
+            override val tileBankGroups: List<List<DescriptionTileId>> = emptyList()
+
+            override fun validate(tiles: List<DescriptionTileId>): DescriptionGrammarResult =
+              DescriptionGrammarResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_SUBJECT)
+
+            override fun simplePositiveCluesFor(target: GuessWhoCharacter): List<List<DescriptionTileId>> = emptyList()
+          }
+        override val voiceTraitParser: VoiceTraitParser = FrenchMorphosyntaxPack.voiceTraitParser
+      }
+    assertEquals(applied, GuessWhoDescribeEngine.applyStarterModel(applied, emptyPack))
+
+    // Completed round ignores both showStarterModel and applyStarterModel.
+    var completed = GuessWhoDescribeEngine.clearTiles(initial)
+    val round = completed.currentRound!!
+    uniqueDescriptionFor(round.targetCharacter, round.candidates).forEach { tile ->
+      completed = GuessWhoDescribeEngine.appendTile(completed, tile)
+    }
+    completed = GuessWhoDescribeEngine.submitDescription(completed).state
+    assertTrue(completed.currentRound!!.isCompleted)
+    assertEquals(completed, GuessWhoDescribeEngine.showStarterModel(completed))
+    assertEquals(completed, GuessWhoDescribeEngine.applyStarterModel(completed))
   }
 
   private fun uniqueDescriptionFor(
