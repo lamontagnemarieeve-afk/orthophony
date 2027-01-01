@@ -32,8 +32,10 @@ import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.components.CARRYOVER_SKIP_BUTTON_TAG
 import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
+import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.lexicon.LEXICON_FEEDBACK_REPLAY_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_LISTEN_BUTTON_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_NEXT_BUTTON_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_OPTION_TAG_PREFIX
@@ -77,7 +79,7 @@ class LexiconExerciseScreenTest {
     composeTestRule.onNodeWithText(hygieneTitle).assertIsDisplayed()
 
     val startHygiene = composeTestRule.activity.getString(R.string.lexicon_start_theme, 3)
-    composeTestRule.onNodeWithText(startHygiene).assertHeightIsAtLeast(48.dp)
+    composeTestRule.onAllNodesWithText(startHygiene).onFirst().assertHeightIsAtLeast(48.dp)
   }
 
   @Test
@@ -85,12 +87,22 @@ class LexiconExerciseScreenTest {
     val hygiene = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
     var sessionState by mutableStateOf(LexiconSessionEngine.createSession(hygiene, Random(42)))
 
+    val spoken = mutableListOf<String>()
+    val recordingPrompter =
+      object : SpeechPrompter {
+        override val isAvailable: Boolean = true
+
+        override fun speak(text: String) {
+          spoken += text
+        }
+      }
+
     composeTestRule.setContent {
       AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
         Box(modifier = Modifier.size(width = 1280.dp, height = 800.dp)) {
           LexiconSessionScreen(
             sessionState = sessionState,
-            speechPrompter = NoOpSpeechPrompter,
+            speechPrompter = recordingPrompter,
             onSelectOption = { wordId ->
               sessionState = LexiconSessionEngine.submitAnswer(sessionState, wordId).state
             },
@@ -116,8 +128,21 @@ class LexiconExerciseScreenTest {
     val firstDistractor = firstRound.options.first { it.wordId != firstRound.prompt.targetWordId }.wordId
     composeTestRule.onNodeWithTag("$LEXICON_OPTION_TAG_PREFIX${firstDistractor.name}").performClick()
 
-    val retryText = composeTestRule.activity.getString(R.string.lexicon_feedback_retry)
+    val retryText =
+      composeTestRule.activity.getString(
+        R.string.lexicon_feedback_retry,
+        composeTestRule.activity.getString(LexiconResourceMapper.wordResources(firstDistractor).labelRes),
+        composeTestRule.activity.getString(
+          LexiconResourceMapper.wordResources(firstRound.prompt.targetWordId).labelRes,
+        ),
+      )
     composeTestRule.onNodeWithText(retryText).assertIsDisplayed()
+    composeTestRule.runOnIdle { assertEquals(retryText, spoken.last()) }
+    composeTestRule
+      .onNodeWithTag(LEXICON_FEEDBACK_REPLAY_TAG)
+      .assertHeightIsAtLeast(48.dp)
+      .performClick()
+    composeTestRule.runOnIdle { assertEquals(listOf(retryText, retryText), spoken.takeLast(2)) }
     composeTestRule
       .onNodeWithTag("$LEXICON_OPTION_TAG_PREFIX${firstDistractor.name}")
       .assertIsNotEnabled()
@@ -131,6 +156,7 @@ class LexiconExerciseScreenTest {
         .performClick()
       composeTestRule
         .onNodeWithTag(LEXICON_NEXT_BUTTON_TAG)
+        .performScrollTo()
         .assertIsDisplayed()
         .assertHeightIsAtLeast(48.dp)
         .performClick()

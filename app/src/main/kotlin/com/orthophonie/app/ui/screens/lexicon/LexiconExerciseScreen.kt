@@ -70,6 +70,7 @@ internal const val LEXICON_NEXT_BUTTON_TAG = "lexicon_next_button"
 internal const val LEXICON_OPTION_TAG_PREFIX = "lexicon_option_"
 internal const val LEXICON_SUMMARY_TAG = "lexicon_summary"
 internal const val LEXICON_WRITTEN_FALLBACK_TAG = "lexicon_written_fallback"
+internal const val LEXICON_FEEDBACK_REPLAY_TAG = "lexicon_feedback_replay"
 
 private val PromptImageSize = 112.dp
 private val OptionImageSize = 84.dp
@@ -349,7 +350,6 @@ private fun LexiconRoundContent(
   ) { option, itemModifier ->
     val isEliminated = option.wordId in round.eliminatedOptionIds
     val isWinningCard = round.isCompleted && option.wordId == round.prompt.targetWordId
-    val optionLabel = stringResource(LexiconResourceMapper.wordResources(option.wordId).labelRes)
 
     LexiconOptionCard(
       option = option,
@@ -357,23 +357,14 @@ private fun LexiconRoundContent(
       isEliminated = isEliminated,
       isWinningCard = isWinningCard,
       enabled = !round.isCompleted && !isEliminated,
-      onClick = {
-        if (option.wordId != round.prompt.targetWordId) {
-          speechPrompter.speak(targetWordLabel)
-        } else {
-          speechPrompter.speak(optionLabel)
-        }
-        onSelectOption(option.wordId)
-      },
+      onClick = { onSelectOption(option.wordId) },
       modifier = itemModifier.testTag("$LEXICON_OPTION_TAG_PREFIX${option.wordId.name}"),
     )
   }
 
+  LexiconFeedback(round = round, targetWordLabel = targetWordLabel, speechPrompter = speechPrompter)
+
   if (round.isCompleted) {
-    ExerciseFeedbackBanner(
-      text = stringResource(R.string.lexicon_feedback_correct, targetWordLabel),
-      isPositive = true,
-    )
     val nextLabel =
       if (round.index + 1 >= round.totalRounds) {
         stringResource(R.string.lexicon_finish_session)
@@ -388,12 +379,45 @@ private fun LexiconRoundContent(
           .fillMaxWidth()
           .testTag(LEXICON_NEXT_BUTTON_TAG),
     )
-  } else if (round.hadIncorrectAttempt) {
-    ExerciseFeedbackBanner(
-      text = stringResource(R.string.lexicon_feedback_retry),
-      isPositive = false,
-    )
   }
+}
+
+/** Result banner, read aloud and replayable; a miss names both the picked word and the one to find. */
+@Composable
+private fun LexiconFeedback(
+  round: LexiconRound,
+  targetWordLabel: String,
+  speechPrompter: SpeechPrompter,
+) {
+  // The set keeps insertion order, so the last element is the latest miss.
+  val missedId = round.eliminatedOptionIds.lastOrNull()
+  val text =
+    when {
+      round.isCompleted -> {
+        stringResource(R.string.lexicon_feedback_correct, targetWordLabel)
+      }
+
+      missedId != null -> {
+        val missedLabel = stringResource(LexiconResourceMapper.wordResources(missedId).labelRes)
+        stringResource(R.string.lexicon_feedback_retry, missedLabel, targetWordLabel)
+      }
+
+      else -> {
+        return
+      }
+    }
+
+  LaunchedEffect(round.index, round.incorrectAttemptCount, round.isCompleted) {
+    speechPrompter.speak(text)
+  }
+
+  ExerciseFeedbackBanner(
+    text = text,
+    isPositive = round.isCompleted,
+    onReplayClick = { speechPrompter.speak(text) },
+    replayContentDescription = stringResource(R.string.lexicon_feedback_replay_cd),
+    replayTestTag = LEXICON_FEEDBACK_REPLAY_TAG,
+  )
 }
 
 @Composable
