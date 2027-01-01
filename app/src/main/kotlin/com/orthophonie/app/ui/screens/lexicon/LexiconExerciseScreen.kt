@@ -262,7 +262,7 @@ private fun LexiconRoundContent(
       ) {
         if (stepType.promptShowsPicture) {
           Image(
-            painter = painterResource(targetWordRes.illustrationRes),
+            painter = painterResource(targetWordRes.illustration(round.showsAlternateExemplar)),
             contentDescription = stringResource(R.string.lexicon_word_card_cd, targetWordLabel),
             modifier = Modifier.size(PromptImageSize),
           )
@@ -353,6 +353,7 @@ private fun LexiconRoundContent(
 
     LexiconOptionCard(
       option = option,
+      showsAlternateExemplar = round.showsAlternateExemplar,
       isEliminated = isEliminated,
       isWinningCard = isWinningCard,
       enabled = !round.isCompleted && !isEliminated,
@@ -398,6 +399,7 @@ private fun LexiconRoundContent(
 @Composable
 private fun LexiconOptionCard(
   option: LexiconOption,
+  showsAlternateExemplar: Boolean,
   isEliminated: Boolean,
   isWinningCard: Boolean,
   enabled: Boolean,
@@ -454,7 +456,7 @@ private fun LexiconOptionCard(
     ) {
       if (option.showPicture) {
         Image(
-          painter = painterResource(wordRes.illustrationRes),
+          painter = painterResource(wordRes.illustration(showsAlternateExemplar)),
           contentDescription = null,
           modifier = Modifier.size(OptionImageSize),
         )
