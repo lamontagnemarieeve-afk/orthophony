@@ -29,6 +29,8 @@ All tests and Android Lint warnings/errors must pass cleanly (CI-ready). Never s
 - **Code Style:** Follow `.editorconfig` (2-space indentation for `.kt`/`.kts`, 4-space for `.xml`, `max_line_length = 120`, UTF-8, LF) and `.gitattributes` (LF default, CRLF for `.bat`/`.cmd`). Also matches `kotlin.code.style=official` naming/layout conventions and `.idea/codeStyles/Project.xml`.
 - **Localization:** Primary target language is **French (`fr`)** as the unqualified default in `res/values/strings.xml` (`tools:locale="fr"` paired with `unqualifiedResLocale=fr` in `res/resources.properties` and `generateLocaleConfig = true`). Never hardcode display strings in Kotlin/Compose. Add new languages via `res/values-<lang>/strings.xml`—`LocalizationCompletenessTest` and Android Lint enforce completeness, placeholder parity, plurals, and accessibility checks.
 
+- **Personas:** Before designing a user-facing feature, check `docs/ontology/personas.md` and state which `persona.*` it serves (person in care, caregiver, orthophonist) and what value it adds.
+
 ## Dependency Governance
 - Manage all dependencies and plugin versions centrally in `gradle/libs.versions.toml`.
 - **Ask before adding any new dependency.** Before requesting approval, provide a short evaluation:

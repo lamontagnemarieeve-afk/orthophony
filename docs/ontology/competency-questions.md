@@ -4,6 +4,15 @@ Competency Questions define the functional scope of the OrthophonApp ontology. E
 
 ---
 
+## 0. Personas & Value
+
+- **CQ-PER-01:** Which `persona.*` in [`personas.md`](personas.md) does a feature serve, and what value does it add for them?
+- **CQ-PER-02:** Can that value be delivered offline on one device, or does it need a trust boundary (export, sync) and a STRIDE analysis?
+- **CQ-PER-03:** What can a caregiver or *orthophoniste* see about current status and progress without collecting PII or presenting descriptive counts as clinical measures?
+- **CQ-PER-04:** Can a caregiver or *orthophoniste* see which reference in [`sources.md`](sources.md) supports an activity, in wording suited to them and with its `Draft` or `Clinically Verified` status?
+
+---
+
 ## 1. Clinical Scope & WHO ICF (*CIF*) Grounding
 
 - **CQ-CLIN-01:** Which clinical pillars of *orthophonie* are relevant to pediatric Down syndrome (*trisomie 21*), and what are their canonical French (`fr`) terms?
