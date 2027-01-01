@@ -2,6 +2,8 @@
 
 Android speech-therapy (*orthophonie*) app built with Kotlin, Jetpack Compose, and Material 3.
 
+It serves the person in care, their caregivers and their *orthophoniste*: see [personas](docs/ontology/personas.md). Domain terms and clinical sources live in [`docs/ontology/`](docs/ontology/README.md).
+
 ## Features in This Setup
 - **Adaptive Material 3 Navigation Shell** (`AppNavigationShell`):
   - **Phones (`< 600dp`)**: Bottom `NavigationBar` + centered top app bar.

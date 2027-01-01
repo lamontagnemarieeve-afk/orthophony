@@ -11,6 +11,11 @@ Every clinical profile claim, ICF mapping, and therapeutic construct in [`concep
 - **Role in Ontology:** Biopsychosocial structure separating *Body Functions & Structures*, *Activities & Participation*, *Environmental Factors*, and *Personal Factors*.
 - **Used by:** `icf.*`, `pillar.*`.
 
+### `SRC-ASHA-SOP`
+- **Source:** American Speech-Language-Hearing Association (2016) — [*Scope of Practice in Speech-Language Pathology*](https://www.asha.org/policy/sp2016-00343/).
+- **Role in Ontology:** States that the overall objective of services is to optimize the ability to communicate and swallow, thereby improving quality of life; includes counseling and educating families and caregivers.
+- **Used by:** `persona.person_in_care`.
+
 ### `SRC-RONDAL-2013`
 - **Source:** Jean-Adolphe Rondal — *La réhabilitation du langage dans la trisomie 21 : théorie et praxis* (Orthoédition, 2013); foundational companion work: *Le développement du langage chez l'enfant trisomique 21 : Manuel pratique d'aide et d'intervention* (Mardaga).
 - **Role in Ontology:** Primary francophone *orthophonie* and psycholinguistic reference for Down syndrome (*trisomie 21*): documents the expressive-receptive gap, persistent morphosyntactic vulnerability, phonological/oromotor hypotonia factors, developmental sequencing, concrete functional lexicon with varied visual referents, parental guidance, and multimodal/sign-supported communication.

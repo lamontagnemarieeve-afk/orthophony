@@ -4,6 +4,8 @@ This document is the canonical conceptual map for OrthophonApp (`Draft` and `Cli
 
 ---
 
+Who the app serves (`persona.*`) is defined in [`personas.md`](personas.md).
+
 ## 1. Conceptual Relationship Overview
 
 ```mermaid
