@@ -209,6 +209,6 @@ Engineering defaults implementing §9.1 and §10.2, **to be validated by a quali
 | Errorless elimination of wrong choices | On | On | On |
 | Accessibility and sensory accommodations | On | On | On |
 
-Serial recall (`target.vwm_visual_anchored_span`) tags its two-item rounds without a distractor as acquisition and the others as consolidation. Its 2 to 3 item ladder is a `Draft` engineering preset, not a clinical threshold; word length is not controlled. Evidence shows small proximal gains and limited transfer ([`SRC-DANIELSSON-2015`](target-catalog.md#src-danielsson-2015)), so present it as memory practice paired with its caregiver card, not as a general cognitive treatment.
+Serial recall (`target.vwm_visual_anchored_span`) tags its two-item rounds without a distractor as acquisition and the others as consolidation. Its 2 to 3 item ladder is a `Draft` engineering preset, not a clinical threshold; word length is not controlled. So is the 1 s of silence the screen leaves around each spoken word. The exercise needs a French voice and does not open without one. Evidence shows small proximal gains and limited transfer ([`SRC-DANIELSSON-2015`](target-catalog.md#src-danielsson-2015)), so present it as memory practice paired with its caregiver card, not as a general cognitive treatment.
 
 No prompt fading applies yet. A session may override the phase; otherwise each round's tagged `learningPhase` decides.

@@ -418,4 +418,27 @@
     <string name="carryover_guess_who_describe_model">Montrez d’abord votre tour : « J’ai choisi… cheveux blonds et lunettes ! » Puis inversez : « À toi ! Fais-moi deviner. »</string>
     <string name="carryover_guess_who_describe_pause">Laissez l’enfant donner son indice à sa façon (image, geste, signe, mot ou phrase) sans deviner trop vite.</string>
     <string name="carryover_guess_who_describe_recast">Jouez le jeu en devinant, puis reformulez naturellement : « Oh, je crois que c’est Emma : elle porte des lunettes ! »</string>
+
+    <!-- Verbal working memory: visually anchored span -->
+    <string name="exercises_open_memory">Commencer</string>
+    <string name="memory_span_back">Retour aux domaines</string>
+    <string name="memory_span_progress">Série %1$d sur %2$d</string>
+    <string name="memory_span_instruction">Regarde et écoute, puis touche les images dans le même ordre.</string>
+    <string name="memory_span_listen">Écouter les mots</string>
+    <string name="memory_span_listening">Écoute bien…</string>
+    <string name="memory_span_answer_instruction">Touche les images dans l’ordre.</string>
+    <string name="memory_span_replay">Réécouter</string>
+    <string name="memory_span_slot_empty_cd">Position %1$d, vide</string>
+    <string name="memory_span_slot_filled_cd">Position %1$d, %2$s</string>
+    <string name="memory_span_placed_card_cd">%1$s, déjà placé</string>
+    <string name="memory_span_retry_first">Presque ! Écoute bien le 1er mot.</string>
+    <string name="memory_span_retry_later">Presque ! Écoute bien le %1$de mot.</string>
+    <string name="memory_span_success">Bravo ! Dans l’ordre : %1$s.</string>
+    <string name="memory_span_next">Série suivante</string>
+    <string name="memory_span_finish">Terminer</string>
+    <string name="memory_span_summary_title">Séance terminée</string>
+    <string name="memory_span_summary_subtitle">Séries terminées : %1$d</string>
+    <string name="memory_span_restart">Recommencer</string>
+    <string name="memory_span_no_voice">La voix française n’est pas disponible sur cet appareil. Cette activité a besoin d’entendre les mots.</string>
+    <string name="memory_span_no_voice_help">Pour les adultes : installez une voix française dans les réglages de synthèse vocale de l’appareil, puis relancez l’application.</string>
 </resources>
