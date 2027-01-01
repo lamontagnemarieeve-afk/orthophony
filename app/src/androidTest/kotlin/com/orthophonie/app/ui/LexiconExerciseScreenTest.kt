@@ -76,7 +76,7 @@ class LexiconExerciseScreenTest {
     val hygieneTitle = composeTestRule.activity.getString(R.string.lexicon_theme_hygiene_title)
     composeTestRule.onNodeWithText(hygieneTitle).assertIsDisplayed()
 
-    val startHygiene = composeTestRule.activity.getString(R.string.lexicon_start_theme, 6)
+    val startHygiene = composeTestRule.activity.getString(R.string.lexicon_start_theme, 3)
     composeTestRule.onNodeWithText(startHygiene).assertHeightIsAtLeast(48.dp)
   }
 
@@ -211,7 +211,8 @@ class LexiconExerciseScreenTest {
     AVAILABLE_ROUND_COUNTS.forEach { count ->
       composeTestRule.runOnIdle { selectedRoundCount = count }
 
-      val startLabel = composeTestRule.activity.getString(R.string.lexicon_start_theme, count)
+      val wordCount = LexiconSessionEngine.newWordCount(count)
+      val startLabel = composeTestRule.activity.getString(R.string.lexicon_start_theme, wordCount)
       composeTestRule
         .onAllNodesWithText(startLabel)
         .onFirst()

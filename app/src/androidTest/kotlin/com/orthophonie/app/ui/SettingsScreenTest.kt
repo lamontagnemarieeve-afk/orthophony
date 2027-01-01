@@ -97,7 +97,7 @@ class SettingsScreenTest {
     composeTestRule.onNodeWithTag(EXERCISES_OPEN_LEXICON_TAG).performClick()
     composeTestRule.onNodeWithTag(SESSION_LENGTH_SELECTOR_TAG).assertDoesNotExist()
 
-    val startLabel = composeTestRule.activity.getString(R.string.lexicon_start_theme, 3)
+    val startLabel = composeTestRule.activity.getString(R.string.lexicon_start_theme, 2)
     composeTestRule
       .onAllNodesWithText(startLabel)
       .onFirst()

@@ -200,9 +200,9 @@ private fun LexiconThemeCard(
         )
       }
     }
-    val roundCount = selectedRoundCount.coerceAtMost(theme.words.size)
+    val wordCount = LexiconSessionEngine.newWordCount(selectedRoundCount.coerceAtMost(theme.words.size))
     AppPrimaryButton(
-      text = stringResource(R.string.lexicon_start_theme, roundCount),
+      text = stringResource(R.string.lexicon_start_theme, wordCount),
       onClick = onStart,
       modifier = Modifier.fillMaxWidth(),
     )
