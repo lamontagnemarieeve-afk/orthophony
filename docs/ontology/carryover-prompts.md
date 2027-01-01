@@ -64,6 +64,7 @@ Covers all active `Clinically Verified` targets in [`concepts.md`](concepts.md#8
 | `target.lexical_matching` | `theme.hygiene` | [`prompt.daily_hygiene_naming`](#promptdaily_hygiene_naming) | Nommer en geste pendant la toilette | `Draft` |
 | `target.receptive_word_selection` | `theme.hygiene` | [`prompt.daily_hygiene_choice_and_print`](#promptdaily_hygiene_choice_and_print) | Choisir avec l'objet ou le mot écrit | `Draft` |
 | `target.lexical_matching`, `target.receptive_word_selection` | `theme.animals` | [`prompt.animals_shared_looking`](#promptanimals_shared_looking) | Regarder et commenter les animaux ensemble | `Draft` |
+| `target.vwm_visual_anchored_span` | Serial recall (all steps) | [`prompt.memory_two_things_errand`](#promptmemory_two_things_errand) | Aller chercher deux choses | `Draft` |
 | `target.receptive_attribute_identification` | *Qui est-ce ?* (`ONE_TRAIT`, `TWO_TRAITS`) | [`prompt.guess_who_one_clue_routine`](#promptguess_who_one_clue_routine) | Trouver avec 1 ou 2 indices au quotidien | `Draft` |
 | `target.receptive_attribute_identification`, `target.expressive_attribute_description` | *Qui est-ce ?* (`THREE_TRAITS_WITH_NEGATION`, `COMPOUND_OR_NEGATION`) | [`prompt.guess_who_negation_play`](#promptguess_who_negation_play) | Jouer avec « avec » et « sans » | `Draft` |
 | `target.expressive_attribute_description` *(+ non-sensor-gated companion to `target.expressive_voice_description`)* | *Qui est-ce ?* (`SIMPLE_CLAUSE`, `COMPOUND_OR_NEGATION`) | [`prompt.guess_who_partner_describe_turn`](#promptguess_who_partner_describe_turn) | Donner un indice à tour de rôle | `Draft` |
@@ -179,6 +180,23 @@ Covers all active `Clinically Verified` targets in [`concepts.md`](concepts.md#8
   4. **Répondre :** Jouez vraiment le jeu en devinant, puis reformulez en une phrase naturelle : *« Tu as dit lunettes… Oh, je crois que c'est Emma : elle porte des lunettes ! »*
 - **Optional *orthophoniste* extension:** Target gentle morphosyntactic expansion (pronoun *il/elle*, article, negation) via conversational recasting rather than elicited repetition; keep tile/pictogram boards visible so motor-speech effort never blocks communicative success (`profile.oromotor_and_hearing_factors`).
 - **Sources:** [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-KAISER-2013`](sources.md#src-kaiser-2013), [`SRC-ROBERTS-2011`](sources.md#src-roberts-2011), [`SRC-RYAN-2020`](sources.md#src-ryan-2020)
+- **Status:** `Draft`
+
+---
+
+### `prompt.memory_two_things_errand`
+- **French title (`fr`):** Aller chercher deux choses
+- **Links:** `target.vwm_visual_anchored_span` (`pillar.verbal_working_memory`)
+- **ICF:** `icf.activities_participation`, `icf.environmental_factors`
+- **Tier / Primitive:** `interaction.hybrid_partner_assisted` / `primitive.partner_prompt_recast`
+- **Modalities:** `modality.spoken_audio`, `modality.aac_pictogram`
+- **Phase / Principles / Calibration:** `design.phase_generalization` · `design.transfer_co_engagement` · `calibration.ds_partner_generalization_bridge`
+- **Caregiver card (`fr` — *Draft*):**
+  1. **Quand :** Au moment du bain, de mettre la table ou de ranger.
+  2. **Montrer et dire :** Face à l’enfant, nommez calmement deux objets en les montrant ou avec une image : *« Le savon, et la serviette. »*
+  3. **Attendre :** Laissez-lui le temps. Redites les deux mots si besoin, sans presser.
+  4. **Répondre :** Accueillez chaque essai et redites : *« Oui, le savon et la serviette ! »*
+- **Sources:** [`SRC-GATHERCOLE-2008`](sources.md#src-gathercole-2008), [`SRC-RCSLT-DSCEN`](sources.md#src-rcslt-dscen), [`SRC-ROBERTS-2011`](sources.md#src-roberts-2011)
 - **Status:** `Draft`
 
 ---

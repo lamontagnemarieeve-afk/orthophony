@@ -134,6 +134,15 @@ private fun CarryoverCardHeader(onDismiss: () -> Unit) {
   }
 }
 
+private val MemoryErrandResources =
+  CarryoverPromptResources(
+    titleRes = R.string.carryover_memory_errand_title,
+    whenRes = R.string.carryover_memory_errand_when,
+    modelRes = R.string.carryover_memory_errand_model,
+    pauseRes = R.string.carryover_memory_errand_pause,
+    recastRes = R.string.carryover_memory_errand_recast,
+  )
+
 private fun promptResources(promptId: CarryoverPromptId): CarryoverPromptResources =
   when (promptId) {
     CarryoverPromptId.DAILY_HYGIENE_NAMING -> {
@@ -164,6 +173,10 @@ private fun promptResources(promptId: CarryoverPromptId): CarryoverPromptResourc
         pauseRes = R.string.carryover_animals_looking_pause,
         recastRes = R.string.carryover_animals_looking_recast,
       )
+    }
+
+    CarryoverPromptId.MEMORY_TWO_THINGS_ERRAND -> {
+      MemoryErrandResources
     }
 
     CarryoverPromptId.GUESS_WHO_ONE_CLUE_ROUTINE -> {

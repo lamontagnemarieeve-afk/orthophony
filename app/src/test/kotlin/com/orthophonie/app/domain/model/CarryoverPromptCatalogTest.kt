@@ -10,7 +10,7 @@ class CarryoverPromptCatalogTest {
   @Test
   fun promptIds_areUniqueDotNamespacedAndLinkedToTargets() {
     val entries = CarryoverPromptId.entries
-    assertEquals(6, entries.size)
+    assertEquals(7, entries.size)
     assertEquals(entries.size, entries.map { it.ontologyId }.distinct().size)
     entries.forEach { prompt ->
       assertTrue(prompt.ontologyId.startsWith("prompt."))

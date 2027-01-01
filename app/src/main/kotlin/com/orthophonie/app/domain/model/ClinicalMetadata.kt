@@ -35,6 +35,7 @@ enum class TargetId(
 ) {
   LEXICAL_MATCHING("target.lexical_matching", PillarId.LEXICON),
   RECEPTIVE_WORD_SELECTION("target.receptive_word_selection", PillarId.LEXICON),
+  VWM_VISUAL_ANCHORED_SPAN("target.vwm_visual_anchored_span", PillarId.VERBAL_WORKING_MEMORY),
   RECEPTIVE_ATTRIBUTE_IDENTIFICATION("target.receptive_attribute_identification", PillarId.MORPHOSYNTAX),
   EXPRESSIVE_ATTRIBUTE_DESCRIPTION("target.expressive_attribute_description", PillarId.MORPHOSYNTAX),
   EXPRESSIVE_VOICE_DESCRIPTION("target.expressive_voice_description", PillarId.MORPHOSYNTAX),
