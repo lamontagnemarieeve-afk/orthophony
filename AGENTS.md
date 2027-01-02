@@ -30,6 +30,7 @@ All tests and Android Lint warnings/errors must pass cleanly (CI-ready). Never s
 - **Localization:** Primary target language is **French (`fr`)** as the unqualified default in `res/values/strings.xml` (`tools:locale="fr"` paired with `unqualifiedResLocale=fr` in `res/resources.properties` and `generateLocaleConfig = true`). Never hardcode display strings in Kotlin/Compose. Add new languages via `res/values-<lang>/strings.xml`—`LocalizationCompletenessTest` and Android Lint enforce completeness, placeholder parity, plurals, and accessibility checks.
 
 - **Personas:** Before designing a user-facing feature, check `docs/ontology/personas.md` and state which `persona.*` it serves (person in care, caregiver, orthophonist) and what value it adds.
+- **New exercises:** Follow `.claude/skills/new-exercise/SKILL.md` before designing or building one.
 
 ## Dependency Governance
 - Manage all dependencies and plugin versions centrally in `gradle/libs.versions.toml`.
