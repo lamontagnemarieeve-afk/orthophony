@@ -1,0 +1,74 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <path
+        android:fillColor="#FFF8E1"
+        android:pathData="M48,6 A42,42 0 1,1 47.9,6 Z" />
+    <!-- Thick tail resting on the ground -->
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M54,60 Q66,73 86,75 Q89,80 82,81 Q62,83 48,73 Z" />
+    <!-- Upright body -->
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M38,32 Q52,32 60,48 Q72,66 58,75 Q45,80 39,68 Q33,48 38,32 Z" />
+    <!-- Head and pointed ears -->
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M39,22 L36,8 Q45,9 45,21 Z M45,23 L54,11 Q57,21 49,27 Z" />
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M47,34 Q40,40 31,37 Q22,35 23,29 Q27,27 33,22 Q40,16 47,22 Q52,28 47,34 Z" />
+    <path
+        android:fillColor="#212121"
+        android:pathData="M37,23.6 A2.4,2.4 0 1,1 36.9,23.6 Z M25,28.6 A2.4,2.4 0 1,1 24.9,28.6 Z" />
+    <!-- Big hind leg and long foot -->
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M58,53 Q73,58 66,72 L58,80 L33,81 Q30,75 38,75 L52,72 Q43,59 58,53 Z" />
+    <!-- Pouch with a joey -->
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M40,51 L39,43 L45,48 M49,48 L55,43 L53,52" />
+    <path
+        android:fillColor="#D89A5B"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="1.8"
+        android:strokeLineCap="round"
+        android:pathData="M47,47 A7,7 0 1,1 46.9,47 Z" />
+    <path
+        android:fillColor="#212121"
+        android:pathData="M44.5,51.6 A1.4,1.4 0 1,1 44.4,51.6 Z M49.5,51.6 A1.4,1.4 0 1,1 49.4,51.6 Z" />
+    <path
+        android:fillColor="#FFE0B2"
+        android:strokeColor="#5D4037"
+        android:strokeWidth="2.2"
+        android:strokeLineCap="round"
+        android:pathData="M37,56 Q47,63 57,56 Q56,71 47,72 Q39,70 37,56 Z" />
+    <!-- Front paw -->
+    <path
+        android:strokeColor="#5D4037"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M39,40 Q30,45 30,53" />
+</vector>
