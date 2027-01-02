@@ -4,8 +4,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -21,6 +23,7 @@ import com.orthophonie.app.ui.navigation.AppDestination
 import com.orthophonie.app.ui.navigation.AppNavigationShell
 import com.orthophonie.app.ui.navigation.rememberAppNavigator
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.screens.HomeScreen
 import com.orthophonie.app.ui.screens.ProfileScreen
 import com.orthophonie.app.ui.screens.SettingsScreen
@@ -28,6 +31,8 @@ import com.orthophonie.app.ui.theme.AppTheme
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
+  private val exercisesViewModel: ExercisesViewModel by viewModels()
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
@@ -37,6 +42,7 @@ class MainActivity : ComponentActivity() {
         val devToolsContent = rememberDevModeContent(app)
         OrthophonAppRoot(
           appContainer = app.appContainer,
+          exercisesViewModel = exercisesViewModel,
           devToolsContent = devToolsContent,
         )
       }
@@ -47,6 +53,7 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun OrthophonAppRoot(
   appContainer: AppContainer,
+  exercisesViewModel: ExercisesViewModel,
   devToolsContent: (@Composable () -> Unit)? = null,
 ) {
   val navigator = rememberAppNavigator()
@@ -72,8 +79,15 @@ fun OrthophonAppRoot(
       }
 
       AppDestination.EXERCISES -> {
+        // A width change or recreation disposes this too, but leaves the destination on EXERCISES.
+        DisposableEffect(exercisesViewModel) {
+          onDispose {
+            if (navigator.currentDestination != AppDestination.EXERCISES) exercisesViewModel.leaveTab()
+          }
+        }
         ExercisesDestinationContent(
           appContainer = appContainer,
+          exercisesViewModel = exercisesViewModel,
           contentPadding = contentPadding,
           selectedRoundCount = selectedRoundCount,
           onRoundEvaluated = { pillarId, firstTrySuccess ->
@@ -110,6 +124,7 @@ fun OrthophonAppRoot(
 @Composable
 private fun ExercisesDestinationContent(
   appContainer: AppContainer,
+  exercisesViewModel: ExercisesViewModel,
   contentPadding: PaddingValues,
   selectedRoundCount: Int,
   onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit,
@@ -136,6 +151,7 @@ private fun ExercisesDestinationContent(
     morphosyntaxLanguagePack = morphosyntaxLanguagePack,
     speechPrompter = speechPrompter,
     speechRecognizer = speechRecognizer,
+    viewModel = exercisesViewModel,
     contentPadding = contentPadding,
     selectedRoundCount = selectedRoundCount,
     random = appContainer.random,

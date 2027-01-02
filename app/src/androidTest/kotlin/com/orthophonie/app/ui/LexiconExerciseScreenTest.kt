@@ -35,6 +35,7 @@ import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_FEEDBACK_REPLAY_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_LISTEN_BUTTON_TAG
 import com.orthophonie.app.ui.screens.lexicon.LEXICON_NEXT_BUTTON_TAG
@@ -52,6 +53,8 @@ class LexiconExerciseScreenTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+  private val exercisesViewModel = ExercisesViewModel()
+
   @Test
   fun exercisesScreen_opensHygieneThemeAndPlaysSessionOnCompactViewport() {
     composeTestRule.setContent {
@@ -63,6 +66,7 @@ class LexiconExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            viewModel = exercisesViewModel,
             random = Random(42),
           )
         }
@@ -219,6 +223,7 @@ class LexiconExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            viewModel = exercisesViewModel,
             selectedRoundCount = selectedRoundCount,
             random = Random(42),
           )
