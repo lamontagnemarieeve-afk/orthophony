@@ -1,39 +1,103 @@
 package com.orthophonie.app.ui.navigation
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class AppNavigatorTest {
   @Test
-  fun navigateTo_maintainsSingleRootBackStackAndNavigatesBackToHome() {
-    val navigator = AppNavigator()
+  fun `Given a fresh app, When the navigator is created, Then Home is shown with nothing to go back to`() {
+    // Arrange
+    val initialDestination: AppDestination = AppDestination.HOME
 
-    assertEquals(AppDestination.HOME, navigator.currentDestination)
-    assertFalse(navigator.canNavigateBack)
+    // Act
+    val navigator: AppNavigator = AppNavigator(initialDestination)
 
-    navigator.navigateTo(AppDestination.EXERCISES)
-    assertEquals(AppDestination.EXERCISES, navigator.currentDestination)
-    assertTrue(navigator.canNavigateBack)
-    assertEquals(listOf(AppDestination.HOME, AppDestination.EXERCISES), navigator.backStack)
-
-    // Navigating to the current destination does not duplicate entries.
-    navigator.navigateTo(AppDestination.EXERCISES)
-    assertEquals(listOf(AppDestination.HOME, AppDestination.EXERCISES), navigator.backStack)
-
-    // Switching to another top-level destination keeps Home as the root back target.
-    navigator.navigateTo(AppDestination.PROFILE)
-    assertEquals(AppDestination.PROFILE, navigator.currentDestination)
-    assertEquals(listOf(AppDestination.HOME, AppDestination.PROFILE), navigator.backStack)
-
-    navigator.navigateTo(AppDestination.SETTINGS)
-    assertEquals(AppDestination.SETTINGS, navigator.currentDestination)
-    assertEquals(listOf(AppDestination.HOME, AppDestination.SETTINGS), navigator.backStack)
-
-    assertTrue(navigator.navigateBack())
-    assertEquals(AppDestination.HOME, navigator.currentDestination)
-    assertFalse(navigator.canNavigateBack)
-    assertFalse(navigator.navigateBack())
+    // Assert
+    navigator.currentDestination shouldBe AppDestination.HOME
+    navigator.canNavigateBack.shouldBeFalse()
   }
+
+  @Test
+  fun `Given Home is shown, When Exercises is opened, Then it is stacked on Home and can be left`() {
+    // Arrange
+    val navigator: AppNavigator = AppNavigator()
+
+    // Act
+    navigator.navigateTo(AppDestination.EXERCISES)
+
+    // Assert
+    navigator.currentDestination shouldBe AppDestination.EXERCISES
+    navigator.canNavigateBack.shouldBeTrue()
+    navigator.backStack.shouldContainExactly(AppDestination.HOME, AppDestination.EXERCISES)
+  }
+
+  @Test
+  fun `Given Exercises is shown, When Exercises is opened again, Then it is not stacked twice`() {
+    // Arrange
+    val navigator: AppNavigator = givenNavigatorShowing(AppDestination.EXERCISES)
+
+    // Act
+    navigator.navigateTo(AppDestination.EXERCISES)
+
+    // Assert
+    navigator.backStack.shouldContainExactly(AppDestination.HOME, AppDestination.EXERCISES)
+  }
+
+  @Test
+  fun `Given Exercises is shown, When Profile is opened, Then Home stays the only screen behind it`() {
+    // Arrange
+    val navigator: AppNavigator = givenNavigatorShowing(AppDestination.EXERCISES)
+
+    // Act
+    navigator.navigateTo(AppDestination.PROFILE)
+
+    // Assert
+    navigator.currentDestination shouldBe AppDestination.PROFILE
+    navigator.backStack.shouldContainExactly(AppDestination.HOME, AppDestination.PROFILE)
+  }
+
+  @Test
+  fun `Given Profile is shown, When Settings is opened, Then Home stays the only screen behind it`() {
+    // Arrange
+    val navigator: AppNavigator = givenNavigatorShowing(AppDestination.PROFILE)
+
+    // Act
+    navigator.navigateTo(AppDestination.SETTINGS)
+
+    // Assert
+    navigator.currentDestination shouldBe AppDestination.SETTINGS
+    navigator.backStack.shouldContainExactly(AppDestination.HOME, AppDestination.SETTINGS)
+  }
+
+  @Test
+  fun `Given Settings is shown, When going back, Then Home is shown with nothing to go back to`() {
+    // Arrange
+    val navigator: AppNavigator = givenNavigatorShowing(AppDestination.SETTINGS)
+
+    // Act
+    val wentBack: Boolean = navigator.navigateBack()
+
+    // Assert
+    wentBack.shouldBeTrue()
+    navigator.currentDestination shouldBe AppDestination.HOME
+    navigator.canNavigateBack.shouldBeFalse()
+  }
+
+  @Test
+  fun `Given Home is shown, When going back, Then the navigator declines`() {
+    // Arrange
+    val navigator: AppNavigator = AppNavigator()
+
+    // Act
+    val wentBack: Boolean = navigator.navigateBack()
+
+    // Assert
+    wentBack.shouldBeFalse()
+  }
+
+  private fun givenNavigatorShowing(destination: AppDestination): AppNavigator =
+    AppNavigator().apply { navigateTo(destination) }
 }
