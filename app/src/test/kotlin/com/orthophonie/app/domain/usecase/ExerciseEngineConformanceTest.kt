@@ -1,436 +1,446 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
-import com.orthophonie.app.data.lexicon.BuiltInLexiconCatalog
-import com.orthophonie.app.domain.model.CharacterGender
-import com.orthophonie.app.domain.model.DescriptionCheckResult
 import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.model.GuessWhoSessionState
-import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.LearningPhase
 import com.orthophonie.app.domain.model.LexiconSessionState
+import com.orthophonie.app.domain.model.LexiconTheme
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.LexiconWordId
+import com.orthophonie.app.domain.model.MemorySpanRound
 import com.orthophonie.app.domain.model.MemorySpanSessionState
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
+import com.orthophonie.app.fixtures.aLexiconTheme
+import com.orthophonie.app.fixtures.answerCurrentRoundWrongly
+import com.orthophonie.app.fixtures.completeCurrentRound
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import kotlin.random.Random
 
 class ExerciseEngineConformanceTest {
-  private val engines: List<EngineAdapter<*>> =
+  @Test
+  fun `Given any offered session length, When an engine starts a session, Then it has that many rounds`() {
+    engines.forEach { engine ->
+      AVAILABLE_ROUND_COUNTS.forEach { roundCount ->
+        // Arrange
+        val sessionConfig: SessionConfig = SessionConfig(roundCount = roundCount)
+
+        // Act
+        val session: EngineSession = engine.start(sessionConfig, Random(42))
+
+        // Assert
+        withClue("${engine.name}: expected $roundCount rounds") { session.roundCount shouldBe roundCount }
+        session.sessionConfig.roundCount shouldBe roundCount
+      }
+    }
+  }
+
+  @Test
+  fun `Given any offered session length, When an engine starts a session, Then step-down is off and configured`() {
+    engines.forEach { engine ->
+      AVAILABLE_ROUND_COUNTS.forEach { roundCount ->
+        // Arrange
+        val sessionConfig: SessionConfig = SessionConfig(roundCount = roundCount)
+
+        // Act
+        val session: EngineSession = engine.start(sessionConfig, Random(42))
+
+        // Assert
+        withClue(engine.name) {
+          session.stepDownState.errorThreshold shouldBe session.sessionConfig.stepDownErrorThreshold
+          session.stepDownState.isStepDownActive shouldBe false
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `Given more rounds than the content holds, When an engine starts a session, Then it is rejected`() {
+    engines.forEach { engine ->
+      // Arrange
+      val tooManyRounds: Int = engine.maxValidRoundCount + 1
+
+      // Act and Assert
+      withClue(engine.name) {
+        shouldThrow<IllegalArgumentException> { engine.start(SessionConfig(roundCount = tooManyRounds), Random(42)) }
+      }
+    }
+  }
+
+  @Test
+  fun `Given a session of zero rounds, When an engine starts it, Then it is rejected`() {
+    engines.forEach { engine ->
+      // Arrange
+      val noRounds: Int = 0
+
+      // Act and Assert
+      withClue(engine.name) {
+        shouldThrow<IllegalArgumentException> { engine.start(SessionConfig(roundCount = noRounds), Random(42)) }
+      }
+    }
+  }
+
+  @Test
+  fun `Given rounds won first try, When the step-down trigger round is reached, Then step-down is off`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val firstSession: EngineSession = aStepDownSession(engine, learningPhase)
+
+      // Act
+      val session: EngineSession = winRounds(firstSession, engine.stepDownTriggerRoundIndex)
+
+      // Assert
+      withClue("${engine.name}: step-down should start inactive") {
+        session.stepDownState.isStepDownActive shouldBe false
+      }
+    }
+  }
+
+  @Test
+  fun `Given a threshold of two errors, When one wrong answer is given, Then step-down stays off`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val session: EngineSession = atTriggerRound(engine, learningPhase)
+
+      // Act
+      val afterError: EngineSession = session.answerWrongly()
+
+      // Assert
+      afterError.currentIncorrectAttemptCount shouldBe 1
+      withClue("${engine.name}: 1 error should not trigger step-down at threshold 2") {
+        afterError.stepDownState.isStepDownActive shouldBe false
+      }
+    }
+  }
+
+  @Test
+  fun `Given one wrong answer, When a second wrong answer is given, Then step-down turns on`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val session: EngineSession = atTriggerRound(engine, learningPhase).answerWrongly()
+
+      // Act
+      val afterError: EngineSession = session.answerWrongly()
+
+      // Assert
+      afterError.currentIncorrectAttemptCount shouldBe 2
+      withClue("${engine.name}: 2 errors should trigger step-down at threshold 2") {
+        afterError.stepDownState.isStepDownActive shouldBe true
+      }
+    }
+  }
+
+  @Test
+  fun `Given step-down is on, When the round is completed with help, Then step-down stays on`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val session: EngineSession = withStepDownTriggered(engine, learningPhase)
+
+      // Act
+      val completed: EngineSession = session.completeRound()
+
+      // Assert
+      withClue("${engine.name}: assisted win must keep step-down active") {
+        completed.stepDownState.isStepDownActive shouldBe true
+      }
+    }
+  }
+
+  @Test
+  fun `Given an assisted win with step-down on, When advancing, Then the next round is stepped down`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val session: EngineSession = withStepDownTriggered(engine, learningPhase).completeRound()
+
+      // Act
+      val next: EngineSession = session.advance()
+
+      // Assert
+      withClue("${engine.name}: next round must have isStepDownApplied = true") {
+        next.isStepDownApplied shouldBe true
+      }
+    }
+  }
+
+  @Test
+  fun `Given a stepped-down round, When it is won first try, Then step-down turns off`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val session: EngineSession = onSteppedDownRound(engine, learningPhase)
+
+      // Act
+      val completed: EngineSession = session.completeRound()
+
+      // Assert
+      withClue("${engine.name}: clean first-try win must clear step-down") {
+        completed.stepDownState.isStepDownActive shouldBe false
+      }
+    }
+  }
+
+  @Test
+  fun `Given a first-try win on a stepped-down round, When advancing, Then the next round runs normally`() {
+    forEachEngineAndPhase { engine, learningPhase ->
+      // Arrange
+      val session: EngineSession = onSteppedDownRound(engine, learningPhase).completeRound()
+
+      // Act
+      val next: EngineSession = session.advance()
+
+      // Assert
+      withClue("${engine.name}: round after recovery must have isStepDownApplied = false") {
+        next.isStepDownApplied shouldBe false
+      }
+    }
+  }
+
+  @Test
+  fun `Given the same seed, When a learning phase is chosen, Then only the scaffolding changes`() {
+    engines.forEach { engine ->
+      // Arrange
+      val defaultSession: EngineSession = engine.start(SessionConfig(), Random(99))
+      LearningPhase.entries.forEach { learningPhase ->
+        // Act
+        val phasedSession: EngineSession = engine.start(SessionConfig(learningPhase = learningPhase), Random(99))
+
+        // Assert
+        withClue("${engine.name}: $learningPhase must not change round types, choices or metadata") {
+          phasedSession.withoutScaffolding() shouldBe defaultSession.withoutScaffolding()
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `Given a new session, When its metadata is read, Then hardcoded dosage is no longer flagged`() {
+    engines.forEach { engine ->
+      // Arrange
+      val session: EngineSession = engine.start(SessionConfig(), Random(7))
+
+      // Act
+      val allMetadata: List<ExerciseMetadata> = session.metadata
+
+      // Assert
+      allMetadata.forEach { metadata ->
+        withClue("${engine.name}: HARDCODED_DOSAGE must be removed") {
+          metadata.knownDesignIssues shouldNotContain DesignIssue.HARDCODED_DOSAGE
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `Given a new session, When its metadata is read, Then a missing step-down fallback is not flagged`() {
+    engines.forEach { engine ->
+      // Arrange
+      val session: EngineSession = engine.start(SessionConfig(), Random(7))
+
+      // Act
+      val allMetadata: List<ExerciseMetadata> = session.metadata
+
+      // Assert
+      allMetadata.forEach { metadata ->
+        withClue("${engine.name}: NO_STEP_DOWN_FALLBACK must be removed") {
+          metadata.knownDesignIssues shouldNotContain DesignIssue.NO_STEP_DOWN_FALLBACK
+        }
+      }
+    }
+  }
+
+  private val engines: List<Engine> =
     listOf(
-      lexiconAdapter(),
-      guessWhoReceptiveAdapter(),
-      guessWhoDescribeAdapter(),
-      memorySpanAdapter(),
+      lexiconEngine(),
+      guessWhoReceptiveEngine(),
+      guessWhoDescribeEngine(),
+      memorySpanEngine(),
     )
 
-  @Test
-  fun allActiveEngines_supportAvailableRoundCountsAndRejectInvalidBounds() {
-    engines.forEach { verifyRoundCountsAndBounds(it) }
-  }
-
-  private fun <S> verifyRoundCountsAndBounds(adapter: EngineAdapter<S>) {
-    AVAILABLE_ROUND_COUNTS.forEach { roundCount ->
-      val session = adapter.create(SessionConfig(roundCount = roundCount), Random(42))
-      assertEquals(
-        "${adapter.name}: expected $roundCount rounds",
-        roundCount,
-        adapter.roundCount(session),
-      )
-      assertEquals(roundCount, adapter.sessionConfig(session).roundCount)
-      assertEquals(
-        adapter.sessionConfig(session).stepDownErrorThreshold,
-        adapter.stepDownState(session).errorThreshold,
-      )
-      assertFalse(adapter.stepDownState(session).isStepDownActive)
-    }
-
-    assertThrows(IllegalArgumentException::class.java) {
-      adapter.create(SessionConfig(roundCount = adapter.maxValidRoundCount + 1), Random(42))
-    }
-    assertThrows(IllegalArgumentException::class.java) {
-      adapter.create(SessionConfig(roundCount = 0), Random(42))
+  private fun forEachEngineAndPhase(verify: (Engine, LearningPhase?) -> Unit) {
+    (listOf(null) + LearningPhase.entries).forEach { learningPhase ->
+      engines.forEach { engine -> withClue("learning phase $learningPhase") { verify(engine, learningPhase) } }
     }
   }
 
-  @Test
-  fun allActiveEngines_keepStepDownOnInEveryLearningPhase() {
-    LearningPhase.entries.forEach { phase ->
-      engines.forEach { verifyStepDownAndRecovery(it, phase) }
-    }
-  }
-
-  @Test
-  fun allActiveEngines_triggerStepDownStayActiveWhenAssistedAndRecoverOnFirstTryWin() {
-    engines.forEach { verifyStepDownAndRecovery(it) }
-  }
-
-  private fun <S> verifyStepDownAndRecovery(
-    adapter: EngineAdapter<S>,
-    phase: LearningPhase? = null,
-  ) {
-    val config = SessionConfig(roundCount = 6, stepDownErrorThreshold = 2, learningPhase = phase)
-    var session = adapter.create(config, Random(1234))
-
-    // Trigger step-down on a round whose successor supports a step-down fallback.
-    val triggerRoundIndex = adapter.stepDownTriggerRoundIndex
-    repeat(triggerRoundIndex) {
-      session = adapter.completeCurrentRound(session)
-      session = adapter.advance(session)
-    }
-    assertFalse(
-      "${adapter.name}: step-down should start inactive",
-      adapter.stepDownState(session).isStepDownActive,
+  private fun aStepDownSession(
+    engine: Engine,
+    learningPhase: LearningPhase?,
+  ): EngineSession =
+    engine.start(
+      SessionConfig(roundCount = 6, stepDownErrorThreshold = 2, learningPhase = learningPhase),
+      Random(1234),
     )
 
-    // First error stays below threshold (2).
-    session = adapter.submitWrongAttempt(session)
-    assertEquals(1, adapter.currentIncorrectAttemptCount(session))
-    assertFalse(
-      "${adapter.name}: 1 error should not trigger step-down at threshold 2",
-      adapter.stepDownState(session).isStepDownActive,
-    )
+  private fun winRounds(
+    session: EngineSession,
+    roundCount: Int,
+  ): EngineSession = (1..roundCount).fold(session) { current, _ -> current.completeRound().advance() }
 
-    // Second error activates step-down.
-    session = adapter.submitWrongAttempt(session)
-    assertEquals(2, adapter.currentIncorrectAttemptCount(session))
-    assertTrue(
-      "${adapter.name}: 2 errors should trigger step-down at threshold 2",
-      adapter.stepDownState(session).isStepDownActive,
-    )
+  /** On a round whose successor supports a step-down fallback. */
+  private fun atTriggerRound(
+    engine: Engine,
+    learningPhase: LearningPhase?,
+  ): EngineSession = winRounds(aStepDownSession(engine, learningPhase), engine.stepDownTriggerRoundIndex)
 
-    // Assisted completion keeps step-down active.
-    session = adapter.completeCurrentRound(session)
-    assertTrue(
-      "${adapter.name}: assisted win must keep step-down active",
-      adapter.stepDownState(session).isStepDownActive,
-    )
+  private fun withStepDownTriggered(
+    engine: Engine,
+    learningPhase: LearningPhase?,
+  ): EngineSession = atTriggerRound(engine, learningPhase).answerWrongly().answerWrongly()
 
-    // Next round receives the temporary fallback.
-    session = adapter.advance(session)
-    assertTrue(
-      "${adapter.name}: next round must have isStepDownApplied = true",
-      adapter.currentIsStepDownApplied(session),
-    )
+  private fun onSteppedDownRound(
+    engine: Engine,
+    learningPhase: LearningPhase?,
+  ): EngineSession = withStepDownTriggered(engine, learningPhase).completeRound().advance()
 
-    // One clean first-try win clears step-down.
-    session = adapter.completeCurrentRound(session)
-    assertFalse(
-      "${adapter.name}: clean first-try win must clear step-down",
-      adapter.stepDownState(session).isStepDownActive,
-    )
+  private class Engine(
+    val name: String,
+    val maxValidRoundCount: Int,
+    val stepDownTriggerRoundIndex: Int,
+    val start: (SessionConfig, Random) -> EngineSession,
+  )
 
-    // Following round runs normally without step-down fallback.
-    session = adapter.advance(session)
-    assertFalse(
-      "${adapter.name}: round after recovery must have isStepDownApplied = false",
-      adapter.currentIsStepDownApplied(session),
-    )
-  }
+  /** One engine's session, seen the same way whatever the exercise. */
+  private interface EngineSession {
+    val roundCount: Int
+    val sessionConfig: SessionConfig
+    val stepDownState: StepDownState
+    val currentIncorrectAttemptCount: Int
+    val isStepDownApplied: Boolean
+    val metadata: List<ExerciseMetadata>
 
-  @Test
-  fun allActiveEngines_learningPhaseChangesScaffoldingOnly() {
-    engines.forEach { verifyPhaseChangesScaffoldingOnly(it) }
-  }
+    fun answerWrongly(): EngineSession
 
-  private fun <S> verifyPhaseChangesScaffoldingOnly(adapter: EngineAdapter<S>) {
-    val default = adapter.create(SessionConfig(), Random(99))
-    LearningPhase.entries.forEach { phase ->
-      val phased = adapter.create(SessionConfig(learningPhase = phase), Random(99))
-      assertEquals(
-        "${adapter.name}: $phase must not change round types, choices or metadata",
-        adapter.withoutScaffolding(default),
-        adapter.withoutScaffolding(phased),
-      )
-    }
-  }
+    fun completeRound(): EngineSession
 
-  @Test
-  fun allActiveEngines_clearHardcodedDosageAndNoStepDownFallbackMetadataIssues() {
-    engines.forEach { verifyClearedMetadataIssues(it) }
-  }
-
-  private fun <S> verifyClearedMetadataIssues(adapter: EngineAdapter<S>) {
-    val session = adapter.create(SessionConfig(), Random(7))
-    adapter.allMetadata(session).forEach { metadata ->
-      assertFalse(
-        "${adapter.name}: HARDCODED_DOSAGE must be removed",
-        DesignIssue.HARDCODED_DOSAGE in metadata.knownDesignIssues,
-      )
-      assertFalse(
-        "${adapter.name}: NO_STEP_DOWN_FALLBACK must be removed",
-        DesignIssue.NO_STEP_DOWN_FALLBACK in metadata.knownDesignIssues,
-      )
-    }
-  }
-
-  private interface EngineAdapter<S> {
-    val name: String
-    val maxValidRoundCount: Int
-    val stepDownTriggerRoundIndex: Int
-
-    fun create(
-      config: SessionConfig,
-      random: Random,
-    ): S
-
-    fun roundCount(state: S): Int
-
-    fun sessionConfig(state: S): SessionConfig
-
-    fun stepDownState(state: S): StepDownState
-
-    fun currentIncorrectAttemptCount(state: S): Int
-
-    fun currentIsStepDownApplied(state: S): Boolean
-
-    fun submitWrongAttempt(state: S): S
-
-    fun completeCurrentRound(state: S): S
-
-    fun advance(state: S): S
-
-    fun allMetadata(state: S): List<ExerciseMetadata>
+    fun advance(): EngineSession
 
     /** The session minus the requested phase and whatever the phase is allowed to change. */
-    fun withoutScaffolding(state: S): S
+    fun withoutScaffolding(): Any
   }
 
-  private fun lexiconAdapter(): EngineAdapter<LexiconSessionState> {
-    val theme = BuiltInLexiconCatalog.getTheme(LexiconThemeId.HYGIENE)!!
-    return object : EngineAdapter<LexiconSessionState> {
-      override val name = "LexiconSessionEngine"
-      override val maxValidRoundCount = theme.words.size
-
-      // Round 2 is SELECT_PICTURE_FROM_AUDIO_AND_WORD; round 3 is SELECT_PICTURE_FROM_AUDIO (downgrades).
-      override val stepDownTriggerRoundIndex = 2
-
-      override fun create(
-        config: SessionConfig,
-        random: Random,
-      ) = LexiconSessionEngine.createSession(theme, random, config)
-
-      override fun roundCount(state: LexiconSessionState) = state.rounds.size
-
-      override fun sessionConfig(state: LexiconSessionState) = state.sessionConfig
-
-      override fun stepDownState(state: LexiconSessionState) = state.stepDownState
-
-      override fun currentIncorrectAttemptCount(state: LexiconSessionState) = state.currentRound!!.incorrectAttemptCount
-
-      override fun currentIsStepDownApplied(state: LexiconSessionState) = state.currentRound!!.isStepDownApplied
-
-      override fun submitWrongAttempt(state: LexiconSessionState): LexiconSessionState {
-        val round = state.currentRound!!
-        val wrong =
-          round.options.first {
-            it.wordId != round.prompt.targetWordId && it.wordId !in round.eliminatedOptionIds
-          }
-        return LexiconSessionEngine.submitAnswer(state, wrong.wordId).state
-      }
-
-      override fun completeCurrentRound(state: LexiconSessionState): LexiconSessionState {
-        val target = state.currentRound!!.prompt.targetWordId
-        return LexiconSessionEngine.submitAnswer(state, target).state
-      }
-
-      override fun advance(state: LexiconSessionState) = LexiconSessionEngine.advanceToNextRound(state)
-
-      override fun allMetadata(state: LexiconSessionState) = state.rounds.map { it.prompt.metadata }
-
-      override fun withoutScaffolding(state: LexiconSessionState) =
-        state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
+  private fun lexiconEngine(): Engine {
+    val theme: LexiconTheme = aLexiconTheme(LexiconThemeId.HYGIENE)
+    // Round 2 is SELECT_PICTURE_FROM_AUDIO_AND_WORD; round 3 is SELECT_PICTURE_FROM_AUDIO (downgrades).
+    return Engine("LexiconSessionEngine", theme.words.size, stepDownTriggerRoundIndex = 2) { config, random ->
+      LexiconEngineSession(LexiconSessionEngine.createSession(theme, random, config))
     }
   }
 
-  private fun guessWhoReceptiveAdapter(): EngineAdapter<GuessWhoSessionState> {
-    val characters = BuiltInGuessWhoCatalog.getCharacters()
-    return object : EngineAdapter<GuessWhoSessionState> {
-      override val name = "GuessWhoSessionEngine"
-      override val maxValidRoundCount = characters.size
-
-      // Round 1 is ONE_TRAIT; round 2 is TWO_TRAITS (has precomputed ONE_TRAIT fallback).
-      override val stepDownTriggerRoundIndex = 1
-
-      override fun create(
-        config: SessionConfig,
-        random: Random,
-      ) = GuessWhoSessionEngine.createSession(characters, random, config)
-
-      override fun roundCount(state: GuessWhoSessionState) = state.rounds.size
-
-      override fun sessionConfig(state: GuessWhoSessionState) = state.sessionConfig
-
-      override fun stepDownState(state: GuessWhoSessionState) = state.stepDownState
-
-      override fun currentIncorrectAttemptCount(state: GuessWhoSessionState) =
-        state.currentRound!!.incorrectAttemptCount
-
-      override fun currentIsStepDownApplied(state: GuessWhoSessionState) = state.currentRound!!.isStepDownApplied
-
-      override fun submitWrongAttempt(state: GuessWhoSessionState): GuessWhoSessionState {
-        val round = state.currentRound!!
-        val wrong =
-          round.options.first {
-            it.id != round.prompt.targetCharacter.id && it.id !in round.eliminatedCharacterIds
-          }
-        return GuessWhoSessionEngine.submitAnswer(state, wrong.id).state
-      }
-
-      override fun completeCurrentRound(state: GuessWhoSessionState): GuessWhoSessionState {
-        val targetId =
-          state.currentRound!!
-            .prompt.targetCharacter.id
-        return GuessWhoSessionEngine.submitAnswer(state, targetId).state
-      }
-
-      override fun advance(state: GuessWhoSessionState) = GuessWhoSessionEngine.advanceToNextRound(state)
-
-      override fun allMetadata(state: GuessWhoSessionState) = state.rounds.map { it.prompt.metadata }
-
-      override fun withoutScaffolding(state: GuessWhoSessionState) =
-        state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
+  private fun guessWhoReceptiveEngine(): Engine {
+    val characters: List<GuessWhoCharacter> = BuiltInGuessWhoCatalog.getCharacters()
+    // Round 1 is ONE_TRAIT; round 2 is TWO_TRAITS (has precomputed ONE_TRAIT fallback).
+    return Engine("GuessWhoSessionEngine", characters.size, stepDownTriggerRoundIndex = 1) { config, random ->
+      ReceptiveEngineSession(GuessWhoSessionEngine.createSession(characters, random, config))
     }
   }
 
-  private fun guessWhoDescribeAdapter(): EngineAdapter<GuessWhoDescribeSessionState> {
-    val characters = BuiltInGuessWhoCatalog.getCharacters()
-    return object : EngineAdapter<GuessWhoDescribeSessionState> {
-      override val name = "GuessWhoDescribeEngine"
-      override val maxValidRoundCount = characters.size
-      override val stepDownTriggerRoundIndex = 0
-
-      override fun create(
-        config: SessionConfig,
-        random: Random,
-      ) = GuessWhoDescribeEngine.createSession(characters, random, sessionConfig = config)
-
-      override fun roundCount(state: GuessWhoDescribeSessionState) = state.rounds.size
-
-      override fun sessionConfig(state: GuessWhoDescribeSessionState) = state.sessionConfig
-
-      override fun stepDownState(state: GuessWhoDescribeSessionState) = state.stepDownState
-
-      override fun currentIncorrectAttemptCount(state: GuessWhoDescribeSessionState) =
-        state.currentRound!!.incorrectAttemptCount
-
-      override fun currentIsStepDownApplied(state: GuessWhoDescribeSessionState) =
-        state.currentRound!!.isStepDownApplied
-
-      override fun submitWrongAttempt(state: GuessWhoDescribeSessionState): GuessWhoDescribeSessionState {
-        var next = GuessWhoDescribeEngine.clearTiles(state)
-        next = GuessWhoDescribeEngine.appendTile(next, DescriptionTileId.VERB_HAS)
-        return GuessWhoDescribeEngine.submitDescription(next).state
-      }
-
-      override fun completeCurrentRound(state: GuessWhoDescribeSessionState): GuessWhoDescribeSessionState {
-        var next = GuessWhoDescribeEngine.clearTiles(state)
-        val round = next.currentRound!!
-        uniqueDescriptionFor(round.targetCharacter, round.candidates).forEach { tile ->
-          next = GuessWhoDescribeEngine.appendTile(next, tile)
-        }
-        return GuessWhoDescribeEngine.submitDescription(next).state
-      }
-
-      override fun advance(state: GuessWhoDescribeSessionState) = GuessWhoDescribeEngine.advanceToNextRound(state)
-
-      override fun allMetadata(state: GuessWhoDescribeSessionState) = state.rounds.map { it.metadata }
-
-      override fun withoutScaffolding(state: GuessWhoDescribeSessionState) =
-        state.copy(
-          sessionConfig = state.sessionConfig.copy(learningPhase = null),
-          rounds = state.rounds.map { it.copy(isStarterModelVisible = false) },
-        )
+  private fun guessWhoDescribeEngine(): Engine {
+    val characters: List<GuessWhoCharacter> = BuiltInGuessWhoCatalog.getCharacters()
+    return Engine("GuessWhoDescribeEngine", characters.size, stepDownTriggerRoundIndex = 0) { config, random ->
+      DescribeEngineSession(GuessWhoDescribeEngine.createSession(characters, random, sessionConfig = config))
     }
   }
 
-  private fun memorySpanAdapter(): EngineAdapter<MemorySpanSessionState> {
-    val words = LexiconWordId.entries
-    return object : EngineAdapter<MemorySpanSessionState> {
-      override val name = "MemorySpanSessionEngine"
-      override val maxValidRoundCount = words.size
-
-      // Round 1 is TWO_ITEMS; round 2 is TWO_ITEMS_WITH_DISTRACTOR (downgrades).
-      override val stepDownTriggerRoundIndex = 1
-
-      override fun create(
-        config: SessionConfig,
-        random: Random,
-      ) = MemorySpanSessionEngine.createSession(words, random, config)
-
-      override fun roundCount(state: MemorySpanSessionState) = state.rounds.size
-
-      override fun sessionConfig(state: MemorySpanSessionState) = state.sessionConfig
-
-      override fun stepDownState(state: MemorySpanSessionState) = state.stepDownState
-
-      override fun currentIncorrectAttemptCount(state: MemorySpanSessionState) =
-        state.currentRound!!.incorrectAttemptCount
-
-      override fun currentIsStepDownApplied(state: MemorySpanSessionState) = state.currentRound!!.isStepDownApplied
-
-      override fun submitWrongAttempt(state: MemorySpanSessionState): MemorySpanSessionState {
-        val round = state.currentRound!!
-        val wrong =
-          round.options.first {
-            it != round.sequence[round.placedCount] && it !in round.eliminatedOptionIds
-          }
-        return MemorySpanSessionEngine.submitSelection(state, wrong).state
-      }
-
-      override fun completeCurrentRound(state: MemorySpanSessionState) =
-        state.currentRound!!.sequence.fold(state) { current, wordId ->
-          MemorySpanSessionEngine.submitSelection(current, wordId).state
-        }
-
-      override fun advance(state: MemorySpanSessionState) = MemorySpanSessionEngine.advanceToNextRound(state)
-
-      override fun allMetadata(state: MemorySpanSessionState) = state.rounds.map { it.metadata }
-
-      override fun withoutScaffolding(state: MemorySpanSessionState) =
-        state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
+  private fun memorySpanEngine(): Engine {
+    val words: List<LexiconWordId> = LexiconWordId.entries
+    // Round 1 is TWO_ITEMS; round 2 is TWO_ITEMS_WITH_DISTRACTOR (downgrades).
+    return Engine("MemorySpanSessionEngine", words.size, stepDownTriggerRoundIndex = 1) { config, random ->
+      MemorySpanEngineSession(MemorySpanSessionEngine.createSession(words, random, config))
     }
   }
 
-  private fun uniqueDescriptionFor(
-    target: GuessWhoCharacter,
-    candidates: List<GuessWhoCharacter>,
-  ): List<DescriptionTileId> {
-    val subject =
-      if (target.gender == CharacterGender.MASCULINE) {
-        DescriptionTileId.SUBJECT_HE
-      } else {
-        DescriptionTileId.SUBJECT_SHE
-      }
-    val hair =
-      if (target.hairColor == HairColor.BLOND) {
-        DescriptionTileId.TRAIT_BLOND_HAIR
-      } else {
-        DescriptionTileId.TRAIT_BROWN_HAIR
-      }
-    val tiles =
-      mutableListOf(
-        subject,
-        DescriptionTileId.VERB_HAS,
-        hair,
-        if (target.hasGlasses) DescriptionTileId.CONNECTOR_AND else DescriptionTileId.TRAIT_NO_GLASSES,
+  private class LexiconEngineSession(
+    private val state: LexiconSessionState,
+  ) : EngineSession {
+    override val roundCount: Int get() = state.rounds.size
+    override val sessionConfig: SessionConfig get() = state.sessionConfig
+    override val stepDownState: StepDownState get() = state.stepDownState
+    override val currentIncorrectAttemptCount: Int get() = state.currentRound!!.incorrectAttemptCount
+    override val isStepDownApplied: Boolean get() = state.currentRound!!.isStepDownApplied
+    override val metadata: List<ExerciseMetadata> get() = state.rounds.map { it.prompt.metadata }
+
+    override fun answerWrongly(): EngineSession = LexiconEngineSession(answerCurrentRoundWrongly(state))
+
+    override fun completeRound(): EngineSession = LexiconEngineSession(completeCurrentRound(state))
+
+    override fun advance(): EngineSession = LexiconEngineSession(LexiconSessionEngine.advanceToNextRound(state))
+
+    override fun withoutScaffolding(): Any = state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
+  }
+
+  private class ReceptiveEngineSession(
+    private val state: GuessWhoSessionState,
+  ) : EngineSession {
+    override val roundCount: Int get() = state.rounds.size
+    override val sessionConfig: SessionConfig get() = state.sessionConfig
+    override val stepDownState: StepDownState get() = state.stepDownState
+    override val currentIncorrectAttemptCount: Int get() = state.currentRound!!.incorrectAttemptCount
+    override val isStepDownApplied: Boolean get() = state.currentRound!!.isStepDownApplied
+    override val metadata: List<ExerciseMetadata> get() = state.rounds.map { it.prompt.metadata }
+
+    override fun answerWrongly(): EngineSession = ReceptiveEngineSession(answerCurrentRoundWrongly(state))
+
+    override fun completeRound(): EngineSession = ReceptiveEngineSession(completeCurrentRound(state))
+
+    override fun advance(): EngineSession = ReceptiveEngineSession(GuessWhoSessionEngine.advanceToNextRound(state))
+
+    override fun withoutScaffolding(): Any = state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
+  }
+
+  private class DescribeEngineSession(
+    private val state: GuessWhoDescribeSessionState,
+  ) : EngineSession {
+    override val roundCount: Int get() = state.rounds.size
+    override val sessionConfig: SessionConfig get() = state.sessionConfig
+    override val stepDownState: StepDownState get() = state.stepDownState
+    override val currentIncorrectAttemptCount: Int get() = state.currentRound!!.incorrectAttemptCount
+    override val isStepDownApplied: Boolean get() = state.currentRound!!.isStepDownApplied
+    override val metadata: List<ExerciseMetadata> get() = state.rounds.map { it.metadata }
+
+    override fun answerWrongly(): EngineSession {
+      val verbOnly: GuessWhoDescribeSessionState =
+        GuessWhoDescribeEngine.appendTile(GuessWhoDescribeEngine.clearTiles(state), DescriptionTileId.VERB_HAS)
+      return DescribeEngineSession(GuessWhoDescribeEngine.submitDescription(verbOnly).state)
+    }
+
+    override fun completeRound(): EngineSession = DescribeEngineSession(completeCurrentRound(state))
+
+    override fun advance(): EngineSession = DescribeEngineSession(GuessWhoDescribeEngine.advanceToNextRound(state))
+
+    override fun withoutScaffolding(): Any =
+      state.copy(
+        sessionConfig = state.sessionConfig.copy(learningPhase = null),
+        rounds = state.rounds.map { it.copy(isStarterModelVisible = false) },
       )
-    if (target.hasGlasses) tiles += DescriptionTileId.TRAIT_GLASSES
-    tiles +=
-      if (target.hasHat) {
-        listOf(DescriptionTileId.CONNECTOR_AND, DescriptionTileId.TRAIT_HAT)
-      } else {
-        listOf(DescriptionTileId.TRAIT_NO_HAT)
-      }
-    check(GuessWhoDescribeEngine.evaluateTiles(tiles, target, candidates) is DescriptionCheckResult.UniqueMatch)
-    return tiles
+  }
+
+  private class MemorySpanEngineSession(
+    private val state: MemorySpanSessionState,
+  ) : EngineSession {
+    override val roundCount: Int get() = state.rounds.size
+    override val sessionConfig: SessionConfig get() = state.sessionConfig
+    override val stepDownState: StepDownState get() = state.stepDownState
+    override val currentIncorrectAttemptCount: Int get() = state.currentRound!!.incorrectAttemptCount
+    override val isStepDownApplied: Boolean get() = state.currentRound!!.isStepDownApplied
+    override val metadata: List<ExerciseMetadata> get() = state.rounds.map { it.metadata }
+
+    override fun answerWrongly(): EngineSession {
+      val round: MemorySpanRound = state.currentRound!!
+      val wrongWord: LexiconWordId =
+        round.options.first { it != round.sequence[round.placedCount] && it !in round.eliminatedOptionIds }
+      return MemorySpanEngineSession(MemorySpanSessionEngine.submitSelection(state, wrongWord).state)
+    }
+
+    override fun completeRound(): EngineSession = MemorySpanEngineSession(completeCurrentRound(state))
+
+    override fun advance(): EngineSession = MemorySpanEngineSession(MemorySpanSessionEngine.advanceToNextRound(state))
+
+    override fun withoutScaffolding(): Any = state.copy(sessionConfig = state.sessionConfig.copy(learningPhase = null))
   }
 }

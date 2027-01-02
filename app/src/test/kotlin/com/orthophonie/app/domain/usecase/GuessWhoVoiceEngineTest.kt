@@ -3,173 +3,339 @@ package com.orthophonie.app.domain.usecase
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DesignIssue
+import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
+import com.orthophonie.app.domain.model.GuessWhoVoiceRound
+import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
+import com.orthophonie.app.domain.model.GuessWhoVoiceSubmitResult
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.InteractionTier
 import com.orthophonie.app.domain.model.LearningPhase
+import com.orthophonie.app.domain.model.ParsedVoiceTraits
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.model.TargetId
 import com.orthophonie.app.domain.model.VerificationStatus
 import com.orthophonie.app.domain.model.VoiceCheckResult
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import com.orthophonie.app.fixtures.aBoardOfEmmaJadeClaireAndNoah
+import com.orthophonie.app.fixtures.aGuessWhoCharacter
+import io.kotest.matchers.collections.shouldContain
+import io.kotest.matchers.collections.shouldNotContain
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
 import org.junit.Test
 import kotlin.random.Random
 
 class GuessWhoVoiceEngineTest {
-  private val characters = BuiltInGuessWhoCatalog.getCharacters()
+  @Test
+  fun `Given the full cast, When a voice session starts, Then it has six rounds and begins at the first`() {
+    // Arrange, Act
+    val session: GuessWhoVoiceSessionState = aVoiceSession(Random(1234))
 
-  private fun character(id: GuessWhoCharacterId): GuessWhoCharacter = characters.first { it.id == id }
+    // Assert
+    session.rounds.size shouldBe 6
+    session.currentRoundIndex shouldBe 0
+    session.isSessionFinished shouldBe false
+  }
 
   @Test
-  fun createSession_buildsSixRoundsWithDraftSensorGatedMetadata() {
-    val session = GuessWhoVoiceEngine.createSession(characters, Random(1234))
+  fun `Given a voice session, When round metadata is read, Then it is a draft sensor-gated exercise`() {
+    // Arrange, Act
+    val rounds: List<GuessWhoVoiceRound> = aVoiceSession(Random(1234)).rounds
 
-    assertEquals(6, session.rounds.size)
-    assertEquals(0, session.currentRoundIndex)
-    assertFalse(session.isSessionFinished)
-    session.rounds.forEach { round ->
-      assertEquals(PillarId.MORPHOSYNTAX, round.metadata.pillarId)
-      assertEquals(TargetId.EXPRESSIVE_VOICE_DESCRIPTION, round.metadata.targetId)
-      assertEquals(InteractionTier.FUTURE_SENSOR_GATED, round.metadata.interactionTier)
-      assertNull(round.metadata.primitiveId)
-      assertEquals(LearningPhase.GENERALIZATION, round.metadata.learningPhase)
-      assertTrue(DesignIssue.SENSORY_CLUTTER in round.metadata.knownDesignIssues)
-      assertFalse(DesignIssue.SHORT_TERM_FLUENCY_TRAP in round.metadata.knownDesignIssues)
-      assertEquals(VerificationStatus.DRAFT, round.metadata.verificationStatus)
-      assertTrue(round.targetCharacter in round.candidates)
+    // Assert
+    rounds.forEach { round ->
+      val metadata: ExerciseMetadata = round.metadata
+      metadata.pillarId shouldBe PillarId.MORPHOSYNTAX
+      metadata.targetId shouldBe TargetId.EXPRESSIVE_VOICE_DESCRIPTION
+      metadata.interactionTier shouldBe InteractionTier.FUTURE_SENSOR_GATED
+      metadata.primitiveId.shouldBeNull()
+      metadata.learningPhase shouldBe LearningPhase.GENERALIZATION
+      metadata.knownDesignIssues shouldContain DesignIssue.SENSORY_CLUTTER
+      metadata.knownDesignIssues shouldNotContain DesignIssue.SHORT_TERM_FLUENCY_TRAP
+      metadata.verificationStatus shouldBe VerificationStatus.DRAFT
     }
   }
 
   @Test
-  fun parseTraits_handlesAccentsSynonymsAndFrenchNegations() {
-    val positive = GuessWhoVoiceEngine.parseTraits("C’est une fille châtain avec des lunettes et une casquette !")
-    assertEquals(CharacterGender.FEMININE, positive.gender)
-    assertEquals(HairColor.BROWN, positive.hairColor)
-    assertEquals(true, positive.hasGlasses)
-    assertEquals(true, positive.hasHat)
-    assertFalse(positive.hasContradiction)
+  fun `Given a voice session, When its boards are laid out, Then each includes its target`() {
+    // Arrange, Act
+    val rounds: List<GuessWhoVoiceRound> = aVoiceSession(Random(1234)).rounds
 
-    val negated = GuessWhoVoiceEngine.parseTraits("Il a les cheveux blonds, pas de lunettes et sans chapeau")
-    assertEquals(CharacterGender.MASCULINE, negated.gender)
-    assertEquals(HairColor.BLOND, negated.hairColor)
-    assertEquals(false, negated.hasGlasses)
-    assertEquals(false, negated.hasHat)
-    assertFalse(negated.hasContradiction)
-
-    val neither = GuessWhoVoiceEngine.parseTraits("Elle n’a ni lunettes ni chapeau")
-    assertEquals(CharacterGender.FEMININE, neither.gender)
-    assertNull(neither.hairColor)
-    assertEquals(false, neither.hasGlasses)
-    assertEquals(false, neither.hasHat)
-    assertFalse(neither.hasContradiction)
-
-    val mixedNegation = GuessWhoVoiceEngine.parseTraits("Il porte un chapeau mais pas de lunettes")
-    assertEquals(CharacterGender.MASCULINE, mixedNegation.gender)
-    assertEquals(false, mixedNegation.hasGlasses)
-    assertEquals(true, mixedNegation.hasHat)
-    assertFalse(mixedNegation.hasContradiction)
-
-    val contradiction = GuessWhoVoiceEngine.parseTraits("Il porte des lunettes sans lunettes")
-    assertTrue(contradiction.hasContradiction)
-
-    val noTrait = GuessWhoVoiceEngine.parseTraits("bonjour ça va bien")
-    assertFalse(noTrait.hasAnyTrait)
+    // Assert
+    rounds.forEach { it.candidates shouldContain it.targetCharacter }
   }
 
   @Test
-  fun evaluateTranscript_detectsUniqueAmbiguousMismatchContradictionAndEmpty() {
-    val emma = character(GuessWhoCharacterId.EMMA) // F, BLOND, glasses=true, hat=false
-    val jade = character(GuessWhoCharacterId.JADE) // F, BLOND, glasses=false, hat=false
-    val claire = character(GuessWhoCharacterId.CLAIRE) // F, BROWN, glasses=true, hat=true
-    val noah = character(GuessWhoCharacterId.NOAH) // M, BROWN, glasses=true, hat=false
-    val board = listOf(emma, jade, claire, noah)
+  fun `Given accented words and synonyms, When the sentence is parsed, Then all traits are found`() {
+    // Arrange
+    val sentence: String = "C’est une fille châtain avec des lunettes et une casquette !"
 
-    assertEquals(VoiceCheckResult.Empty, GuessWhoVoiceEngine.evaluateTranscript("   ", emma, board))
+    // Act
+    val traits: ParsedVoiceTraits = GuessWhoVoiceEngine.parseTraits(sentence)
 
-    assertTrue(GuessWhoVoiceEngine.evaluateTranscript("bonjour", emma, board) is VoiceCheckResult.NoTraitsRecognized)
-
-    assertTrue(
-      GuessWhoVoiceEngine.evaluateTranscript("il et elle portent un chapeau", emma, board)
-        is VoiceCheckResult.Contradiction,
-    )
-
-    val mismatch = GuessWhoVoiceEngine.evaluateTranscript("il porte des lunettes", emma, board)
-    assertTrue(mismatch is VoiceCheckResult.DoesNotMatchTarget)
-    assertEquals(
-      setOf(GuessWhoCharacterId.NOAH),
-      (mismatch as VoiceCheckResult.DoesNotMatchTarget).matchingCharacterIds,
-    )
-
-    val ambiguous = GuessWhoVoiceEngine.evaluateTranscript("elle porte des lunettes", emma, board)
-    assertTrue(ambiguous is VoiceCheckResult.Ambiguous)
-    assertEquals(
-      setOf(GuessWhoCharacterId.EMMA, GuessWhoCharacterId.CLAIRE),
-      (ambiguous as VoiceCheckResult.Ambiguous).matchingCharacterIds,
-    )
-
-    val unique = GuessWhoVoiceEngine.evaluateTranscript("elle a les cheveux blonds et des lunettes", emma, board)
-    assertTrue(unique is VoiceCheckResult.UniqueMatch)
-    assertEquals(GuessWhoCharacterId.EMMA, (unique as VoiceCheckResult.UniqueMatch).characterId)
-
-    val uniqueNegation = GuessWhoVoiceEngine.evaluateTranscript("elle porte des lunettes sans chapeau", emma, board)
-    assertTrue(uniqueNegation is VoiceCheckResult.UniqueMatch)
-    assertEquals(GuessWhoCharacterId.EMMA, (uniqueNegation as VoiceCheckResult.UniqueMatch).characterId)
+    // Assert
+    traits.gender shouldBe CharacterGender.FEMININE
+    traits.hairColor shouldBe HairColor.BROWN
+    traits.hasGlasses shouldBe true
+    traits.hasHat shouldBe true
+    traits.hasContradiction shouldBe false
   }
 
   @Test
-  fun submitAndAdvance_allowsSkippingUnmatchedRoundsAndCapsTranscriptLength() {
-    var state = GuessWhoVoiceEngine.createSession(characters, Random(7))
-    val veryLongText = "bonjour ".repeat(80)
+  fun `Given pas de and sans negations, When the sentence is parsed, Then those traits are absent`() {
+    // Arrange
+    val sentence: String = "Il a les cheveux blonds, pas de lunettes et sans chapeau"
 
-    val miss = GuessWhoVoiceEngine.submitTranscript(state, veryLongText)
-    assertFalse(miss.isUniqueSuccess)
-    assertFalse(miss.wasIgnored)
-    assertEquals(
-      GuessWhoVoiceEngine.MAX_TRANSCRIPT_LENGTH,
-      miss.state.currentRound!!
-        .lastTranscript!!
-        .length,
-    )
-    assertFalse(miss.state.currentRound!!.isCompleted)
-    assertTrue(miss.state.currentRound!!.hadIncorrectAttempt)
+    // Act
+    val traits: ParsedVoiceTraits = GuessWhoVoiceEngine.parseTraits(sentence)
 
-    // Even when incomplete, prototype lets user advance so ASR issues never block progress.
-    state = GuessWhoVoiceEngine.advanceToNextRound(miss.state)
-    assertEquals(1, state.currentRoundIndex)
-    assertEquals(0, state.completedCount)
-    assertFalse(state.currentRound!!.hadIncorrectAttempt)
+    // Assert
+    traits.gender shouldBe CharacterGender.MASCULINE
+    traits.hairColor shouldBe HairColor.BLOND
+    traits.hasGlasses shouldBe false
+    traits.hasHat shouldBe false
+    traits.hasContradiction shouldBe false
+  }
 
-    // Complete remaining rounds with full spoken descriptions.
-    while (!state.isSessionFinished) {
-      val current = state.currentRound!!
-      val text = spokenDescriptionFor(current.targetCharacter)
-      val submit = GuessWhoVoiceEngine.submitTranscript(state, text)
-      assertTrue(submit.isUniqueSuccess)
-      state = GuessWhoVoiceEngine.advanceToNextRound(submit.state)
+  @Test
+  fun `Given a ni ni negation, When the sentence is parsed, Then both accessories are absent`() {
+    // Arrange
+    val sentence: String = "Elle n’a ni lunettes ni chapeau"
+
+    // Act
+    val traits: ParsedVoiceTraits = GuessWhoVoiceEngine.parseTraits(sentence)
+
+    // Assert
+    traits.gender shouldBe CharacterGender.FEMININE
+    traits.hairColor.shouldBeNull()
+    traits.hasGlasses shouldBe false
+    traits.hasHat shouldBe false
+    traits.hasContradiction shouldBe false
+  }
+
+  @Test
+  fun `Given one negated accessory, When the sentence is parsed, Then the other stays present`() {
+    // Arrange
+    val sentence: String = "Il porte un chapeau mais pas de lunettes"
+
+    // Act
+    val traits: ParsedVoiceTraits = GuessWhoVoiceEngine.parseTraits(sentence)
+
+    // Assert
+    traits.gender shouldBe CharacterGender.MASCULINE
+    traits.hasGlasses shouldBe false
+    traits.hasHat shouldBe true
+    traits.hasContradiction shouldBe false
+  }
+
+  @Test
+  fun `Given glasses both said and denied, When the sentence is parsed, Then it is a contradiction`() {
+    // Arrange
+    val sentence: String = "Il porte des lunettes sans lunettes"
+
+    // Act
+    val traits: ParsedVoiceTraits = GuessWhoVoiceEngine.parseTraits(sentence)
+
+    // Assert
+    traits.hasContradiction shouldBe true
+  }
+
+  @Test
+  fun `Given small talk, When the sentence is parsed, Then no trait is found`() {
+    // Arrange
+    val sentence: String = "bonjour ça va bien"
+
+    // Act
+    val traits: ParsedVoiceTraits = GuessWhoVoiceEngine.parseTraits(sentence)
+
+    // Assert
+    traits.hasAnyTrait shouldBe false
+  }
+
+  @Test
+  fun `Given only spaces are heard, When the description is checked, Then it is empty`() {
+    // Arrange
+    val transcript: String = "   "
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result shouldBe VoiceCheckResult.Empty
+  }
+
+  @Test
+  fun `Given a greeting is heard, When the description is checked, Then no trait is recognised`() {
+    // Arrange
+    val transcript: String = "bonjour"
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result.shouldBeInstanceOf<VoiceCheckResult.NoTraitsRecognized>()
+  }
+
+  @Test
+  fun `Given both il and elle are heard, When the description is checked, Then it is a contradiction`() {
+    // Arrange
+    val transcript: String = "il et elle portent un chapeau"
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result.shouldBeInstanceOf<VoiceCheckResult.Contradiction>()
+  }
+
+  @Test
+  fun `Given the wrong pronoun is heard, When checked for Emma, Then it points to Noah instead`() {
+    // Arrange
+    val transcript: String = "il porte des lunettes"
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result
+      .shouldBeInstanceOf<VoiceCheckResult.DoesNotMatchTarget>()
+      .matchingCharacterIds shouldBe setOf(GuessWhoCharacterId.NOAH)
+  }
+
+  @Test
+  fun `Given a trait two girls share, When checked for Emma, Then it is ambiguous`() {
+    // Arrange
+    val transcript: String = "elle porte des lunettes"
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result
+      .shouldBeInstanceOf<VoiceCheckResult.Ambiguous>()
+      .matchingCharacterIds shouldBe setOf(GuessWhoCharacterId.EMMA, GuessWhoCharacterId.CLAIRE)
+  }
+
+  @Test
+  fun `Given hair and glasses are heard, When checked for Emma, Then only Emma matches`() {
+    // Arrange
+    val transcript: String = "elle a les cheveux blonds et des lunettes"
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result.shouldBeInstanceOf<VoiceCheckResult.UniqueMatch>().characterId shouldBe GuessWhoCharacterId.EMMA
+  }
+
+  @Test
+  fun `Given glasses without a hat is heard, When checked for Emma, Then only Emma matches`() {
+    // Arrange
+    val transcript: String = "elle porte des lunettes sans chapeau"
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEmma(transcript)
+
+    // Assert
+    result.shouldBeInstanceOf<VoiceCheckResult.UniqueMatch>().characterId shouldBe GuessWhoCharacterId.EMMA
+  }
+
+  @Test
+  fun `Given a very long transcript, When it is submitted, Then it is cut to the maximum length`() {
+    // Arrange
+    val veryLongText: String = "bonjour ".repeat(80)
+
+    // Act
+    val miss: GuessWhoVoiceSubmitResult = GuessWhoVoiceEngine.submitTranscript(aVoiceSession(Random(7)), veryLongText)
+
+    // Assert
+    miss.state.currentRound!!
+      .lastTranscript!!
+      .length shouldBe GuessWhoVoiceEngine.MAX_TRANSCRIPT_LENGTH
+  }
+
+  @Test
+  fun `Given words with no trait, When they are submitted, Then the round records a failed attempt`() {
+    // Arrange
+    val veryLongText: String = "bonjour ".repeat(80)
+
+    // Act
+    val miss: GuessWhoVoiceSubmitResult = GuessWhoVoiceEngine.submitTranscript(aVoiceSession(Random(7)), veryLongText)
+
+    // Assert
+    miss.isUniqueSuccess shouldBe false
+    miss.wasIgnored shouldBe false
+    miss.state.currentRound!!.isCompleted shouldBe false
+    miss.state.currentRound!!.hadIncorrectAttempt shouldBe true
+  }
+
+  @Test
+  fun `Given an unmatched round, When advancing, Then the next round starts so speech errors never block`() {
+    // Arrange
+    val missed: GuessWhoVoiceSessionState = aSessionWithAMissedFirstRound()
+
+    // Act
+    val next: GuessWhoVoiceSessionState = GuessWhoVoiceEngine.advanceToNextRound(missed)
+
+    // Assert
+    next.currentRoundIndex shouldBe 1
+    next.completedCount shouldBe 0
+    next.currentRound!!.hadIncorrectAttempt shouldBe false
+  }
+
+  @Test
+  fun `Given one skipped round, When the rest are fully described, Then the session finishes with five`() {
+    // Arrange
+    var session: GuessWhoVoiceSessionState =
+      GuessWhoVoiceEngine.advanceToNextRound(aSessionWithAMissedFirstRound())
+    val successes: MutableList<Boolean> = mutableListOf()
+
+    // Act
+    while (!session.isSessionFinished) {
+      val description: String = spokenDescriptionFor(session.currentRound!!.targetCharacter)
+      val submitted: GuessWhoVoiceSubmitResult = GuessWhoVoiceEngine.submitTranscript(session, description)
+      successes += submitted.isUniqueSuccess
+      session = GuessWhoVoiceEngine.advanceToNextRound(submitted.state)
     }
 
-    assertTrue(state.isSessionFinished)
-    assertEquals(5, state.completedCount)
+    // Assert
+    successes shouldBe List(5) { true }
+    session.isSessionFinished shouldBe true
+    session.completedCount shouldBe 5
   }
 
   @Test
-  fun submitTranscript_silenceIsNotCountedAsAFailedAttempt() {
-    val session = GuessWhoVoiceEngine.createSession(characters, Random(7))
+  fun `Given silence, When it is submitted, Then it does not count as a failed attempt`() {
+    // Arrange
+    val session: GuessWhoVoiceSessionState = aVoiceSession(Random(7))
 
-    val round = GuessWhoVoiceEngine.submitTranscript(session, "   ").state.currentRound!!
+    // Act
+    val round: GuessWhoVoiceRound = GuessWhoVoiceEngine.submitTranscript(session, "   ").state.currentRound!!
 
-    assertFalse(round.hadIncorrectAttempt)
+    // Assert
+    round.hadIncorrectAttempt shouldBe false
   }
+
+  private fun aVoiceSession(random: Random): GuessWhoVoiceSessionState =
+    GuessWhoVoiceEngine.createSession(BuiltInGuessWhoCatalog.getCharacters(), random)
+
+  private fun checkAgainstEmma(transcript: String): VoiceCheckResult =
+    GuessWhoVoiceEngine.evaluateTranscript(
+      transcript,
+      aGuessWhoCharacter(GuessWhoCharacterId.EMMA),
+      aBoardOfEmmaJadeClaireAndNoah(),
+    )
+
+  private fun aSessionWithAMissedFirstRound(): GuessWhoVoiceSessionState =
+    GuessWhoVoiceEngine.submitTranscript(aVoiceSession(Random(7)), "bonjour ".repeat(80)).state
 
   private fun spokenDescriptionFor(target: GuessWhoCharacter): String {
-    val subject = if (target.gender == CharacterGender.MASCULINE) "il" else "elle"
-    val hair = if (target.hairColor == HairColor.BLOND) "les cheveux blonds" else "les cheveux bruns"
-    val glasses = if (target.hasGlasses) "avec des lunettes" else "sans lunettes"
-    val hat = if (target.hasHat) "avec un chapeau" else "sans chapeau"
+    val subject: String = if (target.gender == CharacterGender.MASCULINE) "il" else "elle"
+    val hair: String = if (target.hairColor == HairColor.BLOND) "les cheveux blonds" else "les cheveux bruns"
+    val glasses: String = if (target.hasGlasses) "avec des lunettes" else "sans lunettes"
+    val hat: String = if (target.hasHat) "avec un chapeau" else "sans chapeau"
     return "$subject a $hair, $glasses et $hat"
   }
 }
