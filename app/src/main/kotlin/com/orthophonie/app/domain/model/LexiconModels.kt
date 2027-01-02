@@ -31,6 +31,9 @@ enum class LexiconWordId(
   FISH(LexiconThemeId.ANIMALS),
   COW(LexiconThemeId.ANIMALS),
   RABBIT(LexiconThemeId.ANIMALS),
+  ELEPHANT(LexiconThemeId.ANIMALS),
+  BUTTERFLY(LexiconThemeId.ANIMALS),
+  KANGAROO(LexiconThemeId.ANIMALS),
 }
 
 data class LexiconWord(

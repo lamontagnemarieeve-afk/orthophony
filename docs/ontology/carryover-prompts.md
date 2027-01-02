@@ -114,7 +114,7 @@ Covers all active `Clinically Verified` targets in [`target-catalog.md`](target-
 
 ### `prompt.animals_shared_looking`
 - **French title (`fr`):** Regarder et commenter les animaux ensemble
-- **Links:** `target.lexical_matching`, `target.receptive_word_selection` (`pillar.lexicon`, `theme.animals`: *chat, chien, oiseau, poisson, vache, lapin*)
+- **Links:** `target.lexical_matching`, `target.receptive_word_selection` (`pillar.lexicon`, `theme.animals`: *chat, chien, oiseau, poisson, vache, lapin, éléphant, papillon, kangourou*)
 - **ICF:** `icf.activities_participation`, `icf.environmental_factors`
 - **Tier / Primitive:** `interaction.hybrid_partner_assisted` / `primitive.partner_prompt_recast`
 - **Modalities:** `modality.spoken_audio`, `modality.aac_pictogram`, `modality.sign_supported_speech`, `modality.orthographic_print`

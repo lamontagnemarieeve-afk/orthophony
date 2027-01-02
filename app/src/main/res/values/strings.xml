@@ -47,7 +47,7 @@
     <string name="lexicon_theme_hygiene_title">Hygiène et quotidien</string>
     <string name="lexicon_theme_hygiene_desc">Brosse à dents, savon, serviette, eau, bain et peigne.</string>
     <string name="lexicon_theme_animals_title">Animaux</string>
-    <string name="lexicon_theme_animals_desc">Chat, chien, oiseau, poisson, vache et lapin.</string>
+    <string name="lexicon_theme_animals_desc">Chat, chien, oiseau, poisson, vache, lapin, éléphant, papillon et kangourou.</string>
 
     <!-- Lexicon vocabulary words -->
     <string name="lexicon_word_toothbrush">brosse à dents</string>
@@ -62,6 +62,9 @@
     <string name="lexicon_word_fish">poisson</string>
     <string name="lexicon_word_cow">vache</string>
     <string name="lexicon_word_rabbit">lapin</string>
+    <string name="lexicon_word_elephant">éléphant</string>
+    <string name="lexicon_word_butterfly">papillon</string>
+    <string name="lexicon_word_kangaroo">kangourou</string>
 
     <!-- Lexicon session prompts & feedback -->
     <string name="lexicon_progress">Étape %1$d sur %2$d</string>

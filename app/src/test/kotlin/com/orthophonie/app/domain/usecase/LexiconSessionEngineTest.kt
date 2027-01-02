@@ -46,17 +46,22 @@ class LexiconSessionEngineTest {
   }
 
   @Test
-  fun `Given the built-in lexicon, When hygiene and animals are opened, Then each has six of its own words`() {
+  fun `Given the built-in lexicon, When themes are opened, Then hygiene has six words and animals nine`() {
     // Arrange
-    val themeIds: List<LexiconThemeId> = listOf(LexiconThemeId.HYGIENE, LexiconThemeId.ANIMALS)
+    val wordCounts: Map<LexiconThemeId, Int> = mapOf(LexiconThemeId.HYGIENE to 6, LexiconThemeId.ANIMALS to 9)
 
     // Act
-    val themes: Map<LexiconThemeId, LexiconTheme?> = themeIds.associateWith { BuiltInLexiconCatalog.getTheme(it) }
+    val themes: Map<LexiconThemeId, LexiconTheme?> =
+      wordCounts.keys.associateWith {
+        BuiltInLexiconCatalog.getTheme(
+          it,
+        )
+      }
 
     // Assert
     themes.forEach { (themeId, theme) ->
       val words: List<LexiconWord> = theme.shouldNotBeNull().words
-      words.size shouldBe 6
+      words.size shouldBe wordCounts.getValue(themeId)
       words.all { it.themeId == themeId } shouldBe true
     }
   }

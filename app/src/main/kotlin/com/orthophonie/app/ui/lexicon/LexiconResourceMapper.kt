@@ -42,60 +42,58 @@ object LexiconResourceMapper {
       }
     }
 
-  fun wordResources(wordId: LexiconWordId): LexiconWordResources =
-    when (wordId) {
-      LexiconWordId.TOOTHBRUSH -> {
+  // A table rather than a `when`, which outgrew detekt's limits; LexiconResourceMapperTest covers every word.
+  private val words: Map<LexiconWordId, LexiconWordResources> =
+    mapOf(
+      LexiconWordId.TOOTHBRUSH to
         LexiconWordResources(
           R.string.lexicon_word_toothbrush,
           R.drawable.lexicon_toothbrush,
           R.drawable.lexicon_toothbrush_alt,
-        )
-      }
+        ),
+      LexiconWordId.SOAP to
+        LexiconWordResources(R.string.lexicon_word_soap, R.drawable.lexicon_soap, R.drawable.lexicon_soap_alt),
+      LexiconWordId.TOWEL to
+        LexiconWordResources(R.string.lexicon_word_towel, R.drawable.lexicon_towel, R.drawable.lexicon_towel_alt),
+      LexiconWordId.WATER to
+        LexiconWordResources(R.string.lexicon_word_water, R.drawable.lexicon_water, R.drawable.lexicon_water_alt),
+      LexiconWordId.BATH to
+        LexiconWordResources(R.string.lexicon_word_bath, R.drawable.lexicon_bath, R.drawable.lexicon_bath_alt),
+      LexiconWordId.COMB to
+        LexiconWordResources(R.string.lexicon_word_comb, R.drawable.lexicon_comb, R.drawable.lexicon_comb_alt),
+      LexiconWordId.CAT to
+        LexiconWordResources(R.string.lexicon_word_cat, R.drawable.lexicon_cat, R.drawable.lexicon_cat_alt),
+      LexiconWordId.DOG to
+        LexiconWordResources(R.string.lexicon_word_dog, R.drawable.lexicon_dog, R.drawable.lexicon_dog_alt),
+      LexiconWordId.BIRD to
+        LexiconWordResources(R.string.lexicon_word_bird, R.drawable.lexicon_bird, R.drawable.lexicon_bird_alt),
+      LexiconWordId.FISH to
+        LexiconWordResources(R.string.lexicon_word_fish, R.drawable.lexicon_fish, R.drawable.lexicon_fish_alt),
+      LexiconWordId.COW to
+        LexiconWordResources(R.string.lexicon_word_cow, R.drawable.lexicon_cow, R.drawable.lexicon_cow_alt),
+      LexiconWordId.RABBIT to
+        LexiconWordResources(R.string.lexicon_word_rabbit, R.drawable.lexicon_rabbit, R.drawable.lexicon_rabbit_alt),
+      LexiconWordId.ELEPHANT to
+        LexiconWordResources(
+          R.string.lexicon_word_elephant,
+          R.drawable.lexicon_elephant,
+          R.drawable.lexicon_elephant_alt,
+        ),
+      LexiconWordId.BUTTERFLY to
+        LexiconWordResources(
+          R.string.lexicon_word_butterfly,
+          R.drawable.lexicon_butterfly,
+          R.drawable.lexicon_butterfly_alt,
+        ),
+      LexiconWordId.KANGAROO to
+        LexiconWordResources(
+          R.string.lexicon_word_kangaroo,
+          R.drawable.lexicon_kangaroo,
+          R.drawable.lexicon_kangaroo_alt,
+        ),
+    )
 
-      LexiconWordId.SOAP -> {
-        LexiconWordResources(R.string.lexicon_word_soap, R.drawable.lexicon_soap, R.drawable.lexicon_soap_alt)
-      }
-
-      LexiconWordId.TOWEL -> {
-        LexiconWordResources(R.string.lexicon_word_towel, R.drawable.lexicon_towel, R.drawable.lexicon_towel_alt)
-      }
-
-      LexiconWordId.WATER -> {
-        LexiconWordResources(R.string.lexicon_word_water, R.drawable.lexicon_water, R.drawable.lexicon_water_alt)
-      }
-
-      LexiconWordId.BATH -> {
-        LexiconWordResources(R.string.lexicon_word_bath, R.drawable.lexicon_bath, R.drawable.lexicon_bath_alt)
-      }
-
-      LexiconWordId.COMB -> {
-        LexiconWordResources(R.string.lexicon_word_comb, R.drawable.lexicon_comb, R.drawable.lexicon_comb_alt)
-      }
-
-      LexiconWordId.CAT -> {
-        LexiconWordResources(R.string.lexicon_word_cat, R.drawable.lexicon_cat, R.drawable.lexicon_cat_alt)
-      }
-
-      LexiconWordId.DOG -> {
-        LexiconWordResources(R.string.lexicon_word_dog, R.drawable.lexicon_dog, R.drawable.lexicon_dog_alt)
-      }
-
-      LexiconWordId.BIRD -> {
-        LexiconWordResources(R.string.lexicon_word_bird, R.drawable.lexicon_bird, R.drawable.lexicon_bird_alt)
-      }
-
-      LexiconWordId.FISH -> {
-        LexiconWordResources(R.string.lexicon_word_fish, R.drawable.lexicon_fish, R.drawable.lexicon_fish_alt)
-      }
-
-      LexiconWordId.COW -> {
-        LexiconWordResources(R.string.lexicon_word_cow, R.drawable.lexicon_cow, R.drawable.lexicon_cow_alt)
-      }
-
-      LexiconWordId.RABBIT -> {
-        LexiconWordResources(R.string.lexicon_word_rabbit, R.drawable.lexicon_rabbit, R.drawable.lexicon_rabbit_alt)
-      }
-    }
+  fun wordResources(wordId: LexiconWordId): LexiconWordResources = words.getValue(wordId)
 
   @StringRes
   fun instructionRes(stepType: LexiconStepType): Int =
