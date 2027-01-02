@@ -70,6 +70,17 @@ class GuessWhoDescribeEngineTest {
   }
 
   @Test
+  fun appendTile_stopsAtTheTileLimit() {
+    var state = GuessWhoDescribeEngine.createSession(characters, Random(1))
+
+    repeat(GuessWhoDescribeEngine.MAX_SELECTED_TILES + 1) {
+      state = GuessWhoDescribeEngine.appendTile(state, DescriptionTileId.VERB_HAS)
+    }
+
+    assertEquals(GuessWhoDescribeEngine.MAX_SELECTED_TILES, state.currentRound!!.selectedTiles.size)
+  }
+
+  @Test
   fun createSession_buildsSixRoundsWithValidMetadataAndCandidateInvariants() {
     val session = GuessWhoDescribeEngine.createSession(characters, Random(1234))
 

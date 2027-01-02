@@ -24,8 +24,8 @@ class EvaluationModelsTest {
   fun computePillarEvaluations_capsRecentWindowAtFiftyAndKeepsAllTimeTotals() {
     val records =
       buildList {
-        // 10 older failures that fall outside the 50-round recent window.
-        repeat(10) { index ->
+        // 40 older failures that fall outside the 50-round recent window.
+        repeat(40) { index ->
           add(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = false, timestampMs = index.toLong()))
         }
         // 50 recent rounds: 30 successes, 20 failures -> 60% recent rate.
@@ -47,7 +47,7 @@ class EvaluationModelsTest {
     assertEquals(50, lexicon.recentRoundCount)
     assertEquals(30, lexicon.recentFirstTrySuccessCount)
     assertEquals(60, lexicon.recentFirstTryPercent)
-    assertEquals(60, lexicon.allTimeRoundCount)
+    assertEquals(90, lexicon.allTimeRoundCount)
     assertEquals(30, lexicon.allTimeFirstTrySuccessCount)
 
     val morphosyntax = byPillar.getValue(PillarId.MORPHOSYNTAX)
