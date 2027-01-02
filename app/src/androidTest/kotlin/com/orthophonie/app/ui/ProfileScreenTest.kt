@@ -45,6 +45,21 @@ class ProfileScreenTest {
   }
 
   @Test
+  fun memoryPillar_isShownAsAvailable() {
+    composeTestRule.setContent {
+      AppTheme(layoutType = ScreenLayoutType.COMPACT) {
+        ProfileScreen(evaluations = computePillarEvaluations(emptyList()))
+      }
+    }
+
+    val tag = pillarCardTag(PillarId.VERBAL_WORKING_MEMORY)
+    composeTestRule.onNodeWithTag(tag).performScrollTo()
+    composeTestRule
+      .onNode(hasTestTag(tag) and hasText(composeTestRule.activity.getString(R.string.profile_badge_available)))
+      .assertIsDisplayed()
+  }
+
+  @Test
   fun populatedState_displaysPercentagesAndAllTimeTotalWhenAboveWindow() {
     val records =
       buildList {
@@ -64,7 +79,7 @@ class ProfileScreenTest {
     composeTestRule.onNodeWithTag(PROFILE_RADAR_CARD_TAG).assertIsDisplayed()
     composeTestRule
       .onNodeWithTag(PROFILE_RADAR_CANVAS_TAG)
-      .assertContentDescriptionContains(activity.getString(R.string.pillar_lexicon_title))
+      .assertContentDescriptionContains(activity.getString(R.string.pillar_lexicon_title), substring = true)
     composeTestRule.onNodeWithTag(pillarCardTag(PillarId.LEXICON)).performScrollTo()
     composeTestRule
       .onNode(

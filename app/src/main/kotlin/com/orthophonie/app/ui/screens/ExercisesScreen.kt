@@ -52,11 +52,13 @@ import com.orthophonie.app.ui.screens.guesswho.GuessWhoSessionScreen
 import com.orthophonie.app.ui.screens.guesswho.GuessWhoVoiceSessionScreen
 import com.orthophonie.app.ui.screens.lexicon.LexiconSessionScreen
 import com.orthophonie.app.ui.screens.lexicon.LexiconThemePickerScreen
+import com.orthophonie.app.ui.screens.memory.MemorySpanRoute
 import com.orthophonie.app.ui.theme.AppTheme
 import kotlin.random.Random
 
 internal const val EXERCISES_OPEN_LEXICON_TAG = "exercises_open_lexicon"
 internal const val EXERCISES_OPEN_MORPHOSYNTAX_TAG = "exercises_open_morphosyntax"
+internal const val EXERCISES_OPEN_MEMORY_TAG = "exercises_open_memory"
 
 private enum class ExercisesSubRoute {
   OVERVIEW,
@@ -66,6 +68,7 @@ private enum class ExercisesSubRoute {
   MORPHOSYNTAX_SESSION,
   MORPHOSYNTAX_DESCRIBE_SESSION,
   MORPHOSYNTAX_VOICE_SESSION,
+  MEMORY_SESSION,
 }
 
 private data class ExerciseDomainPreviewItem(
@@ -73,10 +76,16 @@ private data class ExerciseDomainPreviewItem(
   @param:StringRes val titleRes: Int,
   @param:StringRes val descriptionRes: Int,
   @param:StringRes val tierLabelRes: Int,
-  val isAvailable: Boolean,
   @param:StringRes val actionLabelRes: Int? = null,
   val actionTag: String? = null,
-)
+) {
+  val isAvailable: Boolean
+    get() = pillarId in AvailablePillars
+}
+
+/** Pillars that have an exercise to play. The exercise overview and the profile both read this. */
+internal val AvailablePillars =
+  setOf(PillarId.LEXICON, PillarId.VERBAL_WORKING_MEMORY, PillarId.MORPHOSYNTAX)
 
 private val StarterExerciseDomains =
   listOf(
@@ -85,7 +94,6 @@ private val StarterExerciseDomains =
       titleRes = R.string.pillar_lexicon_title,
       descriptionRes = R.string.pillar_lexicon_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = true,
       actionLabelRes = R.string.exercises_open_lexicon,
       actionTag = EXERCISES_OPEN_LEXICON_TAG,
     ),
@@ -94,21 +102,20 @@ private val StarterExerciseDomains =
       titleRes = R.string.pillar_memory_title,
       descriptionRes = R.string.pillar_memory_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = false,
+      actionLabelRes = R.string.exercises_open_memory,
+      actionTag = EXERCISES_OPEN_MEMORY_TAG,
     ),
     ExerciseDomainPreviewItem(
       pillarId = PillarId.METAPHONOLOGY_LITERACY,
       titleRes = R.string.pillar_phonology_literacy_title,
       descriptionRes = R.string.pillar_phonology_literacy_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = false,
     ),
     ExerciseDomainPreviewItem(
       pillarId = PillarId.MORPHOSYNTAX,
       titleRes = R.string.pillar_morphosyntax_title,
       descriptionRes = R.string.pillar_morphosyntax_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = true,
       actionLabelRes = R.string.exercises_open_morphosyntax,
       actionTag = EXERCISES_OPEN_MORPHOSYNTAX_TAG,
     ),
@@ -179,6 +186,7 @@ fun ExercisesScreen(
 
       ExercisesSubRoute.LEXICON_THEMES,
       ExercisesSubRoute.MORPHOSYNTAX_MODES,
+      ExercisesSubRoute.MEMORY_SESSION,
       -> {
         subRouteName = ExercisesSubRoute.OVERVIEW.name
       }
@@ -196,6 +204,19 @@ fun ExercisesScreen(
         contentPadding = contentPadding,
         onOpenLexicon = { subRouteName = ExercisesSubRoute.LEXICON_THEMES.name },
         onOpenMorphosyntax = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
+        onOpenMemory = { subRouteName = ExercisesSubRoute.MEMORY_SESSION.name },
+      )
+    }
+
+    ExercisesSubRoute.MEMORY_SESSION -> {
+      MemorySpanRoute(
+        speechPrompter = speechPrompter,
+        selectedRoundCount = selectedRoundCount,
+        random = random,
+        onRoundEvaluated = onRoundEvaluated,
+        onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
+        modifier = modifier,
+        contentPadding = contentPadding,
       )
     }
 
@@ -462,6 +483,7 @@ private fun ExercisesOverviewContent(
   contentPadding: PaddingValues = PaddingValues(),
   onOpenLexicon: () -> Unit,
   onOpenMorphosyntax: () -> Unit,
+  onOpenMemory: () -> Unit,
 ) {
   val isWide = AppTheme.layoutType != ScreenLayoutType.COMPACT
   val spacing = AppTheme.spacing
@@ -469,6 +491,7 @@ private fun ExercisesOverviewContent(
     when (pillarId) {
       PillarId.LEXICON -> onOpenLexicon
       PillarId.MORPHOSYNTAX -> onOpenMorphosyntax
+      PillarId.VERBAL_WORKING_MEMORY -> onOpenMemory
       else -> null
     }
   }
@@ -577,7 +600,7 @@ private fun ExerciseDomainCard(
 @Composable
 private fun ExercisesScreenPhonePreview() {
   AppTheme(layoutType = ScreenLayoutType.COMPACT) {
-    ExercisesOverviewContent(onOpenLexicon = {}, onOpenMorphosyntax = {})
+    ExercisesOverviewContent(onOpenLexicon = {}, onOpenMorphosyntax = {}, onOpenMemory = {})
   }
 }
 
@@ -585,6 +608,6 @@ private fun ExercisesScreenPhonePreview() {
 @Composable
 private fun ExercisesScreenTabletPreview() {
   AppTheme(layoutType = ScreenLayoutType.EXPANDED) {
-    ExercisesOverviewContent(onOpenLexicon = {}, onOpenMorphosyntax = {})
+    ExercisesOverviewContent(onOpenLexicon = {}, onOpenMorphosyntax = {}, onOpenMemory = {})
   }
 }

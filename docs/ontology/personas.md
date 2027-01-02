@@ -32,12 +32,13 @@ The work is meant to be entirely science-based, so both personas should be able 
 **Why orthophonie:** to communicate better, and through that to live better. ASHA states that the overall objective of speech-language services is to optimize the ability to communicate and swallow, thereby improving quality of life ([`SRC-ASHA-SOP`](sources.md#src-asha-sop)). Progress therefore matters in daily activities and participation, not only on exercise scores ([`SRC-ICF`](sources.md#src-icf)). Swallowing is outside this app's scope.
 
 **Value through the app today**
-- Independent practice of vocabulary (*Lexique*) and descriptive language (*Qui est-ce ?*), without a network or an account.
+- Independent practice of vocabulary (*Lexique*), descriptive language (*Qui est-ce ?*) and short-term memory for words (*Mémoire verbale*, `Draft` until an *orthophoniste* reviews it), without a network or an account.
 - Images, written words and spoken audio together ([`profile.visual_strength`](concepts.md#4-pediatric-down-syndrome-phenotypic-anchors-profile)).
 - Short sessions with non-punitive feedback.
 
 **Gaps**
-- Only two of six pillars are available.
+- Only three of six pillars are available.
+- *Mémoire verbale* needs a French voice on the device and does not open without one.
 - In-app success does not by itself show better communication in daily life; that depends on the caregiver bridge below.
 
 ## 2. `persona.caregiver`
