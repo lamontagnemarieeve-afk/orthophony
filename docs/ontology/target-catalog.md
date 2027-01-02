@@ -1,6 +1,6 @@
 # Target Catalog (`target.*`)
 
-Every therapeutic target, built or planned, with its status. [`concepts.md`](concepts.md) holds no target.
+Every therapeutic target, built or planned, with its status. Rows draw on the concepts defined in [`concepts.md`](concepts.md), which itself holds no target: [interaction tiers](concepts.md#2-interaction--autonomy-tiers-interaction), [ICF dimensions](concepts.md#3-who-icf-cif-dimensions-icf), [modalities](concepts.md#5-multimodal--aac-support-modalities-modality), [pillars](concepts.md#6-clinical-pillars-pillar--ordered-by-ease-of-independent-practice), [primitives](concepts.md#7-seeded-interaction-primitives-primitive), [design principles](concepts.md#9-exercise-design--lasting-learning-design) and [Down syndrome calibrations](concepts.md#10-down-syndrome-trisomie-21-calibrations-calibrationds_).
 
 | Column | Values |
 | :--- | :--- |

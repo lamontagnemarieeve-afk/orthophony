@@ -16,6 +16,7 @@ description: Use before designing or building a new exercise, target.* or exerci
 
 **`concepts.md` holds no target.** No target row and no rule for one exercise goes in it. Every
 target stays in `target-catalog.md`, which gives its status; exercise-specific decisions go there too.
+The catalog may reference any concept that applies.
 
 ## 2. Design table
 
