@@ -8,9 +8,9 @@ For the architectural rationale, see [ADR-0001: Domain Ontology Structure and Cl
 
 - [`competency-questions.md`](competency-questions.md) — Concrete questions the ontology must answer; drives scope and prevents over-modeling.
 - [`personas.md`](personas.md) — `Draft` definition of the three main personas (`persona.*`), the value each gets from the offline app, and current gaps.
-- [`concepts.md`](concepts.md) — Core entity model, interaction tiers, WHO ICF (*CIF*) mapping, multimodal/AAC supports, clinical pillars, active therapeutic targets (`target.*`, synced 1:1 with `domain/`), general exercise design principles (`design.*`), and pediatric Down syndrome calibrations (`calibration.ds_*`).
+- [`concepts.md`](concepts.md) — Core entity model, interaction tiers, WHO ICF (*CIF*) mapping, multimodal/AAC supports, clinical pillars, general exercise design principles (`design.*`), and pediatric Down syndrome calibrations (`calibration.ds_*`).
 - [`sources.md`](sources.md) — Peer-reviewed literature and clinical body guidelines backing every active clinical and learning-science construct.
-- [`target-catalog.md`](target-catalog.md) — Optional `Draft` backlog of planned `target.*` exercise ideas and supporting references (kept separate from `concepts.md` until promoted into code).
+- [`target-catalog.md`](target-catalog.md) — Every therapeutic target (`target.*`), built or planned, with its implementation and verification status.
 - [`carryover-prompts.md`](carryover-prompts.md) — `Draft` low-burden `interaction.hybrid_partner_assisted` routine prompt specs (`prompt.*` / `generalizationPromptId`) linked to active targets for `calibration.ds_partner_generalization_bridge`.
 
 ## Current Clinical Scope
@@ -41,5 +41,5 @@ Every clinical concept or rule carries a status tag:
 
 1. **Start with a Competency Question:** Add or update a question in [`competency-questions.md`](competency-questions.md) describing what the new feature or clinical target needs to answer.
 2. **Verify Clinical Evidence:** Record the supporting guideline or peer-reviewed reference in [`sources.md`](sources.md).
-3. **Add or Refine Concepts:** Add the concept ID, `fr` label, definition, ICF link, interaction tier, and source key in [`concepts.md`](concepts.md).
+3. **Add or Refine Concepts:** Add the concept ID, `fr` label, definition, ICF link, interaction tier, and source key in [`concepts.md`](concepts.md). Therapeutic targets go in [`target-catalog.md`](target-catalog.md) instead, never in `concepts.md`.
 4. **Sync to Code (when implementing):** Map stable concept IDs 1:1 into `domain/` models and `strings.xml` without inventing unverified clinical heuristics.
