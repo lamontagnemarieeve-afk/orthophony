@@ -1,74 +1,88 @@
 package com.orthophonie.app.data.settings
 
 import com.orthophonie.app.domain.usecase.DEFAULT_ROUND_COUNT
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import kotlin.io.path.createTempDirectory
+import org.junit.rules.TemporaryFolder
 
 class LocalSessionSettingsRepositoryTest {
-  private lateinit var tempDir: File
+  @get:Rule
+  val settingsFolder: TemporaryFolder = TemporaryFolder()
 
-  @Before
-  fun setUp() {
-    tempDir = createTempDirectory("session_settings_repo_test").toFile()
-  }
+  @Test
+  fun `Given no saved setting, When the session settings are opened, Then the default round count is shown`() {
+    // Arrange
+    val settingsStore: LocalSessionSettingsStore = aSettingsStore()
 
-  @After
-  fun tearDown() {
-    tempDir.deleteRecursively()
+    // Act
+    val settingsRepository: LocalSessionSettingsRepository = aSettingsRepository(settingsStore)
+
+    // Assert
+    settingsRepository.roundCount.value shouldBe DEFAULT_ROUND_COUNT
   }
 
   @Test
-  fun setAndLoad_persistAcrossRepositoryInstances() =
+  fun `Given the default round count, When 3 rounds are chosen, Then 3 rounds are shown`(): Unit =
     runBlocking {
-      val repo =
-        LocalSessionSettingsRepository(
-          store = LocalSessionSettingsStore(directoryProvider = { tempDir }),
-          ioDispatcher = Dispatchers.Unconfined,
-        )
-      assertEquals(DEFAULT_ROUND_COUNT, repo.roundCount.value)
+      // Arrange
+      val settingsRepository: LocalSessionSettingsRepository = aSettingsRepository()
 
-      repo.setRoundCount(3)
-      assertEquals(3, repo.roundCount.value)
+      // Act
+      settingsRepository.setRoundCount(3)
 
-      val reloaded =
-        LocalSessionSettingsRepository(
-          store = LocalSessionSettingsStore(directoryProvider = { tempDir }),
-          ioDispatcher = Dispatchers.Unconfined,
-        )
-      reloaded.load()
-      assertEquals(3, reloaded.roundCount.value)
+      // Assert
+      settingsRepository.roundCount.value shouldBe 3
     }
 
   @Test
-  fun setBeforeLoad_isNotOverwrittenBySubsequentLoad() =
+  fun `Given 3 rounds chosen earlier, When the settings are reloaded, Then 3 rounds are shown`(): Unit =
     runBlocking {
-      val store = LocalSessionSettingsStore(directoryProvider = { tempDir })
-      store.saveRoundCount(6)
+      // Arrange
+      aSettingsRepository().setRoundCount(3)
+      val reloadedRepository: LocalSessionSettingsRepository = aSettingsRepository()
 
-      val repo =
-        LocalSessionSettingsRepository(
-          store = store,
-          ioDispatcher = Dispatchers.Unconfined,
-        )
-      repo.setRoundCount(4)
-      repo.load()
-      assertEquals(4, repo.roundCount.value)
+      // Act
+      reloadedRepository.load()
+
+      // Assert
+      reloadedRepository.roundCount.value shouldBe 3
     }
 
-  @Test(expected = IllegalArgumentException::class)
-  fun setRoundCount_unsupportedValue_throws(): Unit =
+  @Test
+  fun `Given a choice made before loading, When the saved settings load, Then the choice is kept`(): Unit =
     runBlocking {
-      val repo =
-        LocalSessionSettingsRepository(
-          store = LocalSessionSettingsStore(directoryProvider = { tempDir }),
-          ioDispatcher = Dispatchers.Unconfined,
-        )
-      repo.setRoundCount(2)
+      // Arrange
+      val settingsStore: LocalSessionSettingsStore = aSettingsStore()
+      settingsStore.saveRoundCount(6)
+      val settingsRepository: LocalSessionSettingsRepository = aSettingsRepository(settingsStore)
+      settingsRepository.setRoundCount(4)
+
+      // Act
+      settingsRepository.load()
+
+      // Assert
+      settingsRepository.roundCount.value shouldBe 4
     }
+
+  @Test
+  fun `Given the session settings, When an unsupported round count is chosen, Then it is rejected`(): Unit =
+    runBlocking {
+      // Arrange
+      val settingsRepository: LocalSessionSettingsRepository = aSettingsRepository()
+
+      // Act and Assert
+      shouldThrow<IllegalArgumentException> { settingsRepository.setRoundCount(2) }
+    }
+
+  private fun aSettingsStore(): LocalSessionSettingsStore =
+    LocalSessionSettingsStore(directoryProvider = { settingsFolder.root })
+
+  private fun aSettingsRepository(
+    settingsStore: LocalSessionSettingsStore = aSettingsStore(),
+  ): LocalSessionSettingsRepository =
+    LocalSessionSettingsRepository(store = settingsStore, ioDispatcher = Dispatchers.Unconfined)
 }
