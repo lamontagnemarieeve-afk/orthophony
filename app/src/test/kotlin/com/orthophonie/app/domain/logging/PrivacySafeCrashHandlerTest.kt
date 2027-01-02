@@ -88,6 +88,19 @@ class PrivacySafeCrashHandlerTest {
   }
 
   @Test
+  fun `Given causes that loop back, When the crash is reported, Then each cause is named once`() {
+    // Arrange
+    val crash: RuntimeException = RuntimeException("outer")
+    crash.initCause(IllegalStateException("inner", crash))
+
+    // Act
+    val report: SanitizedCrashReport = aReportOf(crash)
+
+    // Assert
+    report.causeTypes.shouldContainExactly("java.lang.IllegalStateException")
+  }
+
+  @Test
   fun `Given a first crash already handled, When a second occurs, Then only one report is saved`() {
     // Arrange
     val savedReports: MutableList<SanitizedCrashReport> = mutableListOf()

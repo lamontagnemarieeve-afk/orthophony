@@ -457,16 +457,19 @@ class MorphosyntaxLanguageRegistryTest {
   }
 
   @Test
-  fun `Given a grammar with its own starter model, When asked for one, Then its own is returned`() {
+  fun `Given a language with its own starter model, When it is applied, Then those tiles are placed`() {
     // Arrange
     val customStarter: List<DescriptionTileId> = listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS)
-    val customGrammar: DescriptionGrammar = mockk { every { starterModelFor(any()) } returns customStarter }
+    val customLanguagePack: MorphosyntaxLanguagePack =
+      mockk { every { descriptionGrammar.starterModelFor(any()) } returns customStarter }
+    val session: GuessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(characters, Random(19))
 
     // Act
-    val starter: List<DescriptionTileId> = customGrammar.starterModelFor(character(GuessWhoCharacterId.LUCAS))
+    val applied: GuessWhoDescribeSessionState =
+      GuessWhoDescribeEngine.applyStarterModel(session, customLanguagePack)
 
     // Assert
-    starter shouldBe customStarter
+    applied.currentRound!!.selectedTiles shouldBe customStarter
   }
 
   private fun character(id: GuessWhoCharacterId): GuessWhoCharacter = characters.first { it.id == id }
