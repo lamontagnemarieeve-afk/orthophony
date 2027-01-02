@@ -28,10 +28,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -79,6 +77,12 @@ internal fun MemoryRound(
   var phase by remember(round.index, round.sequence) { mutableStateOf(MemoryPhase.READY) }
   var lastTapWasWrong by remember(round.index, round.sequence) { mutableStateOf(false) }
 
+  val feedback = feedbackText(round, lastTapWasWrong)
+  // Spoken from here, not from the banner, so listening to the words again does not repeat it.
+  LaunchedEffect(round.index, round.incorrectAttemptCount, round.isCompleted) {
+    feedback?.let { speechPrompter.speak(it) }
+  }
+
   Text(
     text = stringResource(R.string.memory_span_progress, round.index + 1, round.totalRounds),
     style = MaterialTheme.typography.labelLarge,
@@ -101,8 +105,9 @@ internal fun MemoryRound(
     MemoryPhase.ANSWERING -> {
       AnswerContent(
         round = round,
-        lastTapWasWrong = lastTapWasWrong,
+        feedback = feedback,
         onReplay = { phase = MemoryPhase.LISTENING },
+        onReplayFeedback = { feedback?.let { speechPrompter.speak(it) } },
         onSelectWord = { wordId ->
           lastTapWasWrong = wordId != round.sequence.getOrNull(round.placedCount)
           onSelectWord(wordId)
@@ -169,8 +174,9 @@ private fun ListeningCard(
 @Composable
 private fun AnswerContent(
   round: MemorySpanRound,
-  lastTapWasWrong: Boolean,
+  feedback: String?,
   onReplay: () -> Unit,
+  onReplayFeedback: () -> Unit,
   onSelectWord: (LexiconWordId) -> Unit,
   onNextRound: () -> Unit,
 ) {
@@ -182,7 +188,15 @@ private fun AnswerContent(
     style = MaterialTheme.typography.titleMedium,
   )
   OrderSlots(round)
-  RoundFeedback(round, lastTapWasWrong)
+  feedback?.let {
+    ExerciseFeedbackBanner(
+      text = it,
+      isPositive = round.isCompleted,
+      onReplayClick = onReplayFeedback,
+      replayContentDescription = stringResource(R.string.memory_span_feedback_replay_cd),
+      replayTestTag = MEMORY_FEEDBACK_REPLAY_TAG,
+    )
+  }
 
   val cards = round.options.filterNot { it in round.eliminatedOptionIds }
   ExerciseAdaptiveGrid(
@@ -252,37 +266,30 @@ private fun OrderSlots(round: MemorySpanRound) {
   }
 }
 
+/** After a miss, the position to listen for; once the round is done, the whole order. */
 @Composable
-private fun RoundFeedback(
+private fun feedbackText(
   round: MemorySpanRound,
   lastTapWasWrong: Boolean,
-) {
-  val text =
-    when {
-      round.isCompleted -> {
-        val words = round.sequence.map { wordLabel(it) }.joinToString()
-        stringResource(R.string.memory_span_success, words)
-      }
-
-      !lastTapWasWrong -> {
-        return
-      }
-
-      round.placedCount == 0 -> {
-        stringResource(R.string.memory_span_retry_first)
-      }
-
-      else -> {
-        stringResource(R.string.memory_span_retry_later, round.placedCount + 1)
-      }
+): String? =
+  when {
+    round.isCompleted -> {
+      val words = round.sequence.map { wordLabel(it) }.joinToString()
+      stringResource(R.string.memory_span_success, words)
     }
-  ExerciseFeedbackBanner(
-    text = text,
-    isPositive = round.isCompleted,
-    // Merged so the live region node carries the text TalkBack has to announce.
-    modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
-  )
-}
+
+    !lastTapWasWrong -> {
+      null
+    }
+
+    round.placedCount == 0 -> {
+      stringResource(R.string.memory_span_retry_first)
+    }
+
+    else -> {
+      stringResource(R.string.memory_span_retry_later, round.placedCount + 1)
+    }
+  }
 
 @Composable
 private fun OptionCard(

@@ -434,6 +434,7 @@
     <string name="memory_span_retry_first">Presque ! Écoute bien le 1er mot.</string>
     <string name="memory_span_retry_later">Presque ! Écoute bien le %1$de mot.</string>
     <string name="memory_span_success">Bravo ! Dans l’ordre : %1$s.</string>
+    <string name="memory_span_feedback_replay_cd">Réécouter le retour à voix haute</string>
     <string name="memory_span_next">Série suivante</string>
     <string name="memory_span_finish">Terminer</string>
     <string name="memory_span_summary_title">Séance terminée</string>

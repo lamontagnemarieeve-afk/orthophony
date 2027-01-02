@@ -30,8 +30,10 @@ import com.orthophonie.app.ui.audio.NoOpSpeechPrompter
 import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.audio.SpeechPrompter
 import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
+import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MEMORY_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.memory.MEMORY_FEEDBACK_REPLAY_TAG
 import com.orthophonie.app.ui.screens.memory.MEMORY_LISTENING_TAG
 import com.orthophonie.app.ui.screens.memory.MEMORY_LISTEN_BUTTON_TAG
 import com.orthophonie.app.ui.screens.memory.MEMORY_NEXT_BUTTON_TAG
@@ -169,6 +171,39 @@ class MemorySpanExerciseScreenTest {
 
     composeTestRule.onNodeWithTag(MEMORY_SUMMARY_TAG).performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag(CARRYOVER_CARD_TAG).performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
+  fun memorySession_speaksFeedbackAndRepeatsItOnRequestOnly() {
+    val spoken = mutableListOf<String>()
+    val recordingPrompter =
+      object : SpeechPrompter {
+        override val isAvailable = true
+
+        override fun speak(text: String) {
+          spoken += text
+        }
+      }
+    setSessionScreen(recordingPrompter)
+    val sequence = session.currentRound!!.sequence
+    val retry = composeTestRule.activity.getString(R.string.memory_span_retry_first)
+
+    listen()
+    option(sequence[1]).performScrollTo().performClick()
+    composeTestRule.runOnIdle { assertEquals(retry, spoken.last()) }
+    composeTestRule.onNodeWithTag(MEMORY_REPLAY_BUTTON_TAG).performScrollTo().performClick()
+    waitForTag(MEMORY_REPLAY_BUTTON_TAG)
+    composeTestRule.runOnIdle { assertEquals(1, spoken.count { it == retry }) }
+    composeTestRule.onNodeWithTag(MEMORY_FEEDBACK_REPLAY_TAG).performScrollTo().performClick()
+    composeTestRule.runOnIdle { assertEquals(2, spoken.count { it == retry }) }
+
+    sequence.forEach { option(it).performScrollTo().performClick() }
+    val words =
+      sequence.joinToString {
+        composeTestRule.activity.getString(LexiconResourceMapper.wordResources(it).labelRes)
+      }
+    val success = composeTestRule.activity.getString(R.string.memory_span_success, words)
+    composeTestRule.runOnIdle { assertEquals(success, spoken.last()) }
   }
 
   @Test

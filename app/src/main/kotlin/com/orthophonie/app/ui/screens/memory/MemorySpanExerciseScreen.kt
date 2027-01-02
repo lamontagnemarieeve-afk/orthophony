@@ -40,6 +40,7 @@ internal const val MEMORY_NEXT_BUTTON_TAG = "memory_next_button"
 internal const val MEMORY_OPTION_TAG_PREFIX = "memory_option_"
 internal const val MEMORY_SLOT_TAG_PREFIX = "memory_slot_"
 internal const val MEMORY_SUMMARY_TAG = "memory_summary"
+internal const val MEMORY_FEEDBACK_REPLAY_TAG = "memory_feedback_replay"
 
 /** Owns one serial-recall session (`target.vwm_visual_anchored_span`) for as long as it is on screen. */
 @Composable
