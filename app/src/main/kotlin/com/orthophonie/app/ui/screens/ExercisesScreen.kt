@@ -76,10 +76,16 @@ private data class ExerciseDomainPreviewItem(
   @param:StringRes val titleRes: Int,
   @param:StringRes val descriptionRes: Int,
   @param:StringRes val tierLabelRes: Int,
-  val isAvailable: Boolean,
   @param:StringRes val actionLabelRes: Int? = null,
   val actionTag: String? = null,
-)
+) {
+  val isAvailable: Boolean
+    get() = pillarId in AvailablePillars
+}
+
+/** Pillars that have an exercise to play. The exercise overview and the profile both read this. */
+internal val AvailablePillars =
+  setOf(PillarId.LEXICON, PillarId.VERBAL_WORKING_MEMORY, PillarId.MORPHOSYNTAX)
 
 private val StarterExerciseDomains =
   listOf(
@@ -88,7 +94,6 @@ private val StarterExerciseDomains =
       titleRes = R.string.pillar_lexicon_title,
       descriptionRes = R.string.pillar_lexicon_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = true,
       actionLabelRes = R.string.exercises_open_lexicon,
       actionTag = EXERCISES_OPEN_LEXICON_TAG,
     ),
@@ -97,7 +102,6 @@ private val StarterExerciseDomains =
       titleRes = R.string.pillar_memory_title,
       descriptionRes = R.string.pillar_memory_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = true,
       actionLabelRes = R.string.exercises_open_memory,
       actionTag = EXERCISES_OPEN_MEMORY_TAG,
     ),
@@ -106,14 +110,12 @@ private val StarterExerciseDomains =
       titleRes = R.string.pillar_phonology_literacy_title,
       descriptionRes = R.string.pillar_phonology_literacy_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = false,
     ),
     ExerciseDomainPreviewItem(
       pillarId = PillarId.MORPHOSYNTAX,
       titleRes = R.string.pillar_morphosyntax_title,
       descriptionRes = R.string.pillar_morphosyntax_desc,
       tierLabelRes = R.string.exercises_badge_independent,
-      isAvailable = true,
       actionLabelRes = R.string.exercises_open_morphosyntax,
       actionTag = EXERCISES_OPEN_MORPHOSYNTAX_TAG,
     ),

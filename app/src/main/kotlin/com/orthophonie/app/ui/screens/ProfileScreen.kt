@@ -110,7 +110,7 @@ private fun PillarEvaluationCard(
   evaluation: PillarEvaluation,
   modifier: Modifier = Modifier,
 ) {
-  val isAvailable = evaluation.pillarId.isCurrentlyAvailable()
+  val isAvailable = evaluation.pillarId in AvailablePillars
   val title = stringResource(evaluation.pillarId.titleRes())
   val percent = evaluation.recentFirstTryPercent
   val fraction = evaluation.recentFirstTryFraction
@@ -219,8 +219,6 @@ private fun PillarEvaluationMetrics(
     )
   }
 }
-
-private fun PillarId.isCurrentlyAvailable(): Boolean = this == PillarId.LEXICON || this == PillarId.MORPHOSYNTAX
 
 @StringRes
 private fun PillarId.titleRes(): Int =
