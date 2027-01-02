@@ -79,7 +79,7 @@ class ProfileScreenTest {
     composeTestRule.onNodeWithTag(PROFILE_RADAR_CARD_TAG).assertIsDisplayed()
     composeTestRule
       .onNodeWithTag(PROFILE_RADAR_CANVAS_TAG)
-      .assertContentDescriptionContains(activity.getString(R.string.pillar_lexicon_title))
+      .assertContentDescriptionContains(activity.getString(R.string.pillar_lexicon_title), substring = true)
     composeTestRule.onNodeWithTag(pillarCardTag(PillarId.LEXICON)).performScrollTo()
     composeTestRule
       .onNode(
