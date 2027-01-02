@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Guess Who portraits: fixed background and shirt colour per character -->
+    <color name="guess_who_background_claire">#E8F5E9</color>
+    <color name="guess_who_background_emma">#FFF8E1</color>
+    <color name="guess_who_background_hugo">#FFF3E0</color>
+    <color name="guess_who_background_jade">#FCE4EC</color>
+    <color name="guess_who_background_leo">#E0F7FA</color>
+    <color name="guess_who_background_lucas">#E3F2FD</color>
+    <color name="guess_who_background_noah">#E8EAF6</color>
+    <color name="guess_who_background_zoe">#EDE7F6</color>
+    <color name="guess_who_shirt_claire">#00897B</color>
+    <color name="guess_who_shirt_emma">#AD1457</color>
+    <color name="guess_who_shirt_hugo">#558B2F</color>
+    <color name="guess_who_shirt_jade">#D81B60</color>
+    <color name="guess_who_shirt_leo">#0277BD</color>
+    <color name="guess_who_shirt_lucas">#1565C0</color>
+    <color name="guess_who_shirt_noah">#2E7D32</color>
+    <color name="guess_who_shirt_zoe">#8E24AA</color>
+</resources>

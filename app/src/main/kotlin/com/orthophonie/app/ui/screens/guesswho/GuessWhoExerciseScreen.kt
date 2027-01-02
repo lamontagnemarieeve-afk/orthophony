@@ -59,6 +59,7 @@ import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
 import com.orthophonie.app.ui.guesswho.AttributePictogram
+import com.orthophonie.app.ui.guesswho.CharacterPortrait
 import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
 import com.orthophonie.app.ui.guesswho.cluePictograms
 import com.orthophonie.app.ui.layout.ScreenContentContainer
@@ -366,11 +367,7 @@ private fun GuessWhoCharacterCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
     ) {
-      Image(
-        painter = painterResource(charRes.illustrationRes),
-        contentDescription = null,
-        modifier = Modifier.size(CharacterAvatarSize),
-      )
+      CharacterPortrait(character, Modifier.size(CharacterAvatarSize))
       Text(
         text = charName,
         style = MaterialTheme.typography.titleLarge,
@@ -443,11 +440,7 @@ private fun GuessWhoSummaryContent(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-          Image(
-            painter = painterResource(charRes.illustrationRes),
-            contentDescription = null,
-            modifier = Modifier.size(SummaryAvatarSize),
-          )
+          CharacterPortrait(character, Modifier.size(SummaryAvatarSize))
           Text(
             text = charName,
             style = MaterialTheme.typography.titleMedium,

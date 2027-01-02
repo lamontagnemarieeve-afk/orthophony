@@ -63,6 +63,7 @@ import com.orthophonie.app.ui.components.CarryoverPromptCard
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
+import com.orthophonie.app.ui.guesswho.CharacterPortrait
 import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
 import com.orthophonie.app.ui.guesswho.tilePictogram
 import com.orthophonie.app.ui.layout.ScreenContentContainer
@@ -378,11 +379,7 @@ private fun TargetCharacterCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-      Image(
-        painter = painterResource(charRes.illustrationRes),
-        contentDescription = null,
-        modifier = Modifier.size(TargetAvatarSize),
-      )
+      CharacterPortrait(round.targetCharacter, Modifier.size(TargetAvatarSize))
       Text(
         text = targetName,
         style = MaterialTheme.typography.titleLarge,
@@ -479,11 +476,7 @@ private fun CandidateMiniCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
-      Image(
-        painter = painterResource(charRes.illustrationRes),
-        contentDescription = null,
-        modifier = Modifier.size(CandidateAvatarSize),
-      )
+      CharacterPortrait(character, Modifier.size(CandidateAvatarSize))
       Text(
         text = charName,
         style = MaterialTheme.typography.labelLarge,
@@ -899,11 +892,7 @@ private fun GuessWhoDescribeSummaryContent(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-          Image(
-            painter = painterResource(charRes.illustrationRes),
-            contentDescription = null,
-            modifier = Modifier.size(SummaryAvatarSize),
-          )
+          CharacterPortrait(character, Modifier.size(SummaryAvatarSize))
           Text(
             text = charName,
             style = MaterialTheme.typography.titleMedium,

@@ -1,9 +1,11 @@
 package com.orthophonie.app.ui.guesswho
 
 import com.orthophonie.app.R
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.AccessoryTrait
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoClue
 import com.orthophonie.app.domain.model.HairColor
 import org.junit.Assert.assertEquals
@@ -13,6 +15,86 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GuessWhoResourceMapperTest {
+  private val expectedPortraits =
+    mapOf(
+      GuessWhoCharacterId.EMMA to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_emma),
+          PortraitLayer(R.drawable.guess_who_hair_back_blond),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_emma),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_bangs_blond),
+          PortraitLayer(R.drawable.guess_who_glasses),
+        ),
+      GuessWhoCharacterId.ZOE to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_zoe),
+          PortraitLayer(R.drawable.guess_who_hair_back_brown),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_zoe),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_bangs_brown),
+          PortraitLayer(R.drawable.guess_who_hat),
+        ),
+      GuessWhoCharacterId.CLAIRE to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_claire),
+          PortraitLayer(R.drawable.guess_who_hair_back_brown),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_claire),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_bangs_brown),
+          PortraitLayer(R.drawable.guess_who_glasses),
+          PortraitLayer(R.drawable.guess_who_hat),
+        ),
+      GuessWhoCharacterId.JADE to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_jade),
+          PortraitLayer(R.drawable.guess_who_hair_back_blond),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_jade),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_bangs_blond),
+        ),
+      GuessWhoCharacterId.LUCAS to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_lucas),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_lucas),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_short_hair_blond),
+          PortraitLayer(R.drawable.guess_who_hat),
+        ),
+      GuessWhoCharacterId.NOAH to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_noah),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_noah),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_short_hair_brown),
+          PortraitLayer(R.drawable.guess_who_glasses),
+        ),
+      GuessWhoCharacterId.LEO to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_leo),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_leo),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_short_hair_blond),
+          PortraitLayer(R.drawable.guess_who_glasses),
+          PortraitLayer(R.drawable.guess_who_hat),
+        ),
+      GuessWhoCharacterId.HUGO to
+        listOf(
+          PortraitLayer(R.drawable.guess_who_background, R.color.guess_who_background_hugo),
+          PortraitLayer(R.drawable.guess_who_shirt, R.color.guess_who_shirt_hugo),
+          PortraitLayer(R.drawable.guess_who_face),
+          PortraitLayer(R.drawable.guess_who_short_hair_brown),
+        ),
+    )
+
+  @Test
+  fun portraitLayers_stacksEveryCharacterBackToFrontWithItsTints() {
+    assertEquals(
+      expectedPortraits,
+      BuiltInGuessWhoCatalog.getCharacters().associate { it.id to GuessWhoResourceMapper.portraitLayers(it) },
+    )
+  }
+
   @Test
   fun cluePictograms_mapsAllClueVariantsWithValidResourcesAndUntintedHair() {
     val cases =

@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Portrait layer: blond bangs -->
+    <path
+        android:fillColor="#FBC02D"
+        android:strokeColor="#8D6E63"
+        android:strokeWidth="1.5"
+        android:pathData="M30,42 C30,26 66,26 66,42 C60,35 54,34 48,37 C42,34 36,35 30,42 Z" />
+</vector>

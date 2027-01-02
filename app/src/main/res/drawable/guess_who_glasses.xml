@@ -1,0 +1,16 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Portrait layer: glasses -->
+    <path
+        android:fillColor="#33E3F2FD"
+        android:strokeColor="#263238"
+        android:strokeWidth="2.4"
+        android:pathData="M41,40 A5.8,5.8 0 1,1 40.9,40 Z M55,40 A5.8,5.8 0 1,1 54.9,40 Z" />
+    <path
+        android:strokeColor="#263238"
+        android:strokeWidth="2.4"
+        android:pathData="M46.8,45.5 L49.2,45.5 M30,45 L35.2,45.5 M60.8,45.5 L66,45" />
+</vector>
