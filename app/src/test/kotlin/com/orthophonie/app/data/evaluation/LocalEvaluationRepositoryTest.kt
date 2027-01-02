@@ -2,73 +2,99 @@ package com.orthophonie.app.data.evaluation
 
 import com.orthophonie.app.domain.model.EvaluationRecord
 import com.orthophonie.app.domain.model.PillarId
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.mockk.every
+import io.mockk.justRun
+import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import kotlin.io.path.createTempDirectory
+import org.junit.rules.TemporaryFolder
 
 class LocalEvaluationRepositoryTest {
-  private lateinit var tempDir: File
-  private var nextClock = 100L
-
-  @Before
-  fun setUp() {
-    tempDir = createTempDirectory("eval_repo_test").toFile()
-  }
-
-  @After
-  fun tearDown() {
-    tempDir.deleteRecursively()
-  }
+  @get:Rule
+  val storageFolder: TemporaryFolder = TemporaryFolder()
 
   @Test
-  fun recordRoundBeforeLoad_keepsSavedHistory() =
+  fun `Given a saved round, When a new round is recorded, Then both are in the history`(): Unit =
     runBlocking {
-      val store = LocalEvaluationStore(directoryProvider = { tempDir })
-      store.append(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = true, timestampMs = 1L))
-      val repo = LocalEvaluationRepository(store = store, ioDispatcher = Dispatchers.Unconfined)
+      // Arrange
+      val savedRound: EvaluationRecord = aRoundResult(PillarId.LEXICON)
+      val roundResultsStore: LocalEvaluationStore = givenStoreContaining(savedRound)
+      val roundResultsRepository: LocalEvaluationRepository = aRoundResultsRepository(roundResultsStore)
 
-      repo.recordRound(PillarId.MORPHOSYNTAX, firstTrySuccess = false)
+      // Act
+      roundResultsRepository.recordRound(PillarId.MORPHOSYNTAX, firstTrySuccess = false)
 
-      assertEquals(listOf(PillarId.LEXICON, PillarId.MORPHOSYNTAX), repo.records.value.map { it.pillarId })
+      // Assert
+      roundResultsRepository.recordedPillars().shouldContainExactly(PillarId.LEXICON, PillarId.MORPHOSYNTAX)
     }
 
   @Test
-  fun recordLoadAndReset_persistAcrossRepositoryInstances() =
+  fun `Given recorded rounds, When the app restarts, Then the same history is loaded`(): Unit =
     runBlocking {
-      val repo =
-        LocalEvaluationRepository(
-          store = LocalEvaluationStore(directoryProvider = { tempDir }),
-          ioDispatcher = Dispatchers.Unconfined,
-          clockMs = { nextClock++ },
-        )
+      // Arrange
+      val previousRepository: LocalEvaluationRepository = givenRecordedRounds(PillarId.LEXICON, PillarId.MORPHOSYNTAX)
+      val restartedRepository: LocalEvaluationRepository = aRoundResultsRepository(aRoundResultsStore())
 
-      repo.recordRound(PillarId.LEXICON, firstTrySuccess = true)
-      repo.recordRound(PillarId.MORPHOSYNTAX, firstTrySuccess = false)
-      assertEquals(2, repo.records.value.size)
+      // Act
+      restartedRepository.load()
 
-      val reloaded =
-        LocalEvaluationRepository(
-          store = LocalEvaluationStore(directoryProvider = { tempDir }),
-          ioDispatcher = Dispatchers.Unconfined,
-        )
-      reloaded.load()
-      assertEquals(repo.records.value, reloaded.records.value)
-
-      reloaded.reset()
-      assertTrue(reloaded.records.value.isEmpty())
-
-      val afterReset =
-        LocalEvaluationRepository(
-          store = LocalEvaluationStore(directoryProvider = { tempDir }),
-          ioDispatcher = Dispatchers.Unconfined,
-        )
-      afterReset.load()
-      assertTrue(afterReset.records.value.isEmpty())
+      // Assert
+      restartedRepository.recordedPillars().shouldContainExactly(PillarId.LEXICON, PillarId.MORPHOSYNTAX)
+      restartedRepository.records.value shouldBe previousRepository.records.value
     }
+
+  @Test
+  fun `Given recorded rounds, When the history is reset, Then it is empty`(): Unit =
+    runBlocking {
+      // Arrange
+      val roundResultsRepository: LocalEvaluationRepository = givenRecordedRounds(PillarId.LEXICON)
+
+      // Act
+      roundResultsRepository.reset()
+
+      // Assert
+      roundResultsRepository.records.value.shouldBeEmpty()
+    }
+
+  @Test
+  fun `Given a reset history, When the app restarts, Then the history stays empty`(): Unit =
+    runBlocking {
+      // Arrange
+      givenRecordedRounds(PillarId.LEXICON).reset()
+      val restartedRepository: LocalEvaluationRepository = aRoundResultsRepository(aRoundResultsStore())
+
+      // Act
+      restartedRepository.load()
+
+      // Assert
+      restartedRepository.records.value.shouldBeEmpty()
+    }
+
+  private fun aRoundResult(pillarId: PillarId): EvaluationRecord =
+    EvaluationRecord(pillarId, firstTrySuccess = true, timestampMs = 1L)
+
+  private fun givenStoreContaining(vararg savedRounds: EvaluationRecord): LocalEvaluationStore =
+    mockk {
+      every { loadAll() } returns savedRounds.toList()
+      justRun { append(any()) }
+    }
+
+  private fun aRoundResultsStore(): LocalEvaluationStore =
+    LocalEvaluationStore(directoryProvider = { storageFolder.root })
+
+  private fun aRoundResultsRepository(roundResultsStore: LocalEvaluationStore): LocalEvaluationRepository =
+    LocalEvaluationRepository(store = roundResultsStore, ioDispatcher = Dispatchers.Unconfined)
+
+  private suspend fun givenRecordedRounds(vararg pillarIds: PillarId): LocalEvaluationRepository {
+    val roundResultsRepository: LocalEvaluationRepository = aRoundResultsRepository(aRoundResultsStore())
+    pillarIds.forEach { roundResultsRepository.recordRound(it, firstTrySuccess = true) }
+    return roundResultsRepository
+  }
+
+  private fun LocalEvaluationRepository.recordedPillars(): List<PillarId> = records.value.map { it.pillarId }
 }
