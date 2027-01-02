@@ -40,6 +40,26 @@ data class GuessWhoCharacter(
   val hasHat: Boolean,
 )
 
+// Pools of portrait art per variable part (ADR 0010). They vary appearance only, never the traits above.
+enum class HairStyle {
+  ORIGINAL,
+}
+
+enum class GlassesStyle {
+  ORIGINAL,
+}
+
+enum class HatStyle {
+  ORIGINAL,
+}
+
+/** A character's portrait styles for one session. A style is unused if the character lacks that part. */
+data class CharacterLooks(
+  val hair: HairStyle,
+  val glasses: GlassesStyle,
+  val hat: HatStyle,
+)
+
 /**
  * Progressive Information-Carrying Word (ICW) levels grounded in the Derbyshire Language Scheme,
  * Rondal (2013), and Buckley.
@@ -150,6 +170,7 @@ data class GuessWhoRound(
 
 data class GuessWhoSessionState(
   val rounds: List<GuessWhoRound>,
+  val looks: Map<GuessWhoCharacterId, CharacterLooks>,
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
   val sessionConfig: SessionConfig = SessionConfig(),

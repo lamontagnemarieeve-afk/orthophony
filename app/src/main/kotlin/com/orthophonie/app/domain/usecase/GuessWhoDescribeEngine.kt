@@ -131,6 +131,7 @@ object GuessWhoDescribeEngine {
 
     return GuessWhoDescribeSessionState(
       rounds = rounds,
+      looks = pickLooks(characters, random),
       languageCode = languagePack.languageCode,
       sessionConfig = sessionConfig,
       stepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),

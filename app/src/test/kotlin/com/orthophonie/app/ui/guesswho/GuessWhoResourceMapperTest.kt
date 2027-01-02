@@ -4,10 +4,14 @@ import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.AccessoryTrait
 import com.orthophonie.app.domain.model.CharacterGender
+import com.orthophonie.app.domain.model.CharacterLooks
 import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.GlassesStyle
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoClue
 import com.orthophonie.app.domain.model.HairColor
+import com.orthophonie.app.domain.model.HairStyle
+import com.orthophonie.app.domain.model.HatStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -89,9 +93,10 @@ class GuessWhoResourceMapperTest {
 
   @Test
   fun portraitLayers_stacksEveryCharacterBackToFrontWithItsTints() {
+    val looks = CharacterLooks(HairStyle.ORIGINAL, GlassesStyle.ORIGINAL, HatStyle.ORIGINAL)
     assertEquals(
       expectedPortraits,
-      BuiltInGuessWhoCatalog.getCharacters().associate { it.id to GuessWhoResourceMapper.portraitLayers(it) },
+      BuiltInGuessWhoCatalog.getCharacters().associate { it.id to GuessWhoResourceMapper.portraitLayers(it, looks) },
     )
   }
 
