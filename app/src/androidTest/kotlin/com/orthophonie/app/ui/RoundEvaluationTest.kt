@@ -57,9 +57,12 @@ class RoundEvaluationTest {
 
   @Test
   fun lexicon_reportsAssistedThenFirstTrySuccess() {
-    // The screen gets the same seed, so this session predicts its targets.
+    // The screen gets the same seed. Picking a theme builds the session twice (the click handler,
+    // then remember(activeThemeId)), so the one on screen is the second draw.
     val theme = BuiltInLexiconCatalog.getThemes().first()
-    val rounds = LexiconSessionEngine.createSession(theme, Random(SEED)).rounds
+    val random = Random(SEED)
+    LexiconSessionEngine.createSession(theme, random)
+    val rounds = LexiconSessionEngine.createSession(theme, random).rounds
     showExercises()
     click(EXERCISES_OPEN_LEXICON_TAG)
     val start =
