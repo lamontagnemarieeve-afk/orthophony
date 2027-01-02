@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
@@ -86,11 +87,7 @@ internal fun MemoryRound(
     feedback?.let { speechPrompter.speak(it) }
   }
 
-  Text(
-    text = stringResource(R.string.memory_span_progress, round.index + 1, round.totalRounds),
-    style = MaterialTheme.typography.labelLarge,
-    color = MaterialTheme.colorScheme.primary,
-  )
+  RoundProgress(round)
 
   when (phase) {
     MemoryPhase.READY -> {
@@ -118,6 +115,22 @@ internal fun MemoryRound(
         onNextRound = onNextRound,
       )
     }
+  }
+}
+
+/** Written and drawn, so a child who does not read still sees how far the session has got. */
+@Composable
+private fun RoundProgress(round: MemorySpanRound) {
+  Column(verticalArrangement = Arrangement.spacedBy(AppTheme.spacing.xs)) {
+    Text(
+      text = stringResource(R.string.memory_span_progress, round.index + 1, round.totalRounds),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.primary,
+    )
+    LinearProgressIndicator(
+      progress = { (round.index + (if (round.isCompleted) 1 else 0)).toFloat() / round.totalRounds },
+      modifier = Modifier.fillMaxWidth(),
+    )
   }
 }
 

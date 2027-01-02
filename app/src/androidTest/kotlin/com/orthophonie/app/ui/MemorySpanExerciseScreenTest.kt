@@ -7,9 +7,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
@@ -127,6 +129,7 @@ class MemorySpanExerciseScreenTest {
     listen()
     round.sequence.forEach { option(it).performScrollTo().performClick() }
 
+    composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo(1f / 3, 0f..1f))).assertExists()
     composeTestRule.runOnIdle {
       assertEquals(listOf(PillarId.VERBAL_WORKING_MEMORY to true), results)
     }
