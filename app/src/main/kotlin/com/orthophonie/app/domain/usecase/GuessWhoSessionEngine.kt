@@ -77,7 +77,6 @@ object GuessWhoSessionEngine {
 
   private val BaseDesignIssues =
     setOf(
-      DesignIssue.SHORT_TERM_FLUENCY_TRAP,
       DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
       DesignIssue.UNINFORMATIVE_FEEDBACK,
     )

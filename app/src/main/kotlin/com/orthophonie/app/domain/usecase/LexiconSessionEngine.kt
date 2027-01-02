@@ -2,7 +2,6 @@ package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.domain.model.CalibrationId
 import com.orthophonie.app.domain.model.CarryoverPromptCatalog
-import com.orthophonie.app.domain.model.DesignIssue
 import com.orthophonie.app.domain.model.DesignPrincipleId
 import com.orthophonie.app.domain.model.ExerciseMetadata
 import com.orthophonie.app.domain.model.IcfDimension
@@ -261,15 +260,8 @@ object LexiconSessionEngine {
   private fun metadataFor(
     themeId: LexiconThemeId,
     stepType: LexiconStepType,
-  ): ExerciseMetadata {
-    val issues =
-      if (stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO) {
-        // Hides written word when TTS is available (conductive hearing / OME risk).
-        setOf(DesignIssue.AUDIO_ONLY_PROMPT_RISK)
-      } else {
-        emptySet()
-      }
-    return ExerciseMetadata(
+  ): ExerciseMetadata =
+    ExerciseMetadata(
       pillarId = PillarId.LEXICON,
       targetId = stepType.targetId,
       icfDimensions = LexiconIcfDimensions,
@@ -282,7 +274,5 @@ object LexiconSessionEngine {
       sourceRefs = LexiconSourceRefs,
       verificationStatus = VerificationStatus.CLINICALLY_VERIFIED,
       generalizationPromptId = CarryoverPromptCatalog.forLexicon(themeId, stepType.targetId).ontologyId,
-      knownDesignIssues = issues,
     )
-  }
 }
