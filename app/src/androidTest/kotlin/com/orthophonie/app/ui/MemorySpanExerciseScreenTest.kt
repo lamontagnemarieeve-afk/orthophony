@@ -35,6 +35,7 @@ import com.orthophonie.app.ui.components.CARRYOVER_CARD_TAG
 import com.orthophonie.app.ui.lexicon.LexiconResourceMapper
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MEMORY_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.screens.memory.MEMORY_FEEDBACK_REPLAY_TAG
 import com.orthophonie.app.ui.screens.memory.MEMORY_LISTENING_TAG
 import com.orthophonie.app.ui.screens.memory.MEMORY_LISTEN_BUTTON_TAG
@@ -53,6 +54,8 @@ import kotlin.random.Random
 class MemorySpanExerciseScreenTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  private val exercisesViewModel = ExercisesViewModel()
 
   private var session by mutableStateOf(newSession())
 
@@ -110,6 +113,7 @@ class MemorySpanExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            viewModel = exercisesViewModel,
             selectedRoundCount = 3,
             random = Random(42),
             onRoundEvaluated = { pillar, firstTry -> results += pillar to firstTry },

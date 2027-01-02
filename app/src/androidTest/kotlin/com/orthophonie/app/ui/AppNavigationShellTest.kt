@@ -21,6 +21,7 @@ import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.navigation.NAV_BAR_TEST_TAG
 import com.orthophonie.app.ui.navigation.NAV_DRAWER_TEST_TAG
 import com.orthophonie.app.ui.navigation.NAV_RAIL_TEST_TAG
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.theme.AppTheme
 import org.junit.Rule
 import org.junit.Test
@@ -29,6 +30,8 @@ import kotlin.random.Random
 class AppNavigationShellTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  private val exercisesViewModel = ExercisesViewModel()
 
   private val testAppContainer =
     AppContainer(
@@ -44,7 +47,7 @@ class AppNavigationShellTest {
     composeTestRule.setContent {
       AppTheme {
         Box(modifier = Modifier.size(width = width, height = height)) {
-          OrthophonAppRoot(appContainer = testAppContainer)
+          OrthophonAppRoot(appContainer = testAppContainer, exercisesViewModel = exercisesViewModel)
         }
       }
     }

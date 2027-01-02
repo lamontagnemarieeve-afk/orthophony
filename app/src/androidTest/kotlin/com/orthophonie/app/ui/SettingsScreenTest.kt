@@ -29,6 +29,7 @@ import com.orthophonie.app.ui.audio.NoOpSpeechRecognizerClient
 import com.orthophonie.app.ui.components.SESSION_LENGTH_CHIP_TAG_PREFIX
 import com.orthophonie.app.ui.components.SESSION_LENGTH_SELECTOR_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.screens.SettingsScreen
 import com.orthophonie.app.ui.theme.AppTheme
 import org.junit.Rule
@@ -38,6 +39,8 @@ import kotlin.random.Random
 class SettingsScreenTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  private val exercisesViewModel = ExercisesViewModel()
 
   @Test
   fun settingsScreen_rendersSessionLengthChipsAndUpdatesSelectionOnCompactViewport() {
@@ -77,7 +80,7 @@ class SettingsScreenTest {
     composeTestRule.setContent {
       AppTheme {
         Box(modifier = Modifier.size(width = 412.dp, height = 915.dp)) {
-          OrthophonAppRoot(appContainer = container)
+          OrthophonAppRoot(appContainer = container, exercisesViewModel = exercisesViewModel)
         }
       }
     }

@@ -28,6 +28,7 @@ import com.orthophonie.app.ui.audio.SpeechRecognizerClient
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_LEXICON_TAG
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_NEXT_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_PLACED_TAG_PREFIX
@@ -51,6 +52,8 @@ import kotlin.random.Random
 class RoundEvaluationTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
+
+  private val exercisesViewModel = ExercisesViewModel()
 
   private val characters = BuiltInGuessWhoCatalog.getCharacters()
   private val evaluated = mutableListOf<Pair<PillarId, Boolean>>()
@@ -156,6 +159,7 @@ class RoundEvaluationTest {
           morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
           speechPrompter = NoOpSpeechPrompter,
           speechRecognizer = recognizer,
+          viewModel = exercisesViewModel,
           random = Random(SEED),
           onRoundEvaluated = { pillarId, firstTry -> evaluated += pillarId to firstTry },
         )

@@ -14,7 +14,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -22,11 +21,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import com.orthophonie.app.R
-import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
-import com.orthophonie.app.domain.model.GuessWhoSessionState
-import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.LexiconSessionState
-import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.model.PillarId
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguagePack
 import com.orthophonie.app.domain.repository.GuessWhoCatalogRepository
@@ -59,17 +54,6 @@ import kotlin.random.Random
 internal const val EXERCISES_OPEN_LEXICON_TAG = "exercises_open_lexicon"
 internal const val EXERCISES_OPEN_MORPHOSYNTAX_TAG = "exercises_open_morphosyntax"
 internal const val EXERCISES_OPEN_MEMORY_TAG = "exercises_open_memory"
-
-private enum class ExercisesSubRoute {
-  OVERVIEW,
-  LEXICON_THEMES,
-  LEXICON_SESSION,
-  MORPHOSYNTAX_MODES,
-  MORPHOSYNTAX_SESSION,
-  MORPHOSYNTAX_DESCRIBE_SESSION,
-  MORPHOSYNTAX_VOICE_SESSION,
-  MEMORY_SESSION,
-}
 
 private data class ExerciseDomainPreviewItem(
   val pillarId: PillarId,
@@ -128,17 +112,16 @@ fun ExercisesScreen(
   morphosyntaxLanguagePack: MorphosyntaxLanguagePack,
   speechPrompter: SpeechPrompter,
   speechRecognizer: SpeechRecognizerClient,
+  viewModel: ExercisesViewModel,
   modifier: Modifier = Modifier,
   contentPadding: PaddingValues = PaddingValues(),
   selectedRoundCount: Int = DEFAULT_ROUND_COUNT,
   random: Random = Random.Default,
   onRoundEvaluated: (pillarId: PillarId, firstTrySuccess: Boolean) -> Unit = { _, _ -> },
 ) {
-  var subRouteName by rememberSaveable { mutableStateOf(ExercisesSubRoute.OVERVIEW.name) }
-  var activeThemeName by rememberSaveable { mutableStateOf<String?>(null) }
-
-  val subRoute = ExercisesSubRoute.valueOf(subRouteName)
-  val activeThemeId = activeThemeName?.let { name -> LexiconThemeId.entries.firstOrNull { it.name == name } }
+  val uiState = viewModel.uiState
+  val subRoute = uiState.subRoute
+  val activeThemeId = uiState.lexiconThemeId
   val themes = remember(catalogRepository) { catalogRepository.getThemes() }
   val guessWhoCharacters = remember(guessWhoCatalogRepository) { guessWhoCatalogRepository.getCharacters() }
 
@@ -156,22 +139,10 @@ fun ExercisesScreen(
     )
   }
 
-  var guessWhoSessionState by remember {
-    mutableStateOf<GuessWhoSessionState?>(null)
-  }
-
-  var guessWhoDescribeSessionState by remember {
-    mutableStateOf<GuessWhoDescribeSessionState?>(null)
-  }
-
-  var guessWhoVoiceSessionState by remember {
-    mutableStateOf<GuessWhoVoiceSessionState?>(null)
-  }
-
   BackHandler(enabled = subRoute != ExercisesSubRoute.OVERVIEW) {
     when (subRoute) {
       ExercisesSubRoute.LEXICON_SESSION -> {
-        subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
+        viewModel.show(ExercisesSubRoute.LEXICON_THEMES)
       }
 
       ExercisesSubRoute.MORPHOSYNTAX_SESSION,
@@ -181,14 +152,14 @@ fun ExercisesScreen(
         if (subRoute == ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION) {
           speechRecognizer.stopListening()
         }
-        subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name
+        viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES)
       }
 
       ExercisesSubRoute.LEXICON_THEMES,
       ExercisesSubRoute.MORPHOSYNTAX_MODES,
       ExercisesSubRoute.MEMORY_SESSION,
       -> {
-        subRouteName = ExercisesSubRoute.OVERVIEW.name
+        viewModel.show(ExercisesSubRoute.OVERVIEW)
       }
 
       ExercisesSubRoute.OVERVIEW -> {
@@ -202,9 +173,9 @@ fun ExercisesScreen(
       ExercisesOverviewContent(
         modifier = modifier,
         contentPadding = contentPadding,
-        onOpenLexicon = { subRouteName = ExercisesSubRoute.LEXICON_THEMES.name },
-        onOpenMorphosyntax = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
-        onOpenMemory = { subRouteName = ExercisesSubRoute.MEMORY_SESSION.name },
+        onOpenLexicon = { viewModel.show(ExercisesSubRoute.LEXICON_THEMES) },
+        onOpenMorphosyntax = { viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES) },
+        onOpenMemory = { viewModel.show(ExercisesSubRoute.MEMORY_SESSION) },
       )
     }
 
@@ -214,7 +185,7 @@ fun ExercisesScreen(
         selectedRoundCount = selectedRoundCount,
         random = random,
         onRoundEvaluated = onRoundEvaluated,
-        onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
+        onNavigateBack = { viewModel.show(ExercisesSubRoute.OVERVIEW) },
         modifier = modifier,
         contentPadding = contentPadding,
       )
@@ -225,16 +196,15 @@ fun ExercisesScreen(
         themes = themes,
         onSelectTheme = { themeId ->
           val theme = catalogRepository.getTheme(themeId) ?: return@LexiconThemePickerScreen
-          activeThemeName = themeId.name
           sessionState =
             LexiconSessionEngine.createSession(
               theme = theme,
               random = random,
               sessionConfig = SessionConfig(roundCount = selectedRoundCount.coerceAtMost(theme.words.size)),
             )
-          subRouteName = ExercisesSubRoute.LEXICON_SESSION.name
+          viewModel.openLexiconSession(themeId)
         },
-        onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
+        onNavigateBack = { viewModel.show(ExercisesSubRoute.OVERVIEW) },
         selectedRoundCount = selectedRoundCount,
         modifier = modifier,
         contentPadding = contentPadding,
@@ -244,7 +214,7 @@ fun ExercisesScreen(
     ExercisesSubRoute.LEXICON_SESSION -> {
       val activeSession = sessionState
       if (activeSession == null) {
-        subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
+        viewModel.show(ExercisesSubRoute.LEXICON_THEMES)
       } else {
         LexiconSessionScreen(
           sessionState = activeSession,
@@ -270,7 +240,7 @@ fun ExercisesScreen(
               )
           },
           onChangeTheme = {
-            subRouteName = ExercisesSubRoute.LEXICON_THEMES.name
+            viewModel.show(ExercisesSubRoute.LEXICON_THEMES)
           },
           modifier = modifier,
           contentPadding = contentPadding,
@@ -283,100 +253,83 @@ fun ExercisesScreen(
         onSelectMode = { mode ->
           when (mode) {
             GuessWhoMode.RECEPTIVE -> {
-              guessWhoSessionState =
+              viewModel.updateReceptiveSession(
                 GuessWhoSessionEngine.createSession(
                   characters = guessWhoCharacters,
                   random = random,
                   sessionConfig =
                     SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
-                )
-              subRouteName = ExercisesSubRoute.MORPHOSYNTAX_SESSION.name
+                ),
+              )
+              viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_SESSION)
             }
 
             GuessWhoMode.DESCRIBE -> {
-              guessWhoDescribeSessionState =
+              viewModel.updateDescribeSession(
                 GuessWhoDescribeEngine.createSession(
                   characters = guessWhoCharacters,
                   random = random,
                   languagePack = morphosyntaxLanguagePack,
                   sessionConfig =
                     SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
-                )
-              subRouteName = ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION.name
+                ),
+              )
+              viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION)
             }
 
             GuessWhoMode.VOICE -> {
               speechRecognizer.clearSessionData()
-              guessWhoVoiceSessionState =
+              viewModel.updateVoiceSession(
                 GuessWhoVoiceEngine.createSession(
                   characters = guessWhoCharacters,
                   random = random,
                   languagePack = morphosyntaxLanguagePack,
-                )
-              subRouteName = ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION.name
+                ),
+              )
+              viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION)
             }
           }
         },
-        onNavigateBack = { subRouteName = ExercisesSubRoute.OVERVIEW.name },
+        onNavigateBack = { viewModel.show(ExercisesSubRoute.OVERVIEW) },
         modifier = modifier,
         contentPadding = contentPadding,
       )
     }
 
     ExercisesSubRoute.MORPHOSYNTAX_SESSION -> {
-      val activeGuessWho =
-        guessWhoSessionState
-          ?: GuessWhoSessionEngine
-            .createSession(
-              characters = guessWhoCharacters,
-              random = random,
-              sessionConfig =
-                SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
-            ).also {
-              guessWhoSessionState = it
-            }
+      val activeGuessWho = checkNotNull(uiState.receptiveSession)
       GuessWhoSessionScreen(
         sessionState = activeGuessWho,
         speechPrompter = speechPrompter,
         onSelectCharacter = { selectedId ->
           val previousRound = activeGuessWho.currentRound
           val result = GuessWhoSessionEngine.submitAnswer(activeGuessWho, selectedId)
-          guessWhoSessionState = result.state
+          viewModel.updateReceptiveSession(result.state)
           if (!result.wasIgnored && result.isCorrect && previousRound != null) {
             onRoundEvaluated(PillarId.MORPHOSYNTAX, !previousRound.hadIncorrectAttempt)
           }
         },
         onNextRound = {
-          guessWhoSessionState = GuessWhoSessionEngine.advanceToNextRound(activeGuessWho)
+          viewModel.updateReceptiveSession(GuessWhoSessionEngine.advanceToNextRound(activeGuessWho))
         },
         onRestartSession = {
-          guessWhoSessionState =
+          viewModel.updateReceptiveSession(
             GuessWhoSessionEngine.createSession(
               characters = guessWhoCharacters,
               random = random,
               sessionConfig =
                 SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
-            )
+            ),
+          )
         },
-        onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
+        onNavigateBack = { viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES) },
         modifier = modifier,
         contentPadding = contentPadding,
       )
     }
 
     ExercisesSubRoute.MORPHOSYNTAX_DESCRIBE_SESSION -> {
-      val activeDescribe =
-        guessWhoDescribeSessionState
-          ?: GuessWhoDescribeEngine
-            .createSession(
-              characters = guessWhoCharacters,
-              random = random,
-              languagePack = morphosyntaxLanguagePack,
-              sessionConfig =
-                SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
-            ).also {
-              guessWhoDescribeSessionState = it
-            }
+      val activeDescribe = checkNotNull(uiState.describeSession)
       GuessWhoDescribeSessionScreen(
         sessionState = activeDescribe,
         speechPrompter = speechPrompter,
@@ -387,89 +340,83 @@ fun ExercisesScreen(
               morphosyntaxLanguagePack.descriptionGrammar.starterModelFor(round.targetCharacter)
             }.orEmpty(),
         onAppendTile = { tileId ->
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.appendTile(activeDescribe, tileId)
+          viewModel.updateDescribeSession(GuessWhoDescribeEngine.appendTile(activeDescribe, tileId))
         },
         onRemoveTileAt = { index ->
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.removeTileAt(activeDescribe, index)
+          viewModel.updateDescribeSession(GuessWhoDescribeEngine.removeTileAt(activeDescribe, index))
         },
         onClearTiles = {
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.clearTiles(activeDescribe)
+          viewModel.updateDescribeSession(GuessWhoDescribeEngine.clearTiles(activeDescribe))
         },
         onShowStarterModel = {
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.showStarterModel(activeDescribe)
+          viewModel.updateDescribeSession(GuessWhoDescribeEngine.showStarterModel(activeDescribe))
         },
         onApplyStarterModel = {
-          guessWhoDescribeSessionState =
-            GuessWhoDescribeEngine.applyStarterModel(activeDescribe, morphosyntaxLanguagePack)
+          viewModel.updateDescribeSession(
+            GuessWhoDescribeEngine.applyStarterModel(activeDescribe, morphosyntaxLanguagePack),
+          )
         },
         onCheckDescription = {
           val previousRound = activeDescribe.currentRound
           val result = GuessWhoDescribeEngine.submitDescription(activeDescribe, morphosyntaxLanguagePack)
-          guessWhoDescribeSessionState = result.state
+          viewModel.updateDescribeSession(result.state)
           if (!result.wasIgnored && result.isUniqueSuccess && previousRound != null) {
             onRoundEvaluated(PillarId.MORPHOSYNTAX, !previousRound.hadIncorrectAttempt)
           }
         },
         onNextRound = {
-          guessWhoDescribeSessionState = GuessWhoDescribeEngine.advanceToNextRound(activeDescribe)
+          viewModel.updateDescribeSession(GuessWhoDescribeEngine.advanceToNextRound(activeDescribe))
         },
         onRestartSession = {
-          guessWhoDescribeSessionState =
+          viewModel.updateDescribeSession(
             GuessWhoDescribeEngine.createSession(
               characters = guessWhoCharacters,
               random = random,
               languagePack = morphosyntaxLanguagePack,
               sessionConfig =
                 SessionConfig(roundCount = selectedRoundCount.coerceAtMost(guessWhoCharacters.size)),
-            )
+            ),
+          )
         },
-        onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
+        onNavigateBack = { viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES) },
         modifier = modifier,
         contentPadding = contentPadding,
       )
     }
 
     ExercisesSubRoute.MORPHOSYNTAX_VOICE_SESSION -> {
-      val activeVoice =
-        guessWhoVoiceSessionState
-          ?: GuessWhoVoiceEngine
-            .createSession(
-              characters = guessWhoCharacters,
-              random = random,
-              languagePack = morphosyntaxLanguagePack,
-            ).also {
-              guessWhoVoiceSessionState = it
-            }
+      val activeVoice = checkNotNull(uiState.voiceSession)
       GuessWhoVoiceSessionScreen(
         sessionState = activeVoice,
         speechPrompter = speechPrompter,
         speechRecognizer = speechRecognizer,
         onSubmitTranscript = { transcript ->
-          val latest = guessWhoVoiceSessionState ?: activeVoice
+          val latest = viewModel.uiState.voiceSession ?: return@GuessWhoVoiceSessionScreen
           val previousRound = latest.currentRound
           val result = GuessWhoVoiceEngine.submitTranscript(latest, transcript, morphosyntaxLanguagePack)
-          guessWhoVoiceSessionState = result.state
+          viewModel.updateVoiceSession(result.state)
           if (!result.wasIgnored && result.isUniqueSuccess && previousRound != null) {
             onRoundEvaluated(PillarId.MORPHOSYNTAX, !previousRound.hadIncorrectAttempt)
           }
         },
         onNextRound = {
-          val latest = guessWhoVoiceSessionState ?: activeVoice
+          val latest = viewModel.uiState.voiceSession ?: return@GuessWhoVoiceSessionScreen
           val round = latest.currentRound
           if (round != null && !round.isCompleted && round.hadIncorrectAttempt) {
             onRoundEvaluated(PillarId.MORPHOSYNTAX, false)
           }
-          guessWhoVoiceSessionState = GuessWhoVoiceEngine.advanceToNextRound(latest)
+          viewModel.updateVoiceSession(GuessWhoVoiceEngine.advanceToNextRound(latest))
         },
         onRestartSession = {
-          guessWhoVoiceSessionState =
+          viewModel.updateVoiceSession(
             GuessWhoVoiceEngine.createSession(
               characters = guessWhoCharacters,
               random = random,
               languagePack = morphosyntaxLanguagePack,
-            )
+            ),
+          )
         },
-        onNavigateBack = { subRouteName = ExercisesSubRoute.MORPHOSYNTAX_MODES.name },
+        onNavigateBack = { viewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES) },
         modifier = modifier,
         contentPadding = contentPadding,
       )

@@ -40,6 +40,7 @@ import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
 import com.orthophonie.app.ui.guesswho.cluePictograms
 import com.orthophonie.app.ui.screens.EXERCISES_OPEN_MORPHOSYNTAX_TAG
 import com.orthophonie.app.ui.screens.ExercisesScreen
+import com.orthophonie.app.ui.screens.ExercisesViewModel
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_CLUE_PICTOGRAMS_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_CHECK_TAG
 import com.orthophonie.app.ui.screens.guesswho.GUESS_WHO_DESCRIBE_FEEDBACK_REPLAY_TAG
@@ -79,6 +80,8 @@ class GuessWhoExerciseScreenTest {
   @get:Rule
   val composeTestRule = createAndroidComposeRule<ComponentActivity>()
 
+  private val exercisesViewModel = ExercisesViewModel()
+
   @Test
   fun exercisesScreen_opensMorphosyntaxModePickerAndReceptiveSessionOnCompactViewport() {
     composeTestRule.setContent {
@@ -90,6 +93,7 @@ class GuessWhoExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            viewModel = exercisesViewModel,
             random = Random(42),
           )
         }
@@ -371,6 +375,7 @@ class GuessWhoExerciseScreenTest {
             morphosyntaxLanguagePack = FrenchMorphosyntaxPack,
             speechPrompter = NoOpSpeechPrompter,
             speechRecognizer = NoOpSpeechRecognizerClient,
+            viewModel = exercisesViewModel,
             selectedRoundCount = selectedRoundCount,
             random = Random(42),
           )

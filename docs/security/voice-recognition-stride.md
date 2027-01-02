@@ -16,7 +16,7 @@ flowchart LR
 
 **Data handled:**
 - Transient microphone audio stream (never recorded, buffered, or saved to disk by OrthophonApp).
-- In-memory French transcript strings, alternative hypotheses, confidence floats, RMS level, and bounded status events (cleared on session restart or screen disposal; never written to disk, `SharedPreferences`, backups, or `Log.*`).
+- In-memory French transcript strings, alternative hypotheses, confidence floats, RMS level, and bounded status events (recognizer data is cleared on session restart or screen disposal; each round's last transcript stays with the session in an in-memory `ViewModel` until the user returns to the mode picker or leaves the Exercises tab, or the process ends, see ADR 0011; never written to disk, `SharedPreferences`, backups, or `Log.*`).
 - Zero user accounts, names, identifiers, or raw audio files are collected or transmitted by OrthophonApp itself.
 
 ## 2. STRIDE Analysis
