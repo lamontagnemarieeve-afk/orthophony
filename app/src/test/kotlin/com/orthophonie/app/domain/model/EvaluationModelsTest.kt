@@ -1,63 +1,145 @@
 package com.orthophonie.app.domain.model
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 
 class EvaluationModelsTest {
   @Test
-  fun computePillarEvaluations_emptyRecords_returnsAllSixPillarsWithNoPercent() {
-    val evaluations = computePillarEvaluations(emptyList())
+  fun `Given no recorded rounds, When pillars are evaluated, Then all pillars are listed`() {
+    // Arrange
+    val noRounds: List<EvaluationRecord> = emptyList()
 
-    assertEquals(PillarId.entries, evaluations.map { it.pillarId })
+    // Act
+    val evaluations: List<PillarEvaluation> = computePillarEvaluations(noRounds)
+
+    // Assert
+    evaluations.map { it.pillarId } shouldBe PillarId.entries
+  }
+
+  @Test
+  fun `Given no recorded rounds, When pillars are evaluated, Then every round count is zero`() {
+    // Arrange
+    val noRounds: List<EvaluationRecord> = emptyList()
+
+    // Act
+    val evaluations: List<PillarEvaluation> = computePillarEvaluations(noRounds)
+
+    // Assert
     evaluations.forEach { evaluation ->
-      assertEquals(0, evaluation.recentRoundCount)
-      assertEquals(0, evaluation.recentFirstTrySuccessCount)
-      assertEquals(0, evaluation.allTimeRoundCount)
-      assertEquals(0, evaluation.allTimeFirstTrySuccessCount)
-      assertNull(evaluation.recentFirstTryPercent)
-      assertNull(evaluation.recentFirstTryFraction)
+      evaluation.recentRoundCount shouldBe 0
+      evaluation.recentFirstTrySuccessCount shouldBe 0
+      evaluation.allTimeRoundCount shouldBe 0
+      evaluation.allTimeFirstTrySuccessCount shouldBe 0
     }
   }
 
   @Test
-  fun computePillarEvaluations_capsRecentWindowAtFiftyAndKeepsAllTimeTotals() {
-    val records =
-      buildList {
-        // 40 older failures that fall outside the 50-round recent window.
-        repeat(40) { index ->
-          add(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = false, timestampMs = index.toLong()))
-        }
-        // 50 recent rounds: 30 successes, 20 failures -> 60% recent rate.
-        repeat(30) { index ->
-          add(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = true, timestampMs = 100L + index))
-        }
-        repeat(20) { index ->
-          add(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = false, timestampMs = 200L + index))
-        }
-        // 3 morphosyntax rounds: 2 successes, 1 failure -> 67% rounded.
-        add(EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = true, timestampMs = 300L))
-        add(EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = false, timestampMs = 301L))
-        add(EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = true, timestampMs = 302L))
-      }
+  fun `Given no recorded rounds, When pillars are evaluated, Then no success rate is shown`() {
+    // Arrange
+    val noRounds: List<EvaluationRecord> = emptyList()
 
-    val byPillar = computePillarEvaluations(records).associateBy { it.pillarId }
+    // Act
+    val evaluations: List<PillarEvaluation> = computePillarEvaluations(noRounds)
 
-    val lexicon = byPillar.getValue(PillarId.LEXICON)
-    assertEquals(50, lexicon.recentRoundCount)
-    assertEquals(30, lexicon.recentFirstTrySuccessCount)
-    assertEquals(60, lexicon.recentFirstTryPercent)
-    assertEquals(90, lexicon.allTimeRoundCount)
-    assertEquals(30, lexicon.allTimeFirstTrySuccessCount)
-
-    val morphosyntax = byPillar.getValue(PillarId.MORPHOSYNTAX)
-    assertEquals(3, morphosyntax.recentRoundCount)
-    assertEquals(2, morphosyntax.recentFirstTrySuccessCount)
-    assertEquals(67, morphosyntax.recentFirstTryPercent)
-    assertEquals(3, morphosyntax.allTimeRoundCount)
-    assertEquals(2, morphosyntax.allTimeFirstTrySuccessCount)
-
-    val memory = byPillar.getValue(PillarId.VERBAL_WORKING_MEMORY)
-    assertNull(memory.recentFirstTryPercent)
+    // Assert
+    evaluations.forEach { evaluation ->
+      evaluation.recentFirstTryPercent.shouldBeNull()
+      evaluation.recentFirstTryFraction.shouldBeNull()
+    }
   }
+
+  @Test
+  fun `Given more than fifty rounds, When the pillar is evaluated, Then only the last fifty are recent`() {
+    // Arrange
+    val lexiconHistory: List<EvaluationRecord> = fortyOldFailuresThenThirtySuccessesAndTwentyFailures()
+
+    // Act
+    val lexicon: PillarEvaluation = evaluationOf(PillarId.LEXICON, lexiconHistory)
+
+    // Assert
+    lexicon.recentRoundCount shouldBe 50
+    lexicon.recentFirstTrySuccessCount shouldBe 30
+    lexicon.recentFirstTryPercent shouldBe 60
+  }
+
+  @Test
+  fun `Given more than fifty rounds, When the pillar is evaluated, Then all-time totals keep every round`() {
+    // Arrange
+    val lexiconHistory: List<EvaluationRecord> = fortyOldFailuresThenThirtySuccessesAndTwentyFailures()
+
+    // Act
+    val lexicon: PillarEvaluation = evaluationOf(PillarId.LEXICON, lexiconHistory)
+
+    // Assert
+    lexicon.allTimeRoundCount shouldBe 90
+    lexicon.allTimeFirstTrySuccessCount shouldBe 30
+  }
+
+  @Test
+  fun `Given two successes in three rounds, When the pillar is evaluated, Then the recent rate rounds to 67`() {
+    // Arrange
+    val mixedHistory: List<EvaluationRecord> =
+      fortyOldFailuresThenThirtySuccessesAndTwentyFailures() + twoSuccessesInThreeMorphosyntaxRounds()
+
+    // Act
+    val morphosyntax: PillarEvaluation = evaluationOf(PillarId.MORPHOSYNTAX, mixedHistory)
+
+    // Assert
+    morphosyntax.recentRoundCount shouldBe 3
+    morphosyntax.recentFirstTrySuccessCount shouldBe 2
+    morphosyntax.recentFirstTryPercent shouldBe 67
+  }
+
+  @Test
+  fun `Given rounds in two pillars, When the smaller one is evaluated, Then its totals count only its own`() {
+    // Arrange
+    val mixedHistory: List<EvaluationRecord> =
+      fortyOldFailuresThenThirtySuccessesAndTwentyFailures() + twoSuccessesInThreeMorphosyntaxRounds()
+
+    // Act
+    val morphosyntax: PillarEvaluation = evaluationOf(PillarId.MORPHOSYNTAX, mixedHistory)
+
+    // Assert
+    morphosyntax.allTimeRoundCount shouldBe 3
+    morphosyntax.allTimeFirstTrySuccessCount shouldBe 2
+  }
+
+  @Test
+  fun `Given rounds in other pillars only, When a pillar is evaluated, Then it has no recent success rate`() {
+    // Arrange
+    val otherPillarsHistory: List<EvaluationRecord> =
+      fortyOldFailuresThenThirtySuccessesAndTwentyFailures() + twoSuccessesInThreeMorphosyntaxRounds()
+
+    // Act
+    val memory: PillarEvaluation = evaluationOf(PillarId.VERBAL_WORKING_MEMORY, otherPillarsHistory)
+
+    // Assert
+    memory.recentFirstTryPercent.shouldBeNull()
+  }
+
+  /** The forty oldest rounds fall outside the fifty-round recent window; the recent rate is 60%. */
+  private fun fortyOldFailuresThenThirtySuccessesAndTwentyFailures(): List<EvaluationRecord> =
+    lexiconRounds(count = 40, firstTrySuccess = false, startMs = 0L) +
+      lexiconRounds(count = 30, firstTrySuccess = true, startMs = 100L) +
+      lexiconRounds(count = 20, firstTrySuccess = false, startMs = 200L)
+
+  private fun lexiconRounds(
+    count: Int,
+    firstTrySuccess: Boolean,
+    startMs: Long,
+  ): List<EvaluationRecord> =
+    List(count) { index -> EvaluationRecord(PillarId.LEXICON, firstTrySuccess, timestampMs = startMs + index) }
+
+  private fun twoSuccessesInThreeMorphosyntaxRounds(): List<EvaluationRecord> =
+    listOf(
+      EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = true, timestampMs = 300L),
+      EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = false, timestampMs = 301L),
+      EvaluationRecord(PillarId.MORPHOSYNTAX, firstTrySuccess = true, timestampMs = 302L),
+    )
+
+  private fun evaluationOf(
+    pillarId: PillarId,
+    history: List<EvaluationRecord>,
+  ): PillarEvaluation = computePillarEvaluations(history).single { it.pillarId == pillarId }
 }
