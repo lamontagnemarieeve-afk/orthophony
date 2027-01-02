@@ -1,53 +1,72 @@
 package com.orthophonie.app.data.settings
 
 import com.orthophonie.app.domain.usecase.DEFAULT_ROUND_COUNT
-import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Before
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.shouldBe
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
-import kotlin.io.path.createTempDirectory
 
 class LocalSessionSettingsStoreTest {
-  private lateinit var tempDir: File
-  private lateinit var store: LocalSessionSettingsStore
+  @get:Rule
+  val settingsFolder: TemporaryFolder = TemporaryFolder()
 
-  @Before
-  fun setUp() {
-    tempDir = createTempDirectory("session_settings_store_test").toFile()
-    store = LocalSessionSettingsStore(directoryProvider = { tempDir })
-  }
+  @Test
+  fun `Given no settings file, When the round count is loaded, Then the default is used`() {
+    // Arrange
+    val settingsStore: LocalSessionSettingsStore = aSettingsStore()
 
-  @After
-  fun tearDown() {
-    tempDir.deleteRecursively()
+    // Act
+    val loadedRoundCount: Int = settingsStore.loadRoundCount()
+
+    // Assert
+    loadedRoundCount shouldBe DEFAULT_ROUND_COUNT
   }
 
   @Test
-  fun loadRoundCount_missingFile_returnsDefault() {
-    assertEquals(DEFAULT_ROUND_COUNT, store.loadRoundCount())
-  }
+  fun `Given each round count preset, When saved and reloaded, Then the same count comes back`() {
+    listOf(3, 4, 6).forEach { presetRoundCount: Int ->
+      // Arrange
+      aSettingsStore().saveRoundCount(presetRoundCount)
 
-  @Test
-  fun saveAndLoadRoundCount_roundTripsValidPresets() {
-    listOf(3, 4, 6).forEach { count ->
-      store.saveRoundCount(count)
-      val reloaded = LocalSessionSettingsStore(directoryProvider = { tempDir }).loadRoundCount()
-      assertEquals(count, reloaded)
+      // Act
+      val reloadedRoundCount: Int = aSettingsStore().loadRoundCount()
+
+      // Assert
+      reloadedRoundCount shouldBe presetRoundCount
     }
   }
 
   @Test
-  fun loadRoundCount_corruptOrUnsupportedValue_fallsBackToDefault() {
-    val file = File(tempDir, LocalSessionSettingsStore.DEFAULT_FILE_NAME)
-    listOf("abc", "0", "5", "99", "").forEach { raw ->
-      file.writeText(raw, Charsets.UTF_8)
-      assertEquals(DEFAULT_ROUND_COUNT, store.loadRoundCount())
+  fun `Given a corrupt or unsupported saved value, When loaded, Then the default is used`() {
+    listOf("abc", "0", "5", "99", "").forEach { savedText: String ->
+      // Arrange
+      givenSettingsFileContaining(savedText)
+
+      // Act
+      val loadedRoundCount: Int = aSettingsStore().loadRoundCount()
+
+      // Assert
+      withClue("saved text '$savedText'") { loadedRoundCount shouldBe DEFAULT_ROUND_COUNT }
     }
   }
 
-  @Test(expected = IllegalArgumentException::class)
-  fun saveRoundCount_unsupportedValue_throws() {
-    store.saveRoundCount(5)
+  @Test
+  fun `Given the settings store, When an unsupported round count is saved, Then it is rejected`() {
+    // Arrange
+    val settingsStore: LocalSessionSettingsStore = aSettingsStore()
+
+    // Act and Assert
+    shouldThrow<IllegalArgumentException> { settingsStore.saveRoundCount(5) }
+  }
+
+  private fun aSettingsStore(): LocalSessionSettingsStore =
+    LocalSessionSettingsStore(directoryProvider = { settingsFolder.root })
+
+  private fun givenSettingsFileContaining(savedText: String) {
+    val settingsFile: File = File(settingsFolder.root, LocalSessionSettingsStore.DEFAULT_FILE_NAME)
+    settingsFile.writeText(savedText, Charsets.UTF_8)
   }
 }
