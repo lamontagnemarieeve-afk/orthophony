@@ -96,6 +96,7 @@ object GuessWhoVoiceEngine {
       }
     return GuessWhoVoiceSessionState(
       rounds = rounds,
+      looks = describeSession.looks,
       languageCode = languagePack.languageCode,
     )
   }

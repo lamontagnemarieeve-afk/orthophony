@@ -138,6 +138,7 @@ object GuessWhoSessionEngine {
 
     return GuessWhoSessionState(
       rounds = rounds,
+      looks = pickLooks(characters, random),
       sessionConfig = sessionConfig,
       stepDownState = StepDownState(errorThreshold = sessionConfig.stepDownErrorThreshold),
     )

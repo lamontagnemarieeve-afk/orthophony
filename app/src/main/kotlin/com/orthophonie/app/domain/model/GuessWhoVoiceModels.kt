@@ -62,6 +62,7 @@ data class GuessWhoVoiceRound(
 
 data class GuessWhoVoiceSessionState(
   val rounds: List<GuessWhoVoiceRound>,
+  val looks: Map<GuessWhoCharacterId, CharacterLooks>,
   val currentRoundIndex: Int = 0,
   val isSessionFinished: Boolean = false,
   val languageCode: String = "fr",

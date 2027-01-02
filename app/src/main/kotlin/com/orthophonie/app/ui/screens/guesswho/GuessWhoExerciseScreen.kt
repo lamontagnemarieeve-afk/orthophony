@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.CarryoverPromptCatalog
+import com.orthophonie.app.domain.model.CharacterLooks
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoRound
@@ -112,6 +113,7 @@ fun GuessWhoSessionScreen(
     } else {
       GuessWhoRoundContent(
         round = currentRound,
+        looks = sessionState.looks,
         speechPrompter = speechPrompter,
         onSelectCharacter = onSelectCharacter,
         onNextRound = onNextRound,
@@ -123,6 +125,7 @@ fun GuessWhoSessionScreen(
 @Composable
 private fun GuessWhoRoundContent(
   round: GuessWhoRound,
+  looks: Map<GuessWhoCharacterId, CharacterLooks>,
   speechPrompter: SpeechPrompter,
   onSelectCharacter: (GuessWhoCharacterId) -> Unit,
   onNextRound: () -> Unit,
@@ -211,6 +214,7 @@ private fun GuessWhoRoundContent(
 
     GuessWhoCharacterCard(
       character = character,
+      looks = looks.getValue(character.id),
       isEliminated = isEliminated,
       isWinningCard = isWinningCard,
       enabled = !round.isCompleted && !isEliminated,
@@ -308,6 +312,7 @@ private fun CluePictogramRow(
 @Composable
 private fun GuessWhoCharacterCard(
   character: GuessWhoCharacter,
+  looks: CharacterLooks,
   isEliminated: Boolean,
   isWinningCard: Boolean,
   enabled: Boolean,
@@ -367,7 +372,7 @@ private fun GuessWhoCharacterCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xs, Alignment.CenterVertically),
     ) {
-      CharacterPortrait(character, Modifier.size(CharacterAvatarSize))
+      CharacterPortrait(character, looks, Modifier.size(CharacterAvatarSize))
       Text(
         text = charName,
         style = MaterialTheme.typography.titleLarge,
@@ -440,7 +445,7 @@ private fun GuessWhoSummaryContent(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-          CharacterPortrait(character, Modifier.size(SummaryAvatarSize))
+          CharacterPortrait(character, sessionState.looks.getValue(character.id), Modifier.size(SummaryAvatarSize))
           Text(
             text = charName,
             style = MaterialTheme.typography.titleMedium,

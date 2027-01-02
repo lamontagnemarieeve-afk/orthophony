@@ -44,10 +44,12 @@ import androidx.compose.ui.unit.dp
 import com.orthophonie.app.R
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.CarryoverPromptCatalog
+import com.orthophonie.app.domain.model.CharacterLooks
 import com.orthophonie.app.domain.model.DescriptionCheckResult
 import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.DescriptionTileRole
 import com.orthophonie.app.domain.model.GuessWhoCharacter
+import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoDescribeRound
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.morphosyntax.MorphosyntaxLanguageRegistry
@@ -141,6 +143,7 @@ fun GuessWhoDescribeSessionScreen(
     } else {
       GuessWhoDescribeRoundContent(
         round = currentRound,
+        looks = sessionState.looks,
         tileBankGroups = tileBankGroups,
         starterModelTiles = starterModelTiles,
         speechPrompter = speechPrompter,
@@ -159,6 +162,7 @@ fun GuessWhoDescribeSessionScreen(
 @Composable
 private fun GuessWhoDescribeRoundContent(
   round: GuessWhoDescribeRound,
+  looks: Map<GuessWhoCharacterId, CharacterLooks>,
   tileBankGroups: List<List<DescriptionTileId>>,
   starterModelTiles: List<DescriptionTileId>,
   speechPrompter: SpeechPrompter,
@@ -203,11 +207,13 @@ private fun GuessWhoDescribeRoundContent(
     ) {
       TargetCharacterCard(
         round = round,
+        looks = looks.getValue(round.targetCharacter.id),
         targetName = targetName,
         modifier = Modifier.weight(TARGET_PANEL_WEIGHT),
       )
       CandidatesBoardCard(
         round = round,
+        looks = looks,
         columns = 2,
         modifier = Modifier.weight(CANDIDATES_PANEL_WEIGHT),
       )
@@ -215,11 +221,13 @@ private fun GuessWhoDescribeRoundContent(
   } else {
     TargetCharacterCard(
       round = round,
+      looks = looks.getValue(round.targetCharacter.id),
       targetName = targetName,
       modifier = Modifier.fillMaxWidth(),
     )
     CandidatesBoardCard(
       round = round,
+      looks = looks,
       columns = if (round.candidates.size == 3) 3 else 2,
       modifier = Modifier.fillMaxWidth(),
     )
@@ -345,6 +353,7 @@ private fun RoundFeedback(
 @Composable
 private fun TargetCharacterCard(
   round: GuessWhoDescribeRound,
+  looks: CharacterLooks,
   targetName: String,
   modifier: Modifier = Modifier,
 ) {
@@ -379,7 +388,7 @@ private fun TargetCharacterCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-      CharacterPortrait(round.targetCharacter, Modifier.size(TargetAvatarSize))
+      CharacterPortrait(round.targetCharacter, looks, Modifier.size(TargetAvatarSize))
       Text(
         text = targetName,
         style = MaterialTheme.typography.titleLarge,
@@ -393,6 +402,7 @@ private fun TargetCharacterCard(
 @Composable
 private fun CandidatesBoardCard(
   round: GuessWhoDescribeRound,
+  looks: Map<GuessWhoCharacterId, CharacterLooks>,
   columns: Int,
   modifier: Modifier = Modifier,
 ) {
@@ -418,6 +428,7 @@ private fun CandidatesBoardCard(
     ) { candidate, itemModifier ->
       CandidateMiniCard(
         character = candidate,
+        looks = looks.getValue(candidate.id),
         isTarget = candidate.id == round.targetCharacter.id,
         isHighlightedMatch = matchingIds != null && candidate.id in matchingIds,
         isDimmed = matchingIds != null && candidate.id !in matchingIds,
@@ -431,6 +442,7 @@ private fun CandidatesBoardCard(
 @Composable
 private fun CandidateMiniCard(
   character: GuessWhoCharacter,
+  looks: CharacterLooks,
   isTarget: Boolean,
   isHighlightedMatch: Boolean,
   isDimmed: Boolean,
@@ -476,7 +488,7 @@ private fun CandidateMiniCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
-      CharacterPortrait(character, Modifier.size(CandidateAvatarSize))
+      CharacterPortrait(character, looks, Modifier.size(CandidateAvatarSize))
       Text(
         text = charName,
         style = MaterialTheme.typography.labelLarge,
@@ -892,7 +904,7 @@ private fun GuessWhoDescribeSummaryContent(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-          CharacterPortrait(character, Modifier.size(SummaryAvatarSize))
+          CharacterPortrait(character, sessionState.looks.getValue(character.id), Modifier.size(SummaryAvatarSize))
           Text(
             text = charName,
             style = MaterialTheme.typography.titleMedium,
