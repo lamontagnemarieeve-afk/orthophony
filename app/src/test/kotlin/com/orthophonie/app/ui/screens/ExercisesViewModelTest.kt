@@ -3,7 +3,6 @@ package com.orthophonie.app.ui.screens
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
 import com.orthophonie.app.domain.model.GuessWhoSessionState
-import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.LexiconThemeId
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoSessionEngine
@@ -31,12 +30,8 @@ class ExercisesViewModelTest {
   fun `Given Guess Who sessions, When going back to the modes, Then they are discarded`() {
     // Arrange
     givenReceptiveSessionOnScreen()
-    exercisesViewModel.updateDescribeSession(
-      GuessWhoDescribeEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
-    )
-    exercisesViewModel.updateVoiceSession(
-      GuessWhoVoiceEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
-    )
+    givenDescribeSessionInProgress()
+    givenVoiceSessionInProgress()
 
     // Act
     exercisesViewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES)
@@ -46,7 +41,7 @@ class ExercisesViewModelTest {
   }
 
   @Test
-  fun `Given a describe session, When it is updated, Then the other sessions are untouched`() {
+  fun `Given a receptive session, When a describe session is updated, Then the other sessions are untouched`() {
     // Arrange
     val receptiveSession: GuessWhoSessionState = givenReceptiveSessionOnScreen()
     val describeSession: GuessWhoDescribeSessionState =
@@ -77,13 +72,9 @@ class ExercisesViewModelTest {
   @Test
   fun `Given sessions in progress, When the person leaves the tab, Then everything is discarded`() {
     // Arrange
-    val voiceSession: GuessWhoVoiceSessionState =
-      GuessWhoVoiceEngine.createSession(BuiltInGuessWhoCatalog.getCharacters())
     givenReceptiveSessionOnScreen()
-    exercisesViewModel.updateDescribeSession(
-      GuessWhoDescribeEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
-    )
-    exercisesViewModel.updateVoiceSession(voiceSession)
+    givenDescribeSessionInProgress()
+    givenVoiceSessionInProgress()
     exercisesViewModel.openLexiconSession(LexiconThemeId.HYGIENE)
 
     // Act
@@ -99,5 +90,17 @@ class ExercisesViewModelTest {
     exercisesViewModel.updateReceptiveSession(receptiveSession)
     exercisesViewModel.show(ExercisesSubRoute.MORPHOSYNTAX_SESSION)
     return receptiveSession
+  }
+
+  private fun givenDescribeSessionInProgress() {
+    exercisesViewModel.updateDescribeSession(
+      GuessWhoDescribeEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
+    )
+  }
+
+  private fun givenVoiceSessionInProgress() {
+    exercisesViewModel.updateVoiceSession(
+      GuessWhoVoiceEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
+    )
   }
 }
