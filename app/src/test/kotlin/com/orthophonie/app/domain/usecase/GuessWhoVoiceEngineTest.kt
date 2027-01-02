@@ -38,6 +38,7 @@ class GuessWhoVoiceEngineTest {
       assertNull(round.metadata.primitiveId)
       assertEquals(LearningPhase.GENERALIZATION, round.metadata.learningPhase)
       assertTrue(DesignIssue.SENSORY_CLUTTER in round.metadata.knownDesignIssues)
+      assertFalse(DesignIssue.SHORT_TERM_FLUENCY_TRAP in round.metadata.knownDesignIssues)
       assertEquals(VerificationStatus.DRAFT, round.metadata.verificationStatus)
       assertTrue(round.targetCharacter in round.candidates)
     }

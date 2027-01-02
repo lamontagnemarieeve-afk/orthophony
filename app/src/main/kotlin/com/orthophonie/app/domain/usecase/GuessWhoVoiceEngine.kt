@@ -66,7 +66,6 @@ object GuessWhoVoiceEngine {
       verificationStatus = VerificationStatus.DRAFT,
       knownDesignIssues =
         setOf(
-          DesignIssue.SHORT_TERM_FLUENCY_TRAP,
           DesignIssue.FIXED_STIMULI_NO_VARIABILITY,
           DesignIssue.UNINFORMATIVE_FEEDBACK,
           DesignIssue.MISSING_SCAFFOLDING_MODEL,

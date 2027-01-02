@@ -52,6 +52,7 @@ class GuessWhoDescribeEngineTest {
     assertTrue(DesignIssue.SENSORY_CLUTTER in metadata.knownDesignIssues)
     assertFalse(DesignIssue.MISSING_DECLARED_MODALITY in metadata.knownDesignIssues)
     assertFalse(DesignIssue.NO_TRANSFER_BRIDGE in metadata.knownDesignIssues)
+    assertFalse(DesignIssue.SHORT_TERM_FLUENCY_TRAP in metadata.knownDesignIssues)
     assertTrue(DesignPrincipleId.SCAFFOLDING_FADING in metadata.designPrincipleIds)
     assertTrue(DesignPrincipleId.TRANSFER_CO_ENGAGEMENT in metadata.designPrincipleIds)
     assertTrue(CalibrationId.DS_VISUAL_ORTHOGRAPHIC_SCAFFOLDING in metadata.calibrationIds)

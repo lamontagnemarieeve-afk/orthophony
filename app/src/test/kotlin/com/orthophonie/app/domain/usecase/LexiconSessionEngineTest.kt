@@ -84,11 +84,7 @@ class LexiconSessionEngineTest {
       assertEquals(VerificationStatus.CLINICALLY_VERIFIED, metadata.verificationStatus)
       assertTrue(IcfDimension.ACTIVITIES_PARTICIPATION in metadata.icfDimensions)
       assertTrue(metadata.sourceRefs.containsAll(listOf("SRC-BUCKLEY", "SRC-RONDAL-2013")))
-      if (round.prompt.stepType == LexiconStepType.SELECT_PICTURE_FROM_AUDIO) {
-        assertTrue(DesignIssue.AUDIO_ONLY_PROMPT_RISK in metadata.knownDesignIssues)
-      } else {
-        assertFalse(DesignIssue.AUDIO_ONLY_PROMPT_RISK in metadata.knownDesignIssues)
-      }
+      assertFalse(DesignIssue.AUDIO_ONLY_PROMPT_RISK in metadata.knownDesignIssues)
     }
     assertEquals(
       TargetId.LEXICAL_MATCHING,
@@ -300,7 +296,7 @@ class LexiconSessionEngineTest {
     assertTrue(matchState.currentRound!!.isStepDownApplied)
     assertTrue(matchState.currentRound!!.options.all { it.showPicture && it.showWrittenWord })
 
-    // SELECT_PICTURE_FROM_AUDIO -> SELECT_PICTURE_FROM_AUDIO_AND_WORD (4 -> 3 options, clears audio-only risk).
+    // SELECT_PICTURE_FROM_AUDIO -> SELECT_PICTURE_FROM_AUDIO_AND_WORD (4 -> 3 options).
     var audioState = LexiconSessionEngine.createSession(hygiene, Random(11))
     repeat(2) { audioState = LexiconSessionEngine.advanceToNextRound(completeCurrentRound(audioState)) }
     audioState = triggerStepDownOnCurrentRound(audioState)
@@ -311,7 +307,6 @@ class LexiconSessionEngineTest {
     assertTrue(downgradedAudio.isStepDownApplied)
     assertEquals(3, downgradedAudio.options.size)
     assertTrue(downgradedAudio.prompt.targetWordId in downgradedAudio.options.map { it.wordId })
-    assertFalse(DesignIssue.AUDIO_ONLY_PROMPT_RISK in downgradedAudio.prompt.metadata.knownDesignIssues)
 
     // SELECT_WORD_FROM_PICTURE -> SELECT_PICTURE_FROM_AUDIO_AND_WORD.
     var wordState = LexiconSessionEngine.createSession(hygiene, Random(12))
