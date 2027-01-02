@@ -1,9 +1,11 @@
 package com.orthophonie.app.ui.guesswho
 
 import com.orthophonie.app.R
+import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
 import com.orthophonie.app.domain.model.AccessoryTrait
 import com.orthophonie.app.domain.model.CharacterGender
 import com.orthophonie.app.domain.model.DescriptionTileId
+import com.orthophonie.app.domain.model.GuessWhoCharacterId
 import com.orthophonie.app.domain.model.GuessWhoClue
 import com.orthophonie.app.domain.model.HairColor
 import org.junit.Assert.assertEquals
@@ -13,6 +15,36 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GuessWhoResourceMapperTest {
+  @Test
+  fun portraitLayers_stacksTraitsBackToFront() {
+    val cast = BuiltInGuessWhoCatalog.getCharacters().associateBy { it.id }
+
+    fun layers(id: GuessWhoCharacterId) =
+      GuessWhoResourceMapper.portraitLayers(cast.getValue(id)).map { it.drawableRes }
+
+    assertEquals(
+      listOf(
+        R.drawable.guess_who_background,
+        R.drawable.guess_who_hair_back_brown,
+        R.drawable.guess_who_shirt,
+        R.drawable.guess_who_face,
+        R.drawable.guess_who_bangs_brown,
+        R.drawable.guess_who_glasses,
+        R.drawable.guess_who_hat,
+      ),
+      layers(GuessWhoCharacterId.CLAIRE),
+    )
+    assertEquals(
+      listOf(
+        R.drawable.guess_who_background,
+        R.drawable.guess_who_shirt,
+        R.drawable.guess_who_face,
+        R.drawable.guess_who_short_hair_blond,
+      ),
+      layers(GuessWhoCharacterId.LUCAS) - R.drawable.guess_who_hat,
+    )
+  }
+
   @Test
   fun cluePictograms_mapsAllClueVariantsWithValidResourcesAndUntintedHair() {
     val cases =

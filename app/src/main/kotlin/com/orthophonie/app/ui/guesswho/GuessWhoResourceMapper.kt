@@ -1,5 +1,6 @@
 package com.orthophonie.app.ui.guesswho
 
+import androidx.annotation.ColorRes
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import com.orthophonie.app.R
@@ -17,7 +18,13 @@ import com.orthophonie.app.domain.model.HairColor
 
 data class GuessWhoCharacterResources(
   @param:StringRes val nameRes: Int,
-  @param:DrawableRes val illustrationRes: Int,
+  @param:ColorRes val backgroundColorRes: Int,
+  @param:ColorRes val shirtColorRes: Int,
+)
+
+data class PortraitLayer(
+  @param:DrawableRes val drawableRes: Int,
+  @param:ColorRes val tintRes: Int? = null,
 )
 
 data class AttributePictogram(
@@ -33,38 +40,67 @@ object GuessWhoResourceMapper {
   fun characterResources(id: GuessWhoCharacterId): GuessWhoCharacterResources =
     when (id) {
       GuessWhoCharacterId.EMMA -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_emma, R.drawable.guess_who_emma)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_emma,
+          R.color.guess_who_background_emma,
+          R.color.guess_who_shirt_emma,
+        )
       }
 
       GuessWhoCharacterId.ZOE -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_zoe, R.drawable.guess_who_zoe)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_zoe,
+          R.color.guess_who_background_zoe,
+          R.color.guess_who_shirt_zoe,
+        )
       }
 
       GuessWhoCharacterId.CLAIRE -> {
         GuessWhoCharacterResources(
           R.string.guess_who_name_claire,
-          R.drawable.guess_who_claire,
+          R.color.guess_who_background_claire,
+          R.color.guess_who_shirt_claire,
         )
       }
 
       GuessWhoCharacterId.JADE -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_jade, R.drawable.guess_who_jade)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_jade,
+          R.color.guess_who_background_jade,
+          R.color.guess_who_shirt_jade,
+        )
       }
 
       GuessWhoCharacterId.LUCAS -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_lucas, R.drawable.guess_who_lucas)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_lucas,
+          R.color.guess_who_background_lucas,
+          R.color.guess_who_shirt_lucas,
+        )
       }
 
       GuessWhoCharacterId.NOAH -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_noah, R.drawable.guess_who_noah)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_noah,
+          R.color.guess_who_background_noah,
+          R.color.guess_who_shirt_noah,
+        )
       }
 
       GuessWhoCharacterId.LEO -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_leo, R.drawable.guess_who_leo)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_leo,
+          R.color.guess_who_background_leo,
+          R.color.guess_who_shirt_leo,
+        )
       }
 
       GuessWhoCharacterId.HUGO -> {
-        GuessWhoCharacterResources(R.string.guess_who_name_hugo, R.drawable.guess_who_hugo)
+        GuessWhoCharacterResources(
+          R.string.guess_who_name_hugo,
+          R.color.guess_who_background_hugo,
+          R.color.guess_who_shirt_hugo,
+        )
       }
     }
 

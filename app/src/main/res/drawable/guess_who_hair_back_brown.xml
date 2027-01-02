@@ -1,0 +1,12 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Portrait layer: long brown hair, behind the shirt and head -->
+    <path
+        android:fillColor="#5D4037"
+        android:strokeColor="#3E2723"
+        android:strokeWidth="1.8"
+        android:pathData="M26,44 C26,22 70,22 70,44 L72,72 C64,74 60,70 60,62 L36,62 C36,70 32,74 24,72 Z" />
+</vector>

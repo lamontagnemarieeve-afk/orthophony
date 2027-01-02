@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+    <!-- Portrait layer: shirt, tinted per character -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M26,84 C26,71 70,71 70,84 L70,88 L26,88 Z" />
+</vector>

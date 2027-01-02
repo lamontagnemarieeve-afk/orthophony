@@ -5,7 +5,6 @@ import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -73,6 +72,7 @@ import com.orthophonie.app.ui.components.AppSectionHeader
 import com.orthophonie.app.ui.components.ExerciseAdaptiveGrid
 import com.orthophonie.app.ui.components.ExerciseBackButton
 import com.orthophonie.app.ui.components.ExerciseFeedbackBanner
+import com.orthophonie.app.ui.guesswho.CharacterPortrait
 import com.orthophonie.app.ui.guesswho.GuessWhoResourceMapper
 import com.orthophonie.app.ui.layout.ScreenContentContainer
 import com.orthophonie.app.ui.theme.AppTheme
@@ -357,11 +357,7 @@ private fun VoiceTargetCharacterCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xs),
     ) {
-      Image(
-        painter = painterResource(charRes.illustrationRes),
-        contentDescription = null,
-        modifier = Modifier.size(VoiceTargetAvatarSize),
-      )
+      CharacterPortrait(round.targetCharacter, Modifier.size(VoiceTargetAvatarSize))
       Text(
         text = targetName,
         style = MaterialTheme.typography.titleLarge,
@@ -458,11 +454,7 @@ private fun VoiceCandidateMiniCard(
       horizontalAlignment = Alignment.CenterHorizontally,
       verticalArrangement = Arrangement.spacedBy(spacing.xxs),
     ) {
-      Image(
-        painter = painterResource(charRes.illustrationRes),
-        contentDescription = null,
-        modifier = Modifier.size(VoiceCandidateAvatarSize),
-      )
+      CharacterPortrait(character, Modifier.size(VoiceCandidateAvatarSize))
       Text(
         text = charName,
         style = MaterialTheme.typography.labelLarge,
@@ -939,11 +931,7 @@ private fun GuessWhoVoiceSummaryContent(
           horizontalAlignment = Alignment.CenterHorizontally,
           verticalArrangement = Arrangement.spacedBy(spacing.xxs),
         ) {
-          Image(
-            painter = painterResource(charRes.illustrationRes),
-            contentDescription = null,
-            modifier = Modifier.size(VoiceSummaryAvatarSize),
-          )
+          CharacterPortrait(character, Modifier.size(VoiceSummaryAvatarSize))
           Text(
             text = charName,
             style = MaterialTheme.typography.titleMedium,
