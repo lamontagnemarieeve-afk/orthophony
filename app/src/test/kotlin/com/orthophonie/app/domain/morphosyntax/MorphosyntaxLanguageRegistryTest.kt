@@ -8,273 +8,522 @@ import com.orthophonie.app.domain.model.DescriptionTileId
 import com.orthophonie.app.domain.model.DescriptionTileRole
 import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
+import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
+import com.orthophonie.app.domain.model.GuessWhoDescribeSubmitResult
+import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
 import com.orthophonie.app.domain.model.HairColor
 import com.orthophonie.app.domain.model.ParsedVoiceTraits
 import com.orthophonie.app.domain.model.VoiceCheckResult
 import com.orthophonie.app.domain.usecase.GuessWhoDescribeEngine
 import com.orthophonie.app.domain.usecase.GuessWhoVoiceEngine
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.assertions.withClue
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.booleans.shouldBeTrue
+import io.kotest.matchers.collections.shouldContainAll
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.nulls.shouldNotBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeInstanceOf
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.mockk.every
+import io.mockk.mockk
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import kotlin.random.Random
 
 class MorphosyntaxLanguageRegistryTest {
-  private val characters = BuiltInGuessWhoCatalog.getCharacters()
+  private val characters: List<GuessWhoCharacter> = BuiltInGuessWhoCatalog.getCharacters()
 
   @After
   fun tearDown() {
     MorphosyntaxLanguageRegistry.resetToDefaults()
   }
 
-  private fun character(id: GuessWhoCharacterId): GuessWhoCharacter = characters.first { it.id == id }
-
   @Test
-  fun registry_resolvesBuiltInFrenchAndEnglishWithRegionalAndCaseNormalization() {
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.defaultPack)
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve(null))
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("fr_CA"))
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("FR-fr"))
+  fun `Given the built-in packs, When the default pack is read, Then it is French`() {
+    // Arrange
+    val builtInDefault: MorphosyntaxLanguagePack = FrenchMorphosyntaxPack
 
-    assertSame(EnglishMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("en"))
-    assertSame(EnglishMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("en_GB"))
-    assertSame(EnglishMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("EN-US"))
+    // Act
+    val defaultPack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.defaultPack
 
-    assertNull(MorphosyntaxLanguageRegistry.find("ja-JP"))
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("ja-JP"))
-    assertTrue(
-      MorphosyntaxLanguageRegistry.registeredPacks().map { it.languageCode }.containsAll(listOf("fr", "en")),
-    )
+    // Assert
+    defaultPack shouldBeSameInstanceAs builtInDefault
   }
 
   @Test
-  fun registry_supportsExactRegionalOverrideWithoutAffectingBaseLanguage() {
-    val canadianFrench =
-      object : MorphosyntaxLanguagePack {
-        override val languageCode: String = "fr-CA"
-        override val defaultSpeechLocale: String = "fr-CA"
-        override val descriptionGrammar: DescriptionGrammar = FrenchMorphosyntaxPack.descriptionGrammar
-        override val voiceTraitParser: VoiceTraitParser = FrenchMorphosyntaxPack.voiceTraitParser
-      }
+  fun `Given no language tag, When a pack is resolved, Then it is French`() {
+    // Arrange
+    val noLanguageTag: String? = null
 
+    // Act
+    val languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(noLanguageTag)
+
+    // Assert
+    languagePack shouldBeSameInstanceAs FrenchMorphosyntaxPack
+  }
+
+  @Test
+  fun `Given regional or mixed-case French tags, When packs are resolved, Then each is French`() {
+    // Arrange
+    val languageTags: List<String> = listOf("fr_CA", "FR-fr")
+
+    // Act and Assert
+    languageTags.forEach { languageTag ->
+      withClue(languageTag) {
+        MorphosyntaxLanguageRegistry.resolve(languageTag) shouldBeSameInstanceAs FrenchMorphosyntaxPack
+      }
+    }
+  }
+
+  @Test
+  fun `Given regional or mixed-case English tags, When packs are resolved, Then each is English`() {
+    // Arrange
+    val languageTags: List<String> = listOf("en", "en_GB", "EN-US")
+
+    // Act and Assert
+    languageTags.forEach { languageTag ->
+      withClue(languageTag) {
+        MorphosyntaxLanguageRegistry.resolve(languageTag) shouldBeSameInstanceAs EnglishMorphosyntaxPack
+      }
+    }
+  }
+
+  @Test
+  fun `Given an unregistered language, When a pack is searched for, Then none is found`() {
+    // Arrange
+    val unregisteredTag: String = "ja-JP"
+
+    // Act
+    val languagePack: MorphosyntaxLanguagePack? = MorphosyntaxLanguageRegistry.find(unregisteredTag)
+
+    // Assert
+    languagePack.shouldBeNull()
+  }
+
+  @Test
+  fun `Given an unregistered language, When a pack is resolved, Then it falls back to French`() {
+    // Arrange
+    val unregisteredTag: String = "ja-JP"
+
+    // Act
+    val languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve(unregisteredTag)
+
+    // Assert
+    languagePack shouldBeSameInstanceAs FrenchMorphosyntaxPack
+  }
+
+  @Test
+  fun `Given the built-in registry, When registered packs are listed, Then French and English are among them`() {
+    // Arrange
+    val builtInLanguages: List<String> = listOf("fr", "en")
+
+    // Act
+    val registeredLanguages: List<String> = MorphosyntaxLanguageRegistry.registeredPacks().map { it.languageCode }
+
+    // Assert
+    registeredLanguages shouldContainAll builtInLanguages
+  }
+
+  @Test
+  fun `Given a registered Canadian French pack, When Canadian French is resolved, Then that pack is used`() {
+    // Arrange
+    val canadianFrench: MorphosyntaxLanguagePack = aLanguagePackFor("fr-CA")
     MorphosyntaxLanguageRegistry.register(canadianFrench)
-    assertSame(canadianFrench, MorphosyntaxLanguageRegistry.resolve("fr_CA"))
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("fr-FR"))
 
+    // Act
+    val languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve("fr_CA")
+
+    // Assert
+    languagePack shouldBeSameInstanceAs canadianFrench
+  }
+
+  @Test
+  fun `Given a registered Canadian French pack, When France French is resolved, Then the base French pack is used`() {
+    // Arrange
+    MorphosyntaxLanguageRegistry.register(aLanguagePackFor("fr-CA"))
+
+    // Act
+    val languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve("fr-FR")
+
+    // Assert
+    languagePack shouldBeSameInstanceAs FrenchMorphosyntaxPack
+  }
+
+  @Test
+  fun `Given an unregistered Canadian French pack, When Canadian French is resolved, Then base French is used`() {
+    // Arrange
+    MorphosyntaxLanguageRegistry.register(aLanguagePackFor("fr-CA"))
     MorphosyntaxLanguageRegistry.unregister("fr-CA")
-    assertSame(FrenchMorphosyntaxPack, MorphosyntaxLanguageRegistry.resolve("fr_CA"))
-  }
 
-  @Test(expected = IllegalArgumentException::class)
-  fun registry_rejectsBlankLanguageCode() {
-    val invalidPack =
-      object : MorphosyntaxLanguagePack {
-        override val languageCode: String = "   "
-        override val defaultSpeechLocale: String = "fr-FR"
-        override val descriptionGrammar: DescriptionGrammar = FrenchMorphosyntaxPack.descriptionGrammar
-        override val voiceTraitParser: VoiceTraitParser = FrenchMorphosyntaxPack.voiceTraitParser
-      }
-    MorphosyntaxLanguageRegistry.register(invalidPack)
+    // Act
+    val languagePack: MorphosyntaxLanguagePack = MorphosyntaxLanguageRegistry.resolve("fr_CA")
+
+    // Assert
+    languagePack shouldBeSameInstanceAs FrenchMorphosyntaxPack
   }
 
   @Test
-  fun englishPack_parsesSynonymsNegationsAndContradictions() {
-    val parser = EnglishMorphosyntaxPack.voiceTraitParser
+  fun `Given a pack with a blank language code, When it is registered, Then it is rejected`() {
+    // Arrange
+    val blankPack: MorphosyntaxLanguagePack = aLanguagePackFor("   ")
 
-    val positive = parser.parseTraits("She is a girl, brunette, wearing glasses and a cap!")
-    assertEquals(CharacterGender.FEMININE, positive.gender)
-    assertEquals(HairColor.BROWN, positive.hairColor)
-    assertEquals(true, positive.hasGlasses)
-    assertEquals(true, positive.hasHat)
-    assertFalse(positive.hasContradiction)
-
-    val negated = parser.parseTraits("He has blond hair, no glasses and without a hat")
-    assertEquals(CharacterGender.MASCULINE, negated.gender)
-    assertEquals(HairColor.BLOND, negated.hairColor)
-    assertEquals(false, negated.hasGlasses)
-    assertEquals(false, negated.hasHat)
-    assertFalse(negated.hasContradiction)
-
-    val neither = parser.parseTraits("She has neither glasses nor a hat")
-    assertEquals(CharacterGender.FEMININE, neither.gender)
-    assertNull(neither.hairColor)
-    assertEquals(false, neither.hasGlasses)
-    assertEquals(false, neither.hasHat)
-    assertFalse(neither.hasContradiction)
-
-    val doesntWear = parser.parseTraits("He doesn't wear glasses and wears a beanie")
-    assertEquals(CharacterGender.MASCULINE, doesntWear.gender)
-    assertEquals(false, doesntWear.hasGlasses)
-    assertEquals(true, doesntWear.hasHat)
-    assertFalse(doesntWear.hasContradiction)
-
-    assertTrue(parser.parseTraits("He has glasses and no glasses").hasContradiction)
+    // Act and Assert
+    shouldThrow<IllegalArgumentException> { MorphosyntaxLanguageRegistry.register(blankPack) }
   }
 
   @Test
-  fun englishPack_evaluatesBoardAndCompletesVoiceRound() {
-    val parser = EnglishMorphosyntaxPack.voiceTraitParser
-    val emma = character(GuessWhoCharacterId.EMMA) // F, BLOND, glasses=true, hat=false
-    val jade = character(GuessWhoCharacterId.JADE) // F, BLOND, glasses=false, hat=false
-    val claire = character(GuessWhoCharacterId.CLAIRE) // F, BROWN, glasses=true, hat=true
-    val noah = character(GuessWhoCharacterId.NOAH) // M, BROWN, glasses=true, hat=false
-    val board = listOf(emma, jade, claire, noah)
+  fun `Given English synonyms for worn items, When parsed, Then every trait is recognised`() {
+    // Arrange
+    val englishParser: VoiceTraitParser = EnglishMorphosyntaxPack.voiceTraitParser
 
-    val unique =
-      GuessWhoVoiceEngine.evaluateTranscript(
-        rawText = "She wears glasses without a hat",
-        target = emma,
-        candidates = board,
-        parser = parser,
-      )
-    assertEquals(GuessWhoCharacterId.EMMA, (unique as VoiceCheckResult.UniqueMatch).characterId)
+    // Act
+    val traits: ParsedVoiceTraits = englishParser.parseTraits("She is a girl, brunette, wearing glasses and a cap!")
 
-    val mismatch =
-      GuessWhoVoiceEngine.evaluateTranscript(
-        rawText = "He wears glasses",
-        target = emma,
-        candidates = board,
-        parser = parser,
-      )
-    assertEquals(
-      setOf(GuessWhoCharacterId.NOAH),
-      (mismatch as VoiceCheckResult.DoesNotMatchTarget).matchingCharacterIds,
-    )
-
-    val session = GuessWhoVoiceEngine.createSession(characters, Random(11), EnglishMorphosyntaxPack)
-    assertEquals("en", session.languageCode)
-    val submit =
-      GuessWhoVoiceEngine.submitTranscript(
-        state = session,
-        transcript = englishDescriptionFor(session.currentRound!!.targetCharacter),
-      )
-    assertTrue(submit.isUniqueSuccess)
+    // Assert
+    traits.gender shouldBe CharacterGender.FEMININE
+    traits.hairColor shouldBe HairColor.BROWN
+    traits.hasGlasses shouldBe true
+    traits.hasHat shouldBe true
+    traits.hasContradiction.shouldBeFalse()
   }
 
   @Test
-  fun openClosed_customSovLanguagePackWorksWithDescribeAndVoiceEnginesWithoutModification() {
-    val sovPack = createSyntheticSovPack()
+  fun `Given the English words no and without, When parsed, Then glasses and hat are negated`() {
+    // Arrange
+    val englishParser: VoiceTraitParser = EnglishMorphosyntaxPack.voiceTraitParser
+
+    // Act
+    val traits: ParsedVoiceTraits = englishParser.parseTraits("He has blond hair, no glasses and without a hat")
+
+    // Assert
+    traits.gender shouldBe CharacterGender.MASCULINE
+    traits.hairColor shouldBe HairColor.BLOND
+    traits.hasGlasses shouldBe false
+    traits.hasHat shouldBe false
+    traits.hasContradiction.shouldBeFalse()
+  }
+
+  @Test
+  fun `Given an English neither-nor, When parsed, Then both items are negated and hair is unknown`() {
+    // Arrange
+    val englishParser: VoiceTraitParser = EnglishMorphosyntaxPack.voiceTraitParser
+
+    // Act
+    val traits: ParsedVoiceTraits = englishParser.parseTraits("She has neither glasses nor a hat")
+
+    // Assert
+    traits.gender shouldBe CharacterGender.FEMININE
+    traits.hairColor.shouldBeNull()
+    traits.hasGlasses shouldBe false
+    traits.hasHat shouldBe false
+    traits.hasContradiction.shouldBeFalse()
+  }
+
+  @Test
+  fun `Given an English doesn't wear, When parsed, Then only the following item is negated`() {
+    // Arrange
+    val englishParser: VoiceTraitParser = EnglishMorphosyntaxPack.voiceTraitParser
+
+    // Act
+    val traits: ParsedVoiceTraits = englishParser.parseTraits("He doesn't wear glasses and wears a beanie")
+
+    // Assert
+    traits.gender shouldBe CharacterGender.MASCULINE
+    traits.hasGlasses shouldBe false
+    traits.hasHat shouldBe true
+    traits.hasContradiction.shouldBeFalse()
+  }
+
+  @Test
+  fun `Given contradicting English clues, When parsed, Then a contradiction is flagged`() {
+    // Arrange
+    val englishParser: VoiceTraitParser = EnglishMorphosyntaxPack.voiceTraitParser
+
+    // Act
+    val traits: ParsedVoiceTraits = englishParser.parseTraits("He has glasses and no glasses")
+
+    // Assert
+    traits.hasContradiction.shouldBeTrue()
+  }
+
+  @Test
+  fun `Given an English description fitting only the target, When checked, Then the target is the unique match`() {
+    // Arrange
+    val emma: GuessWhoCharacter = character(GuessWhoCharacterId.EMMA) // F, BLOND, glasses, no hat
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEnglishBoard("She wears glasses without a hat", target = emma)
+
+    // Assert
+    result.shouldBeInstanceOf<VoiceCheckResult.UniqueMatch>().characterId shouldBe GuessWhoCharacterId.EMMA
+  }
+
+  @Test
+  fun `Given an English description of someone else, When checked, Then the matching characters are reported`() {
+    // Arrange
+    val emma: GuessWhoCharacter = character(GuessWhoCharacterId.EMMA) // F, BLOND, glasses, no hat
+
+    // Act
+    val result: VoiceCheckResult = checkAgainstEnglishBoard("He wears glasses", target = emma)
+
+    // Assert
+    val mismatch: VoiceCheckResult.DoesNotMatchTarget = result.shouldBeInstanceOf()
+    mismatch.matchingCharacterIds shouldBe setOf(GuessWhoCharacterId.NOAH)
+  }
+
+  @Test
+  fun `Given the English pack, When a voice session is created, Then it is an English session`() {
+    // Arrange
+    val randomSeed: Random = Random(11)
+
+    // Act
+    val session: GuessWhoVoiceSessionState =
+      GuessWhoVoiceEngine.createSession(characters, randomSeed, EnglishMorphosyntaxPack)
+
+    // Assert
+    session.languageCode shouldBe "en"
+  }
+
+  @Test
+  fun `Given an English voice session, When the target is described, Then the round succeeds`() {
+    // Arrange
+    val session: GuessWhoVoiceSessionState =
+      GuessWhoVoiceEngine.createSession(characters, Random(11), EnglishMorphosyntaxPack)
+    val description: String = englishDescriptionFor(session.currentRound!!.targetCharacter)
+
+    // Act
+    val succeeded: Boolean = GuessWhoVoiceEngine.submitTranscript(session, description).isUniqueSuccess
+
+    // Assert
+    succeeded.shouldBeTrue()
+  }
+
+  @Test
+  fun `Given a custom language pack, When it is registered, Then it can be found`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+
+    // Act
     MorphosyntaxLanguageRegistry.register(sovPack)
-    assertNotNull(MorphosyntaxLanguageRegistry.find("xx-sov"))
 
-    val emma = character(GuessWhoCharacterId.EMMA)
-    val jade = character(GuessWhoCharacterId.JADE)
-    val board = listOf(emma, jade)
+    // Assert
+    MorphosyntaxLanguageRegistry.find("xx-sov").shouldNotBeNull()
+  }
 
-    // SVO order is rejected by the SOV grammar.
-    val wrongOrder =
+  @Test
+  fun `Given an SOV grammar, When tiles are in SVO order, Then the word order is rejected`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+    MorphosyntaxLanguageRegistry.register(sovPack)
+    val emma: GuessWhoCharacter = character(GuessWhoCharacterId.EMMA)
+    val board: List<GuessWhoCharacter> = listOf(emma, character(GuessWhoCharacterId.JADE))
+
+    // Act
+    val result: DescriptionCheckResult =
       GuessWhoDescribeEngine.evaluateTiles(
         tiles = listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.VERB_WEARS, DescriptionTileId.TRAIT_GLASSES),
         target = emma,
         candidates = board,
         grammar = sovPack.descriptionGrammar,
       )
-    assertEquals(DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER), wrongOrder)
 
-    // SOV order (SUBJECT TRAIT VERB) succeeds through the exact same engine.
-    val validSov =
+    // Assert
+    result shouldBe DescriptionCheckResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
+  }
+
+  @Test
+  fun `Given an SOV grammar, When tiles are in SOV order, Then the target is the unique match`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+    MorphosyntaxLanguageRegistry.register(sovPack)
+    val emma: GuessWhoCharacter = character(GuessWhoCharacterId.EMMA)
+    val board: List<GuessWhoCharacter> = listOf(emma, character(GuessWhoCharacterId.JADE))
+
+    // Act
+    val result: DescriptionCheckResult =
       GuessWhoDescribeEngine.evaluateTiles(
         tiles = listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.TRAIT_GLASSES, DescriptionTileId.VERB_WEARS),
         target = emma,
         candidates = board,
         grammar = sovPack.descriptionGrammar,
       )
-    assertEquals(DescriptionCheckResult.UniqueMatch(GuessWhoCharacterId.EMMA), validSov)
 
-    // Complete a full tile session using the registered SOV pack (resolved via session.languageCode).
-    var describeState = GuessWhoDescribeEngine.createSession(characters, Random(21), sovPack)
-    assertEquals("xx-sov", describeState.languageCode)
-    repeat(describeState.rounds.size) {
-      val round = describeState.currentRound!!
-      sovDescriptionFor(round.targetCharacter).forEach { tile ->
-        describeState = GuessWhoDescribeEngine.appendTile(describeState, tile)
-      }
-      val result = GuessWhoDescribeEngine.submitDescription(describeState)
-      assertTrue(result.isUniqueSuccess)
-      describeState = GuessWhoDescribeEngine.advanceToNextRound(result.state)
-    }
-    assertTrue(describeState.isSessionFinished)
-
-    // Voice session resolves the custom parser from state.languageCode without engine changes.
-    val voiceState = GuessWhoVoiceEngine.createSession(characters, Random(21), sovPack)
-    assertEquals("xx-sov", voiceState.languageCode)
-    val target = voiceState.currentRound!!.targetCharacter
-    val spoken =
-      buildString {
-        append(if (target.gender == CharacterGender.MASCULINE) "M " else "F ")
-        append(if (target.hairColor == HairColor.BLOND) "BLOND " else "BROWN ")
-        append(if (target.hasGlasses) "G+ " else "G- ")
-        append(if (target.hasHat) "H+" else "H-")
-      }
-    val voiceResult = GuessWhoVoiceEngine.submitTranscript(voiceState, spoken)
-    assertTrue(voiceResult.isUniqueSuccess)
+    // Assert
+    result shouldBe DescriptionCheckResult.UniqueMatch(GuessWhoCharacterId.EMMA)
   }
 
   @Test
-  fun descriptionGrammar_starterModelMatchesTargetGenderAndRespectsCustomOverrides() {
-    val emma = character(GuessWhoCharacterId.EMMA) // F
-    val lucas = character(GuessWhoCharacterId.LUCAS) // M
+  fun `Given a custom language pack, When a description session is created, Then it carries that language`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+    MorphosyntaxLanguageRegistry.register(sovPack)
 
-    listOf(FrenchMorphosyntaxPack, EnglishMorphosyntaxPack).forEach { pack ->
-      val emmaStarter = pack.descriptionGrammar.starterModelFor(emma)
-      val lucasStarter = pack.descriptionGrammar.starterModelFor(lucas)
-      assertEquals(listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.VERB_HAS), emmaStarter)
-      assertEquals(listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_HAS), lucasStarter)
-    }
+    // Act
+    val session: GuessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(characters, Random(21), sovPack)
 
-    val sovPack = createSyntheticSovPack()
-    assertEquals(
-      listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.TRAIT_BLOND_HAIR),
-      sovPack.descriptionGrammar.starterModelFor(emma),
-    )
-
-    val customStarter = listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS)
-    val customGrammar =
-      object : DescriptionGrammar {
-        override val tileBankGroups: List<List<DescriptionTileId>> = emptyList()
-
-        override fun validate(tiles: List<DescriptionTileId>): DescriptionGrammarResult =
-          DescriptionGrammarResult.SyntaxProblem(DescriptionSyntaxIssue.MISSING_SUBJECT)
-
-        override fun simplePositiveCluesFor(target: GuessWhoCharacter): List<List<DescriptionTileId>> = emptyList()
-
-        override fun starterModelFor(target: GuessWhoCharacter): List<DescriptionTileId> = customStarter
-      }
-    assertEquals(customStarter, customGrammar.starterModelFor(lucas))
+    // Assert
+    session.languageCode shouldBe "xx-sov"
   }
 
+  @Test
+  fun `Given a custom language pack, When a voice session is created, Then it carries that language`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+    MorphosyntaxLanguageRegistry.register(sovPack)
+
+    // Act
+    val session: GuessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(characters, Random(21), sovPack)
+
+    // Assert
+    session.languageCode shouldBe "xx-sov"
+  }
+
+  @Test
+  fun `Given a custom language tile session, When every target is described, Then every round succeeds and it ends`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+    MorphosyntaxLanguageRegistry.register(sovPack)
+    var session: GuessWhoDescribeSessionState = GuessWhoDescribeEngine.createSession(characters, Random(21), sovPack)
+
+    // Act and Assert
+    repeat(session.rounds.size) {
+      sovDescriptionFor(session.currentRound!!.targetCharacter).forEach { tile ->
+        session = GuessWhoDescribeEngine.appendTile(session, tile)
+      }
+      val submission: GuessWhoDescribeSubmitResult = GuessWhoDescribeEngine.submitDescription(session)
+      submission.isUniqueSuccess.shouldBeTrue()
+      session = GuessWhoDescribeEngine.advanceToNextRound(submission.state)
+    }
+    session.isSessionFinished.shouldBeTrue()
+  }
+
+  @Test
+  fun `Given a custom language voice session, When the target is spoken, Then the round succeeds`() {
+    // Arrange
+    val sovPack: MorphosyntaxLanguagePack = aSovLanguagePack()
+    MorphosyntaxLanguageRegistry.register(sovPack)
+    val session: GuessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(characters, Random(21), sovPack)
+    val spoken: String = sovTranscriptFor(session.currentRound!!.targetCharacter)
+
+    // Act
+    val succeeded: Boolean = GuessWhoVoiceEngine.submitTranscript(session, spoken).isUniqueSuccess
+
+    // Assert
+    succeeded.shouldBeTrue()
+  }
+
+  @Test
+  fun `Given a girl target, When French and English give a starter model, Then it opens with she has`() {
+    // Arrange
+    val target: GuessWhoCharacter = character(GuessWhoCharacterId.EMMA)
+    val builtInPacks: List<MorphosyntaxLanguagePack> = listOf(FrenchMorphosyntaxPack, EnglishMorphosyntaxPack)
+
+    // Act and Assert
+    builtInPacks.forEach { languagePack ->
+      withClue(languagePack.languageCode) {
+        languagePack.descriptionGrammar.starterModelFor(target) shouldBe
+          listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.VERB_HAS)
+      }
+    }
+  }
+
+  @Test
+  fun `Given a boy target, When French and English give a starter model, Then it opens with he has`() {
+    // Arrange
+    val target: GuessWhoCharacter = character(GuessWhoCharacterId.LUCAS)
+    val builtInPacks: List<MorphosyntaxLanguagePack> = listOf(FrenchMorphosyntaxPack, EnglishMorphosyntaxPack)
+
+    // Act and Assert
+    builtInPacks.forEach { languagePack ->
+      withClue(languagePack.languageCode) {
+        languagePack.descriptionGrammar.starterModelFor(target) shouldBe
+          listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_HAS)
+      }
+    }
+  }
+
+  @Test
+  fun `Given an SOV grammar, When a starter model is asked for, Then it opens with subject and hair colour`() {
+    // Arrange
+    val sovGrammar: DescriptionGrammar = aSovLanguagePack().descriptionGrammar
+
+    // Act
+    val starter: List<DescriptionTileId> = sovGrammar.starterModelFor(character(GuessWhoCharacterId.EMMA))
+
+    // Assert
+    starter shouldBe listOf(DescriptionTileId.SUBJECT_SHE, DescriptionTileId.TRAIT_BLOND_HAIR)
+  }
+
+  @Test
+  fun `Given a grammar with its own starter model, When asked for one, Then its own is returned`() {
+    // Arrange
+    val customStarter: List<DescriptionTileId> = listOf(DescriptionTileId.SUBJECT_HE, DescriptionTileId.VERB_WEARS)
+    val customGrammar: DescriptionGrammar = mockk { every { starterModelFor(any()) } returns customStarter }
+
+    // Act
+    val starter: List<DescriptionTileId> = customGrammar.starterModelFor(character(GuessWhoCharacterId.LUCAS))
+
+    // Assert
+    starter shouldBe customStarter
+  }
+
+  private fun character(id: GuessWhoCharacterId): GuessWhoCharacter = characters.first { it.id == id }
+
+  private fun aLanguagePackFor(tag: String): MorphosyntaxLanguagePack = mockk { every { languageCode } returns tag }
+
+  private fun checkAgainstEnglishBoard(
+    description: String,
+    target: GuessWhoCharacter,
+  ): VoiceCheckResult =
+    GuessWhoVoiceEngine.evaluateTranscript(
+      rawText = description,
+      target = target,
+      // EMMA, JADE: F, BLOND; CLAIRE: F, BROWN; NOAH: M, BROWN
+      candidates =
+        listOf(GuessWhoCharacterId.EMMA, GuessWhoCharacterId.JADE, GuessWhoCharacterId.CLAIRE, GuessWhoCharacterId.NOAH)
+          .map(::character),
+      parser = EnglishMorphosyntaxPack.voiceTraitParser,
+    )
+
+  private fun sovTranscriptFor(target: GuessWhoCharacter): String =
+    buildString {
+      append(if (target.gender == CharacterGender.MASCULINE) "M " else "F ")
+      append(if (target.hairColor == HairColor.BLOND) "BLOND " else "BROWN ")
+      append(if (target.hasGlasses) "G+ " else "G- ")
+      append(if (target.hasHat) "H+" else "H-")
+    }
+
   private fun englishDescriptionFor(target: GuessWhoCharacter): String {
-    val subject = if (target.gender == CharacterGender.MASCULINE) "he" else "she"
-    val hair = if (target.hairColor == HairColor.BLOND) "blond hair" else "brown hair"
-    val glasses = if (target.hasGlasses) "wearing glasses" else "no glasses"
-    val hat = if (target.hasHat) "and a hat" else "without a hat"
+    val subject: String = if (target.gender == CharacterGender.MASCULINE) "he" else "she"
+    val hair: String = if (target.hairColor == HairColor.BLOND) "blond hair" else "brown hair"
+    val glasses: String = if (target.hasGlasses) "wearing glasses" else "no glasses"
+    val hat: String = if (target.hasHat) "and a hat" else "without a hat"
     return "$subject has $hair, $glasses $hat"
   }
 
   private fun sovDescriptionFor(target: GuessWhoCharacter): List<DescriptionTileId> {
-    val subject =
+    val subject: DescriptionTileId =
       if (target.gender == CharacterGender.MASCULINE) {
         DescriptionTileId.SUBJECT_HE
       } else {
         DescriptionTileId.SUBJECT_SHE
       }
-    val hair =
+    val hair: DescriptionTileId =
       if (target.hairColor == HairColor.BLOND) {
         DescriptionTileId.TRAIT_BLOND_HAIR
       } else {
         DescriptionTileId.TRAIT_BROWN_HAIR
       }
-    val glasses = if (target.hasGlasses) DescriptionTileId.TRAIT_GLASSES else DescriptionTileId.TRAIT_NO_GLASSES
-    val hat = if (target.hasHat) DescriptionTileId.TRAIT_HAT else DescriptionTileId.TRAIT_NO_HAT
+    val glasses: DescriptionTileId =
+      if (target.hasGlasses) DescriptionTileId.TRAIT_GLASSES else DescriptionTileId.TRAIT_NO_GLASSES
+    val hat: DescriptionTileId = if (target.hasHat) DescriptionTileId.TRAIT_HAT else DescriptionTileId.TRAIT_NO_HAT
     return listOf(subject, hair, glasses, hat, DescriptionTileId.VERB_HAS)
   }
 
-  private fun createSyntheticSovPack(): MorphosyntaxLanguagePack {
-    val sovGrammar =
+  private fun aSovLanguagePack(): MorphosyntaxLanguagePack {
+    val sovGrammar: DescriptionGrammar =
       object : DescriptionGrammar {
         override val tileBankGroups: List<List<DescriptionTileId>> =
           listOf(
@@ -291,25 +540,26 @@ class MorphosyntaxLanguageRegistryTest {
           )
 
         override fun validate(tiles: List<DescriptionTileId>): DescriptionGrammarResult {
-          val first = tiles.firstOrNull()
-          val last = tiles.lastOrNull()
-          val middle = if (tiles.size >= 3) tiles.subList(1, tiles.size - 1) else emptyList()
-          val validRoles =
+          val first: DescriptionTileId? = tiles.firstOrNull()
+          val last: DescriptionTileId? = tiles.lastOrNull()
+          val middle: List<DescriptionTileId> = if (tiles.size >= 3) tiles.subList(1, tiles.size - 1) else emptyList()
+          val validRoles: Boolean =
             first?.role == DescriptionTileRole.SUBJECT &&
               last?.role == DescriptionTileRole.VERB &&
               middle.isNotEmpty() &&
               middle.all {
                 it.role == DescriptionTileRole.POSITIVE_TRAIT || it.role == DescriptionTileRole.NEGATION_TRAIT
               }
-          val result =
+          val result: DescriptionGrammarResult =
             if (!validRoles) {
               DescriptionGrammarResult.SyntaxProblem(DescriptionSyntaxIssue.WRONG_ORDER)
             } else {
-              val semanticIssue = SvoDescriptionGrammar.validateVerbTraitAndSemantics(last, middle)
+              val semanticIssue: DescriptionSyntaxIssue? =
+                SvoDescriptionGrammar.validateVerbTraitAndSemantics(last, middle)
               if (semanticIssue != null) {
                 DescriptionGrammarResult.SyntaxProblem(semanticIssue)
               } else {
-                val gender =
+                val gender: CharacterGender =
                   if (first == DescriptionTileId.SUBJECT_HE) CharacterGender.MASCULINE else CharacterGender.FEMININE
                 DescriptionGrammarResult.Valid(gender = gender, traits = middle.toSet())
               }
@@ -318,13 +568,13 @@ class MorphosyntaxLanguageRegistryTest {
         }
 
         override fun simplePositiveCluesFor(target: GuessWhoCharacter): List<List<DescriptionTileId>> {
-          val subject =
+          val subject: DescriptionTileId =
             if (target.gender == CharacterGender.MASCULINE) {
               DescriptionTileId.SUBJECT_HE
             } else {
               DescriptionTileId.SUBJECT_SHE
             }
-          val hair =
+          val hair: DescriptionTileId =
             if (target.hairColor == HairColor.BLOND) {
               DescriptionTileId.TRAIT_BLOND_HAIR
             } else {
@@ -338,9 +588,9 @@ class MorphosyntaxLanguageRegistryTest {
         }
       }
 
-    val sovParser =
+    val sovParser: VoiceTraitParser =
       VoiceTraitParser { raw ->
-        val tokens = raw.uppercase().split(Regex("\\s+")).toSet()
+        val tokens: Set<String> = raw.uppercase().split(Regex("\\s+")).toSet()
         ParsedVoiceTraits(
           rawText = raw,
           normalizedText = raw.lowercase(),
