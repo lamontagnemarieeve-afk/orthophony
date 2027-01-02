@@ -156,6 +156,15 @@ class GuessWhoVoiceEngineTest {
     assertEquals(5, state.completedCount)
   }
 
+  @Test
+  fun submitTranscript_silenceIsNotCountedAsAFailedAttempt() {
+    val session = GuessWhoVoiceEngine.createSession(characters, Random(7))
+
+    val round = GuessWhoVoiceEngine.submitTranscript(session, "   ").state.currentRound!!
+
+    assertFalse(round.hadIncorrectAttempt)
+  }
+
   private fun spokenDescriptionFor(target: GuessWhoCharacter): String {
     val subject = if (target.gender == CharacterGender.MASCULINE) "il" else "elle"
     val hair = if (target.hairColor == HairColor.BLOND) "les cheveux blonds" else "les cheveux bruns"

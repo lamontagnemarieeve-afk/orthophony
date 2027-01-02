@@ -1,5 +1,6 @@
 package com.orthophonie.app.data.evaluation
 
+import com.orthophonie.app.domain.model.EvaluationRecord
 import com.orthophonie.app.domain.model.PillarId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -24,6 +25,18 @@ class LocalEvaluationRepositoryTest {
   fun tearDown() {
     tempDir.deleteRecursively()
   }
+
+  @Test
+  fun recordRoundBeforeLoad_keepsSavedHistory() =
+    runBlocking {
+      val store = LocalEvaluationStore(directoryProvider = { tempDir })
+      store.append(EvaluationRecord(PillarId.LEXICON, firstTrySuccess = true, timestampMs = 1L))
+      val repo = LocalEvaluationRepository(store = store, ioDispatcher = Dispatchers.Unconfined)
+
+      repo.recordRound(PillarId.MORPHOSYNTAX, firstTrySuccess = false)
+
+      assertEquals(listOf(PillarId.LEXICON, PillarId.MORPHOSYNTAX), repo.records.value.map { it.pillarId })
+    }
 
   @Test
   fun recordLoadAndReset_persistAcrossRepositoryInstances() =
