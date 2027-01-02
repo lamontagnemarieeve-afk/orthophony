@@ -119,6 +119,7 @@ dependencies {
   testImplementation(libs.mockk)
   testImplementation(libs.kotest.assertions.core)
 
+  androidTestImplementation(libs.kotest.assertions.core)
   androidTestImplementation(libs.androidx.compose.ui.test.junit4)
   androidTestImplementation(libs.androidx.test.core)
   androidTestImplementation(libs.androidx.test.ext.junit)
