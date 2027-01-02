@@ -28,16 +28,21 @@ class ExercisesViewModelTest {
   }
 
   @Test
-  fun `Given a receptive session, When going back to the modes, Then the session is kept`() {
+  fun `Given Guess Who sessions, When going back to the modes, Then they are discarded`() {
     // Arrange
-    val receptiveSession: GuessWhoSessionState = givenReceptiveSessionOnScreen()
+    givenReceptiveSessionOnScreen()
+    exercisesViewModel.updateDescribeSession(
+      GuessWhoDescribeEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
+    )
+    exercisesViewModel.updateVoiceSession(
+      GuessWhoVoiceEngine.createSession(BuiltInGuessWhoCatalog.getCharacters()),
+    )
 
     // Act
     exercisesViewModel.show(ExercisesSubRoute.MORPHOSYNTAX_MODES)
 
     // Assert
-    exercisesViewModel.uiState.subRoute shouldBe ExercisesSubRoute.MORPHOSYNTAX_MODES
-    exercisesViewModel.uiState.receptiveSession shouldBeSameInstanceAs receptiveSession
+    exercisesViewModel.uiState shouldBe ExercisesUiState(subRoute = ExercisesSubRoute.MORPHOSYNTAX_MODES)
   }
 
   @Test

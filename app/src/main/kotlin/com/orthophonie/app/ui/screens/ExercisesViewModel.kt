@@ -36,8 +36,14 @@ class ExercisesViewModel : ViewModel() {
   var uiState: ExercisesUiState by mutableStateOf(ExercisesUiState())
     private set
 
+  /** The mode picker cannot resume a Guess Who session, so showing it discards them, transcripts included. */
   fun show(subRoute: ExercisesSubRoute) {
-    uiState = uiState.copy(subRoute = subRoute)
+    uiState =
+      if (subRoute == ExercisesSubRoute.MORPHOSYNTAX_MODES) {
+        uiState.copy(subRoute = subRoute, receptiveSession = null, describeSession = null, voiceSession = null)
+      } else {
+        uiState.copy(subRoute = subRoute)
+      }
   }
 
   fun openLexiconSession(themeId: LexiconThemeId) {

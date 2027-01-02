@@ -98,6 +98,23 @@ class ExerciseSessionRetentionTest {
     }
   }
 
+  @Test
+  fun receptiveSession_isDiscardedWhenTheTabIsReenteredBeforeTheCrossfadeEnds() {
+    ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+      lateinit var viewModel: ExercisesViewModel
+      scenario.onActivity { viewModel = ViewModelProvider(it)[ExercisesViewModel::class.java] }
+      openReceptiveSession()
+
+      composeTestRule.mainClock.autoAdvance = false
+      openTab(R.string.nav_profile_cd)
+      composeTestRule.mainClock.advanceTimeBy(100)
+      openTab(R.string.nav_exercises_cd)
+      composeTestRule.mainClock.autoAdvance = true
+
+      composeTestRule.runOnIdle { assertEquals(ExercisesUiState(), viewModel.uiState) }
+    }
+  }
+
   private fun openTab(contentDescriptionRes: Int) {
     val description = InstrumentationRegistry.getInstrumentation().targetContext.getString(contentDescriptionRes)
     composeTestRule.onNodeWithContentDescription(description).performClick()

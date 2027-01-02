@@ -7,7 +7,6 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,6 +68,11 @@ fun OrthophonAppRoot(
     appContainer.sessionSettingsRepository.load()
   }
 
+  // Keyed on the tab, not on the content's disposal: a quick leave-and-return never disposes it.
+  LaunchedEffect(navigator.currentDestination) {
+    if (navigator.currentDestination != AppDestination.EXERCISES) exercisesViewModel.leaveTab()
+  }
+
   AppNavigationShell(navigator = navigator) { destination, contentPadding ->
     when (destination) {
       AppDestination.HOME -> {
@@ -79,12 +83,6 @@ fun OrthophonAppRoot(
       }
 
       AppDestination.EXERCISES -> {
-        // A width change or recreation disposes this too, but leaves the destination on EXERCISES.
-        DisposableEffect(exercisesViewModel) {
-          onDispose {
-            if (navigator.currentDestination != AppDestination.EXERCISES) exercisesViewModel.leaveTab()
-          }
-        }
         ExercisesDestinationContent(
           appContainer = appContainer,
           exercisesViewModel = exercisesViewModel,

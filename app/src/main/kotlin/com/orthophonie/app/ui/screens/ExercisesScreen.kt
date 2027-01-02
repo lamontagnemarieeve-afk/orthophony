@@ -391,7 +391,7 @@ fun ExercisesScreen(
         speechPrompter = speechPrompter,
         speechRecognizer = speechRecognizer,
         onSubmitTranscript = { transcript ->
-          val latest = viewModel.uiState.voiceSession ?: activeVoice
+          val latest = viewModel.uiState.voiceSession ?: return@GuessWhoVoiceSessionScreen
           val previousRound = latest.currentRound
           val result = GuessWhoVoiceEngine.submitTranscript(latest, transcript, morphosyntaxLanguagePack)
           viewModel.updateVoiceSession(result.state)
@@ -400,7 +400,7 @@ fun ExercisesScreen(
           }
         },
         onNextRound = {
-          val latest = viewModel.uiState.voiceSession ?: activeVoice
+          val latest = viewModel.uiState.voiceSession ?: return@GuessWhoVoiceSessionScreen
           val round = latest.currentRound
           if (round != null && !round.isCompleted && round.hadIncorrectAttempt) {
             onRoundEvaluated(PillarId.MORPHOSYNTAX, false)

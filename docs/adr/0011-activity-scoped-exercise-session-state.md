@@ -23,6 +23,7 @@ We will hold the Exercises sub-route, the selected lexicon theme and the three G
 
 - Configuration changes and width changes keep the state. We will not use manifest `configChanges` for this.
 - Leaving the Exercises tab discards it.
+- Returning to the Guess Who mode picker discards the Guess Who sessions, which cannot be resumed from there.
 - Nothing is persisted and `SavedStateHandle` is not used. After process death the Exercises tab opens at its overview.
 
 Lexicon and Memory Span sessions will move in a later change.
@@ -32,7 +33,8 @@ Lexicon and Memory Span sessions will move in a later change.
 - **Positive:** Progress, and the looks of a session, survive rotation, theme and font changes, and resizing.
 - **Positive:** No new dependency: `ViewModel` and `viewModels()` arrive through `activity-compose`.
 - **Negative / Trade-offs:** The last voice transcript of each round now outlives the screen, in memory only, until the
-  session is replaced, the tab is left or the process ends.
+  user returns to the mode picker or leaves the tab, or the process ends.
+- **Negative / Trade-offs:** The screen fading out on a tab change already shows the overview.
 - **Negative / Trade-offs:** Until Lexicon and Memory Span move, a configuration or width change keeps their screen open
   but starts a new session.
 - **Neutral:** The speech recognizer is still recreated with the screen, so listening stops and its debug data clears.
