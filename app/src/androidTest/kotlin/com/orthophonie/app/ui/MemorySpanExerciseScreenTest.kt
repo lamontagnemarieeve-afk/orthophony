@@ -154,12 +154,12 @@ class MemorySpanExerciseScreenTest {
       if (index > 0) {
         listen()
         val round = session.currentRound!!
-        // A wrong first tap: feedback names the position and an extra card is removed.
+        // A wrong first tap: feedback names the position and an extra card is disabled.
         val wrong = round.options.firstOrNull { it !in round.sequence } ?: round.sequence[1]
         option(wrong).performScrollTo().performClick()
         val retry = composeTestRule.activity.getString(R.string.memory_span_retry_first)
         composeTestRule.onNodeWithText(retry).performScrollTo().assertIsDisplayed()
-        if (wrong !in round.sequence) option(wrong).assertDoesNotExist()
+        if (wrong !in round.sequence) option(wrong).assertIsNotEnabled()
         round.sequence.forEach { option(it).performScrollTo().performClick() }
       }
       composeTestRule
@@ -171,6 +171,31 @@ class MemorySpanExerciseScreenTest {
 
     composeTestRule.onNodeWithTag(MEMORY_SUMMARY_TAG).performScrollTo().assertIsDisplayed()
     composeTestRule.onNodeWithTag(CARRYOVER_CARD_TAG).performScrollTo().assertIsDisplayed()
+  }
+
+  @Test
+  fun memorySession_doesNotMoveTheCardsWhileAnswering() {
+    setSessionScreen(NoOpSpeechPrompter)
+    val sequence = session.currentRound!!.sequence
+    listen()
+
+    // Measured from the first slot, so scrolling to a card does not count as movement.
+    fun cardOffsets() =
+      session.currentRound!!.options.map {
+        option(it).fetchSemanticsNode().positionInRoot.y -
+          composeTestRule
+            .onNodeWithTag("${MEMORY_SLOT_TAG_PREFIX}1")
+            .fetchSemanticsNode()
+            .positionInRoot.y
+      }
+
+    val before = cardOffsets()
+    option(sequence[1]).performScrollTo().performClick()
+    composeTestRule.runOnIdle {}
+    assertEquals(before, cardOffsets())
+    sequence.forEach { option(it).performScrollTo().performClick() }
+    composeTestRule.runOnIdle {}
+    assertEquals(before, cardOffsets())
   }
 
   @Test

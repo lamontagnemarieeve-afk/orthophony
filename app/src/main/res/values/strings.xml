@@ -431,6 +431,7 @@
     <string name="memory_span_slot_empty_cd">Position %1$d, vide</string>
     <string name="memory_span_slot_filled_cd">Position %1$d, %2$s</string>
     <string name="memory_span_placed_card_cd">%1$s, déjà placé</string>
+    <string name="memory_span_eliminated_card_cd">%1$s, déjà essayé</string>
     <string name="memory_span_retry_first">Presque ! Écoute bien le 1er mot.</string>
     <string name="memory_span_retry_later">Presque ! Écoute bien le %1$de mot.</string>
     <string name="memory_span_success">Bravo ! Dans l’ordre : %1$s.</string>

@@ -3,9 +3,12 @@ package com.orthophonie.app.ui.screens.memory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,7 +56,7 @@ import com.orthophonie.app.ui.theme.AppTheme
 
 /** Silence around each presented word. A `Draft` engineering preset, not a clinical value. */
 private const val WORD_PAUSE_MS = 1_000L
-private const val PLACED_CARD_ALPHA = 0.38f
+private const val SPENT_CARD_ALPHA = 0.38f
 private val PresentedImageSize = 160.dp
 private val PresentedMinHeight = 240.dp
 private val OptionImageSize = 84.dp
@@ -188,6 +191,20 @@ private fun AnswerContent(
     style = MaterialTheme.typography.titleMedium,
   )
   OrderSlots(round)
+  ExerciseAdaptiveGrid(
+    items = round.options,
+    columns = if (isWide) round.options.size else 2,
+    itemGap = spacing.itemGap,
+  ) { wordId, itemModifier ->
+    OptionCard(
+      wordId = wordId,
+      isPlaced = wordId in round.placedWordIds,
+      isEliminated = wordId in round.eliminatedOptionIds,
+      onClick = { onSelectWord(wordId) },
+      modifier = itemModifier.testTag("$MEMORY_OPTION_TAG_PREFIX${wordId.name}"),
+    )
+  }
+
   feedback?.let {
     ExerciseFeedbackBanner(
       text = it,
@@ -195,20 +212,6 @@ private fun AnswerContent(
       onReplayClick = onReplayFeedback,
       replayContentDescription = stringResource(R.string.memory_span_feedback_replay_cd),
       replayTestTag = MEMORY_FEEDBACK_REPLAY_TAG,
-    )
-  }
-
-  val cards = round.options.filterNot { it in round.eliminatedOptionIds }
-  ExerciseAdaptiveGrid(
-    items = cards,
-    columns = if (isWide) round.options.size else 2,
-    itemGap = spacing.itemGap,
-  ) { wordId, itemModifier ->
-    OptionCard(
-      wordId = wordId,
-      isPlaced = wordId in round.placedWordIds,
-      onClick = { onSelectWord(wordId) },
-      modifier = itemModifier.testTag("$MEMORY_OPTION_TAG_PREFIX${wordId.name}"),
     )
   }
 
@@ -232,12 +235,20 @@ private fun AnswerContent(
   }
 }
 
-/** One numbered slot per word; filled slots show the sequence in the right order. */
+/**
+ * One numbered slot per word; filled slots show the sequence in the right order.
+ *
+ * Each slot lays out its word from the start and all take the tallest height, so filling one neither moves the
+ * cards nor hints where a long word goes.
+ */
 @Composable
 private fun OrderSlots(round: MemorySpanRound) {
   val spacing = AppTheme.spacing
-  Row(horizontalArrangement = Arrangement.spacedBy(spacing.xs)) {
-    round.sequence.indices.forEach { index ->
+  Row(
+    modifier = Modifier.height(IntrinsicSize.Min),
+    horizontalArrangement = Arrangement.spacedBy(spacing.xs),
+  ) {
+    round.sequence.forEachIndexed { index, expectedId ->
       val position = index + 1
       val wordId = round.placedWordIds.getOrNull(index)
       val description =
@@ -250,6 +261,7 @@ private fun OrderSlots(round: MemorySpanRound) {
         modifier =
           Modifier
             .weight(1f)
+            .fillMaxHeight()
             .testTag("$MEMORY_SLOT_TAG_PREFIX$position")
             .clearAndSetSemantics { contentDescription = description },
       ) {
@@ -259,7 +271,12 @@ private fun OrderSlots(round: MemorySpanRound) {
           verticalArrangement = Arrangement.Center,
         ) {
           Text(text = position.toString(), style = MaterialTheme.typography.labelLarge)
-          wordId?.let { WordPicture(it, SlotImageSize) }
+          Column(
+            modifier = Modifier.alpha(if (wordId == null) 0f else 1f),
+            horizontalAlignment = Alignment.CenterHorizontally,
+          ) {
+            WordPicture(expectedId, SlotImageSize)
+          }
         }
       }
     }
@@ -295,18 +312,25 @@ private fun feedbackText(
 private fun OptionCard(
   wordId: LexiconWordId,
   isPlaced: Boolean,
+  isEliminated: Boolean,
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
 ) {
   val label = wordLabel(wordId)
-  val description = if (isPlaced) stringResource(R.string.memory_span_placed_card_cd, label) else label
+  val description =
+    when {
+      isPlaced -> stringResource(R.string.memory_span_placed_card_cd, label)
+      isEliminated -> stringResource(R.string.memory_span_eliminated_card_cd, label)
+      else -> label
+    }
+  val isSpent = isPlaced || isEliminated
   OutlinedCard(
     onClick = onClick,
-    enabled = !isPlaced,
+    enabled = !isSpent,
     modifier =
       modifier
         .heightIn(min = OptionMinHeight)
-        .alpha(if (isPlaced) PLACED_CARD_ALPHA else 1f)
+        .alpha(if (isSpent) SPENT_CARD_ALPHA else 1f)
         .semantics(mergeDescendants = true) { contentDescription = description },
     shape = MaterialTheme.shapes.large,
   ) {
