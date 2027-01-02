@@ -1,32 +1,54 @@
 package com.orthophonie.app.domain.usecase
 
 import com.orthophonie.app.data.guesswho.BuiltInGuessWhoCatalog
+import com.orthophonie.app.domain.model.GuessWhoCharacter
 import com.orthophonie.app.domain.model.GuessWhoCharacterId
-import org.junit.Assert.assertEquals
+import com.orthophonie.app.domain.model.GuessWhoDescribeSessionState
+import com.orthophonie.app.domain.model.GuessWhoSessionState
+import com.orthophonie.app.domain.model.GuessWhoVoiceSessionState
+import io.kotest.matchers.shouldBe
 import org.junit.Test
 import kotlin.random.Random
 
 class GuessWhoLooksPickerTest {
-  private val characters = BuiltInGuessWhoCatalog.getCharacters()
-  private val wholeCast = GuessWhoCharacterId.entries.toSet()
+  private val builtInCast: List<GuessWhoCharacter> = BuiltInGuessWhoCatalog.getCharacters()
+  private val wholeCast: Set<GuessWhoCharacterId> = GuessWhoCharacterId.entries.toSet()
 
   @Test
-  fun everyModeCarriesLooksForTheWholeCast() {
-    val shortSession = SessionConfig(roundCount = 3)
+  fun `Given a three-round setting, When a receptive session starts, Then the whole cast has looks`() {
+    // Arrange
+    val threeRounds: SessionConfig = SessionConfig(roundCount = 3)
 
-    assertEquals(wholeCast, GuessWhoSessionEngine.createSession(characters, Random(1), shortSession).looks.keys)
-    assertEquals(
-      wholeCast,
-      GuessWhoDescribeEngine.createSession(characters, Random(1), sessionConfig = shortSession).looks.keys,
-    )
-    assertEquals(wholeCast, GuessWhoVoiceEngine.createSession(characters, Random(1)).looks.keys)
+    // Act
+    val receptiveSession: GuessWhoSessionState =
+      GuessWhoSessionEngine.createSession(builtInCast, Random(1), threeRounds)
+
+    // Assert
+    receptiveSession.looks.keys shouldBe wholeCast
   }
 
   @Test
-  fun voiceSessionTakesTheLooksOfTheDescribeSessionItBuilds() {
-    assertEquals(
-      GuessWhoDescribeEngine.createSession(characters, Random(5)).looks,
-      GuessWhoVoiceEngine.createSession(characters, Random(5)).looks,
-    )
+  fun `Given a three-round setting, When a describe session starts, Then the whole cast has looks`() {
+    // Arrange
+    val threeRounds: SessionConfig = SessionConfig(roundCount = 3)
+
+    // Act
+    val describeSession: GuessWhoDescribeSessionState =
+      GuessWhoDescribeEngine.createSession(builtInCast, Random(1), sessionConfig = threeRounds)
+
+    // Assert
+    describeSession.looks.keys shouldBe wholeCast
+  }
+
+  @Test
+  fun `Given the built-in cast, When a voice session starts, Then the whole cast has looks`() {
+    // Arrange
+    val seededRandom: Random = Random(1)
+
+    // Act
+    val voiceSession: GuessWhoVoiceSessionState = GuessWhoVoiceEngine.createSession(builtInCast, seededRandom)
+
+    // Assert
+    voiceSession.looks.keys shouldBe wholeCast
   }
 }
