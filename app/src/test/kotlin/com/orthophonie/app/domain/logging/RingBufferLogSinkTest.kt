@@ -1,60 +1,112 @@
 package com.orthophonie.app.domain.logging
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
+import io.kotest.assertions.throwables.shouldThrow
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.nulls.shouldBeNull
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.string.shouldNotContain
 import org.junit.Test
 
 class RingBufferLogSinkTest {
   @Test
-  fun write_evictsOldestEntryWhenCapacityExceeded() {
-    var now = 100L
-    val sink = RingBufferLogSink(capacity = 3, minLevel = LogLevel.DEBUG, clockMs = { now++ })
+  fun `Given a full log buffer, When another event arrives, Then the oldest one is evicted`() {
+    // Arrange
+    var nowMs: Long = 100L
+    val logBuffer: RingBufferLogSink =
+      RingBufferLogSink(capacity = 3, minLevel = LogLevel.DEBUG, clockMs = { nowMs++ })
+    logBuffer.write(LogEvent(LogLevel.DEBUG, "T", "m1"))
+    logBuffer.write(LogEvent(LogLevel.INFO, "T", "m2"))
+    logBuffer.write(LogEvent(LogLevel.WARN, "T", "m3"))
 
-    sink.write(LogEvent(LogLevel.DEBUG, "T", "m1"))
-    sink.write(LogEvent(LogLevel.INFO, "T", "m2"))
-    sink.write(LogEvent(LogLevel.WARN, "T", "m3"))
-    sink.write(LogEvent(LogLevel.ERROR, "T", "m4"))
+    // Act
+    logBuffer.write(LogEvent(LogLevel.ERROR, "T", "m4"))
 
-    val entries = sink.snapshot()
-    assertEquals(listOf("m2", "m3", "m4"), entries.map { it.message })
-    assertEquals(listOf(101L, 102L, 103L), entries.map { it.timestampMs })
+    // Assert
+    val bufferedEntries: List<BufferedLogEntry> = logBuffer.snapshot()
+    bufferedEntries.map { it.message }.shouldContainExactly("m2", "m3", "m4")
+    bufferedEntries.map { it.timestampMs }.shouldContainExactly(101L, 102L, 103L)
   }
 
   @Test
-  fun write_filtersByMinLevelAndDropsThrowableMessage() {
-    val sink = RingBufferLogSink(capacity = 5, minLevel = LogLevel.WARN, clockMs = { 42L })
-    val secret = IllegalArgumentException("patient-secret-transcript")
+  fun `Given a warn-level buffer, When lower-level events arrive, Then none is kept`() {
+    // Arrange
+    val logBuffer: RingBufferLogSink = aLogBuffer(minLevel = LogLevel.WARN)
 
-    sink.write(LogEvent(LogLevel.VERBOSE, "T", "ignored"))
-    sink.write(LogEvent(LogLevel.DEBUG, "T", "ignored"))
-    sink.write(LogEvent(LogLevel.INFO, "T", "ignored"))
-    sink.write(LogEvent(LogLevel.ERROR, "Audio", "failed", throwable = secret))
+    // Act
+    logBuffer.write(LogEvent(LogLevel.VERBOSE, "T", "ignored"))
+    logBuffer.write(LogEvent(LogLevel.DEBUG, "T", "ignored"))
+    logBuffer.write(LogEvent(LogLevel.INFO, "T", "ignored"))
 
-    val entry = sink.snapshot().single()
-    assertEquals(42L, entry.timestampMs)
-    assertEquals(LogLevel.ERROR, entry.level)
-    assertEquals("Audio", entry.tag)
-    assertEquals("java.lang.IllegalArgumentException", entry.throwableType)
-    assertFalse(entry.toString().contains("patient-secret-transcript"))
+    // Assert
+    logBuffer.snapshot().shouldBeEmpty()
   }
 
   @Test
-  fun clear_emptiesBufferAndSnapshotIsDetached() {
-    val sink = RingBufferLogSink(capacity = 2, minLevel = LogLevel.DEBUG, clockMs = { 1L })
-    sink.write(LogEvent(LogLevel.DEBUG, "T", "first"))
-    val before = sink.snapshot()
+  fun `Given an error with private text, When buffered, Then only its type is kept`() {
+    // Arrange
+    val logBuffer: RingBufferLogSink = aLogBuffer(minLevel = LogLevel.WARN)
+    val privateFailure: IllegalArgumentException = IllegalArgumentException("patient-secret-transcript")
 
-    sink.clear()
+    // Act
+    logBuffer.write(LogEvent(LogLevel.ERROR, "Audio", "failed", throwable = privateFailure))
 
-    assertTrue(sink.snapshot().isEmpty())
-    assertEquals(1, before.size)
-    assertNull(before.single().throwableType)
+    // Assert
+    val bufferedEntry: BufferedLogEntry = logBuffer.snapshot().single()
+    bufferedEntry shouldBe
+      BufferedLogEntry(42L, LogLevel.ERROR, "Audio", "failed", "java.lang.IllegalArgumentException")
+    bufferedEntry.toString() shouldNotContain "patient-secret-transcript"
   }
 
-  @Test(expected = IllegalArgumentException::class)
-  fun constructor_rejectsNonPositiveCapacity() {
-    RingBufferLogSink(capacity = 0)
+  @Test
+  fun `Given an event without a failure, When buffered, Then no failure type is recorded`() {
+    // Arrange
+    val logBuffer: RingBufferLogSink = aLogBuffer()
+
+    // Act
+    logBuffer.write(LogEvent(LogLevel.DEBUG, "T", "first"))
+
+    // Assert
+    logBuffer
+      .snapshot()
+      .single()
+      .throwableType
+      .shouldBeNull()
   }
+
+  @Test
+  fun `Given a buffered event, When the buffer is cleared, Then it is empty`() {
+    // Arrange
+    val logBuffer: RingBufferLogSink = aLogBuffer()
+    logBuffer.write(LogEvent(LogLevel.DEBUG, "T", "first"))
+
+    // Act
+    logBuffer.clear()
+
+    // Assert
+    logBuffer.snapshot().shouldBeEmpty()
+  }
+
+  @Test
+  fun `Given a snapshot already taken, When the buffer is cleared, Then the snapshot is unchanged`() {
+    // Arrange
+    val logBuffer: RingBufferLogSink = aLogBuffer()
+    logBuffer.write(LogEvent(LogLevel.DEBUG, "T", "first"))
+    val earlierSnapshot: List<BufferedLogEntry> = logBuffer.snapshot()
+
+    // Act
+    logBuffer.clear()
+
+    // Assert
+    earlierSnapshot.size shouldBe 1
+  }
+
+  @Test
+  fun `Given a capacity of zero, When the log buffer is created, Then it is rejected`() {
+    // Act and Assert
+    shouldThrow<IllegalArgumentException> { RingBufferLogSink(capacity = 0) }
+  }
+
+  private fun aLogBuffer(minLevel: LogLevel = LogLevel.DEBUG): RingBufferLogSink =
+    RingBufferLogSink(capacity = 5, minLevel = minLevel, clockMs = { 42L })
 }
