@@ -8,9 +8,13 @@ Accepted
 
 ## Context
 
-Each Guess Who (*Qui est-ce ?*) character was painted from one fixed vector drawable. A child can then learn one picture
-("this drawing is Emma, who has glasses") instead of the concept the clue names, which the app flags as
-`DesignIssue.FIXED_STIMULI_NO_VARIABILITY`. Clues, distractors and the SVO grammar depend on each character's traits,
+Each Guess Who (*Qui est-ce ?*) character was painted from one fixed vector drawable, which the app flags as
+`DesignIssue.FIXED_STIMULI_NO_VARIABILITY`. The ontology principle
+[`design.variability_interleaving`](../ontology/concepts.md) asks to vary surface features such as illustrations once
+initial accuracy is established, and names memorising one picture instead of the concept as the anti-pattern. It cites
+[`SRC-MAAS-2008`](../ontology/sources.md#src-maas-2008) (principles of motor learning in motor speech treatment) and
+[`SRC-SODERSTROM-2015`](../ontology/sources.md#src-soderstrom-2015) (learning versus performance). Neither source tests
+portrait variation in a game like this one. Clues, distractors and the SVO grammar depend on each character's traits,
 so variation must not change them. The app is offline-first and adds no dependency for artwork.
 
 ## Decision
@@ -28,8 +32,12 @@ and their picker follow.
 
 ## Consequences
 
-- **Positive:** A new style is one drawable that applies to every character with that trait, instead of a redrawn cast.
+- **Positive:** A new style applies to every character with that trait, instead of redrawing the cast.
 - **Positive:** A character stays recognisable within a session through name, colours and fixed traits.
 - **Negative / Trade-offs:** Every style must align on the shared 96 x 96 viewport and be checked against the other
-  layers. Hair needs one drawable per hair colour and shape.
+  layers.
+- **Negative / Trade-offs:** A glasses or hat style is one drawable. A short hair style needs one drawable per hair
+  colour, and a long one needs two per colour (back and front).
+- **Negative / Trade-offs:** The principle places variation after initial accuracy, but looks chosen per session are not
+  gated on accuracy.
 - **Neutral:** Until the pools exist, portraits look as before and the design flag remains.
