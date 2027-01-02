@@ -1,10 +1,14 @@
 package com.orthophonie.app.domain.logging
 
+import io.kotest.matchers.booleans.shouldBeFalse
+import io.kotest.matchers.collections.shouldBeEmpty
+import io.kotest.matchers.collections.shouldContainExactly
+import io.kotest.matchers.shouldBe
+import io.kotest.matchers.types.shouldBeSameInstanceAs
+import io.mockk.every
+import io.mockk.justRun
+import io.mockk.mockk
 import org.junit.After
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertSame
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AppLogTest {
@@ -14,78 +18,105 @@ class AppLogTest {
   }
 
   @Test
-  fun lazyMessage_isNotEvaluatedWhenNoSinkAcceptsLevel() {
-    var evaluated = false
-    val warnOnlySink =
-      object : LogSink {
-        override fun isLoggable(level: LogLevel): Boolean = level >= LogLevel.WARN
+  fun `Given a warn-only sink, When a debug message is logged, Then the message is never built`() {
+    // Arrange
+    var messageWasBuilt: Boolean = false
+    givenInstalledSink(minLevel = LogLevel.WARN)
+    val featureLogger: AppLogger = AppLog.logger<AppLogTest>()
 
-        override fun write(event: LogEvent) = Unit
-      }
-    AppLog.install(warnOnlySink)
-
-    val log = AppLog.logger<AppLogTest>()
-    log.d {
-      evaluated = true
+    // Act
+    featureLogger.d {
+      messageWasBuilt = true
       "should not run"
     }
 
-    assertFalse(evaluated)
+    // Assert
+    messageWasBuilt.shouldBeFalse()
   }
 
   @Test
-  fun install_dispatchesToMultipleSinksAndUninstallStopsDelivery() {
-    val first = RecordingSink()
-    val second = RecordingSink()
-    AppLog.install(first)
-    AppLog.install(second)
-    // Duplicate install must not double-log.
-    AppLog.install(first)
+  fun `Given two sinks, one installed twice, When an event is logged, Then each receives it once`() {
+    // Arrange
+    val firstSinkEvents: MutableList<LogEvent> = mutableListOf()
+    val secondSinkEvents: MutableList<LogEvent> = mutableListOf()
+    val firstSink: LogSink = givenInstalledSink(receivedEvents = firstSinkEvents)
+    givenInstalledSink(receivedEvents = secondSinkEvents)
+    AppLog.install(firstSink)
+    val featureLogger: AppLogger = AppLog.logger("FeatureTag")
 
-    val log = AppLog.logger("FeatureTag")
-    log.i { "first event" }
+    // Act
+    featureLogger.i { "first event" }
 
-    AppLog.uninstall(first)
-    log.w { "second event" }
-
-    assertEquals(1, first.events.size)
-    assertEquals(2, second.events.size)
-    assertEquals("FeatureTag", first.events.single().tag)
-    assertEquals(LogLevel.INFO, first.events.single().level)
-    assertEquals("first event", first.events.single().message)
-    assertEquals(LogLevel.WARN, second.events.last().level)
-    assertEquals("second event", second.events.last().message)
+    // Assert
+    val firstEvent: LogEvent = LogEvent(LogLevel.INFO, "FeatureTag", "first event")
+    firstSinkEvents.shouldContainExactly(firstEvent)
+    secondSinkEvents.shouldContainExactly(firstEvent)
   }
 
   @Test
-  fun logger_propagatesReifiedTagAndThrowableAndFiltersBySinkLevel() {
-    val warnSink = RecordingSink(minLevel = LogLevel.WARN)
-    AppLog.install(warnSink)
-    val failure = IllegalStateException("boom")
+  fun `Given an uninstalled sink, When an event is logged, Then only the remaining sink receives it`() {
+    // Arrange
+    val removedSinkEvents: MutableList<LogEvent> = mutableListOf()
+    val remainingSinkEvents: MutableList<LogEvent> = mutableListOf()
+    val removedSink: LogSink = givenInstalledSink(receivedEvents = removedSinkEvents)
+    givenInstalledSink(receivedEvents = remainingSinkEvents)
+    AppLog.uninstall(removedSink)
+    val featureLogger: AppLogger = AppLog.logger("FeatureTag")
 
-    val log = AppLog.logger<AppLogTest>()
-    log.v { "ignored" }
-    log.d { "ignored" }
-    log.i { "ignored" }
-    log.e(failure) { "failed" }
+    // Act
+    featureLogger.w { "second event" }
 
-    assertTrue(warnSink.events.size == 1)
-    val event = warnSink.events.single()
-    assertEquals("AppLogTest", event.tag)
-    assertEquals(LogLevel.ERROR, event.level)
-    assertEquals("failed", event.message)
-    assertSame(failure, event.throwable)
+    // Assert
+    removedSinkEvents.shouldBeEmpty()
+    remainingSinkEvents.shouldContainExactly(LogEvent(LogLevel.WARN, "FeatureTag", "second event"))
   }
 
-  private class RecordingSink(
-    private val minLevel: LogLevel = LogLevel.VERBOSE,
-  ) : LogSink {
-    val events = mutableListOf<LogEvent>()
+  @Test
+  fun `Given a warn-only sink, When every level below error is logged, Then none of them arrives`() {
+    // Arrange
+    val warnSinkEvents: MutableList<LogEvent> = mutableListOf()
+    givenInstalledSink(minLevel = LogLevel.WARN, receivedEvents = warnSinkEvents)
+    val featureLogger: AppLogger = AppLog.logger<AppLogTest>()
 
-    override fun isLoggable(level: LogLevel): Boolean = level >= minLevel
+    // Act
+    featureLogger.v { "ignored" }
+    featureLogger.d { "ignored" }
+    featureLogger.i { "ignored" }
 
-    override fun write(event: LogEvent) {
-      events += event
-    }
+    // Assert
+    warnSinkEvents.shouldBeEmpty()
+  }
+
+  @Test
+  fun `Given a class logger, When it logs an error, Then the class tag and the failure arrive`() {
+    // Arrange
+    val warnSinkEvents: MutableList<LogEvent> = mutableListOf()
+    givenInstalledSink(minLevel = LogLevel.WARN, receivedEvents = warnSinkEvents)
+    val failure: IllegalStateException = IllegalStateException("boom")
+    val featureLogger: AppLogger = AppLog.logger<AppLogTest>()
+
+    // Act
+    featureLogger.e(failure) { "failed" }
+
+    // Assert
+    warnSinkEvents.size shouldBe 1
+    val receivedEvent: LogEvent = warnSinkEvents.single()
+    receivedEvent.tag shouldBe "AppLogTest"
+    receivedEvent.level shouldBe LogLevel.ERROR
+    receivedEvent.message shouldBe "failed"
+    receivedEvent.throwable shouldBeSameInstanceAs failure
+  }
+
+  private fun givenInstalledSink(
+    minLevel: LogLevel = LogLevel.VERBOSE,
+    receivedEvents: MutableList<LogEvent> = mutableListOf(),
+  ): LogSink {
+    val installedSink: LogSink =
+      mockk {
+        every { isLoggable(any()) } answers { firstArg<LogLevel>() >= minLevel }
+        justRun { write(capture(receivedEvents)) }
+      }
+    AppLog.install(installedSink)
+    return installedSink
   }
 }
