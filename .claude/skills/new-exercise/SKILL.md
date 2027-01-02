@@ -11,7 +11,11 @@ description: Use before designing or building a new exercise, target.* or exerci
 ## 1. Read
 
 - `docs/ontology/concepts.md` §9 and §10, in full. Searching it for keywords is how rules get missed.
-- The target in `docs/ontology/target-catalog.md`, and `docs/ontology/personas.md`.
+- The target's row in `docs/ontology/target-catalog.md` (add it as `Planned` if new), and
+  `docs/ontology/personas.md`.
+
+**`concepts.md` holds no target.** No target row and no rule for one exercise goes in it. Every
+target stays in `target-catalog.md`, which gives its status; exercise-specific decisions go there too.
 
 ## 2. Design table
 
@@ -21,7 +25,7 @@ which round. A principle ID or "supported" is not an answer.
 | Question | Must answer |
 | :--- | :--- |
 | Who and why | Which `persona.*`, and what they gain |
-| Evidence | Which source in `sources.md`. No source: stop and ask. Never invent a claim |
+| Evidence | Which source in `sources.md` or the catalog references. No source: stop and ask. Never invent a claim |
 | Fluency trap | When is an item met again after other items? Within the session, and across sessions |
 | Variability | What changes on a re-check? Missed items stay familiar |
 | Fading | Which instructional prompts fade, and which accommodations stay |
@@ -54,7 +58,7 @@ Easy to forget:
 - Add the engine to `ExerciseEngineConformanceTest`
 - Record first-try results with `evaluationRepository.recordRound`
 - Add the pillar to `AvailablePillars`
-- Update `concepts.md` (target row) and remove it from `target-catalog.md`
+- Set the target to `Implemented` in `target-catalog.md` and promote its references into `sources.md`
 
 `AGENTS.md` still applies (strings, layouts, privacy, STRIDE, tests).
 

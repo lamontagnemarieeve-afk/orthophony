@@ -27,7 +27,7 @@ enum class IcfDimension(
 }
 
 /**
- * Immutable therapeutic target identifiers mapped 1:1 to `docs/ontology/concepts.md` §8.
+ * Immutable therapeutic target identifiers mapped 1:1 to the built targets in `docs/ontology/target-catalog.md`.
  */
 enum class TargetId(
   val ontologyId: String,

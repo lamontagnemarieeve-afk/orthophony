@@ -110,18 +110,9 @@ Interaction primitives bridge clinical targets to accessible Jetpack Compose pat
 
 ---
 
-## 8. Seeded Therapeutic Targets (`target.*`)
+## 8. Therapeutic Targets (`target.*`)
 
-| Concept ID | French Term (`fr`) | Pillar | Interaction Tier & Primitive | Modalities | Status | Source |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `target.lexical_matching` | Appariement lexical (image et mot) | `pillar.lexicon` | `independent_app_verifiable` (`primitive.receptive_choice`) | `aac_pictogram`, `orthographic_print`, `spoken_audio` | `Clinically Verified` | [`SRC-BUCKLEY`](sources.md#src-buckley), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013) |
-| `target.receptive_word_selection` | Sélection réceptive de mots | `pillar.lexicon` | `independent_app_verifiable` (`primitive.receptive_choice`) | `spoken_audio`, `aac_pictogram`, `orthographic_print` | `Clinically Verified` | [`SRC-BUCKLEY`](sources.md#src-buckley), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013) |
-| `target.vwm_visual_anchored_span` | Empan sériel avec ancrage visuel | `pillar.verbal_working_memory` | `independent_app_verifiable` (`primitive.sequence_ordering`) | `spoken_audio`, `aac_pictogram`, `orthographic_print` | `Draft` | [`SRC-BADDELEY-2007`](sources.md#src-baddeley-2007), [`SRC-LANFRANCHI-2004`](sources.md#src-lanfranchi-2004), [`SRC-RCSLT-DSCEN`](sources.md#src-rcslt-dscen) |
-| `target.receptive_attribute_identification` | Identification réceptive par indices descriptifs (*Qui est-ce ?*) | `pillar.morphosyntax` | `independent_app_verifiable` (`primitive.receptive_choice`) | `spoken_audio`, `orthographic_print`, `aac_pictogram` | `Clinically Verified` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
-| `target.expressive_attribute_description` | Description expressive par tuiles (*Qui est-ce ?*) | `pillar.morphosyntax` | `independent_app_verifiable` (`primitive.sequence_ordering`) | `orthographic_print`, `aac_pictogram`, `spoken_audio` | `Clinically Verified` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
-| `target.expressive_voice_description` | Description expressive à la voix — prototype (*Qui est-ce ?*) | `pillar.morphosyntax` | `future_sensor_gated` (capture vocale + vérification d'unicité; voir [`voice-recognition-stride.md`](../security/voice-recognition-stride.md)) | `spoken_audio`, `aac_pictogram`, `orthographic_print` | `Draft` | [`SRC-DERBYSHIRE`](sources.md#src-derbyshire), [`SRC-RONDAL-2013`](sources.md#src-rondal-2013), [`SRC-BUCKLEY`](sources.md#src-buckley) |
-
-> Planned, unimplemented exercise ideas (`Draft`) live in [`target-catalog.md`](target-catalog.md) and are promoted here (and into `TargetId`) only when built.
+Targets, built or planned, are listed with their status in [`target-catalog.md`](target-catalog.md). This file defines the concepts they draw on and holds no target.
 
 ---
 
@@ -204,19 +195,9 @@ Engineering defaults implementing §9.1 and §10.2, **to be validated by a quali
 
 | Scaffold | `design.phase_acquisition` | `design.phase_consolidation` | `design.phase_generalization` |
 | :--- | :--- | :--- | :--- |
-| Starter model (expressive *Qui est-ce ?*) | Shown on arrival | On request | On request |
+| Starter model | Shown on arrival | On request | On request |
 | Temporary step-down after repeated errors | On | On | On |
 | Errorless elimination of wrong choices | On | On | On |
 | Accessibility and sensory accommodations | On | On | On |
 
-Serial recall (`target.vwm_visual_anchored_span`) tags its two-item rounds without a distractor as acquisition and the others as consolidation. Its 2 to 3 item ladder is a `Draft` engineering preset, not a clinical threshold; word length is not controlled. So is the 1 s of silence the screen leaves around each spoken word. The exercise needs a French voice and does not open without one. Its feedback (the position to listen for, or the order once found) is shown, spoken and replayable (`calibration.ds_clear_audio_visual_feedback`). Evidence shows small proximal gains and limited transfer ([`SRC-DANIELSSON-2015`](target-catalog.md#src-danielsson-2015)), so present it as memory practice paired with its caregiver card, not as a general cognitive treatment.
-
 No prompt fading applies yet. A session may override the phase; otherwise each round's tagged `learningPhase` decides.
-
-### 10.4 Lexicon Selection Feedback (`Draft`)
-
-Engineering wording implementing `design.informative_feedback` and `calibration.ds_clear_audio_visual_feedback` in `pillar.lexicon`, **to be validated by a qualified *orthophoniste***. The sources support informative, redundant audiovisual feedback; they do not prescribe this sentence.
-
-- A miss names the picked word and the word to find ("Ça, c’est : savon. Cherche : serviette."), on screen and aloud, with replay.
-- So the target appears in writing after the first miss, including on audio-only rounds.
-- The same detail applies in every phase: a miss shows accuracy is not yet stable, so nothing fades.

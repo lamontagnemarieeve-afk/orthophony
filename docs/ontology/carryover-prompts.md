@@ -1,6 +1,6 @@
 # Hybrid Caregiver / *Orthophoniste* Carryover Prompts (`prompt.*` — `Draft`)
 
-This document turns [`calibration.ds_partner_generalization_bridge`](concepts.md#101-calibration-matrix) and `ExerciseMetadata.generalizationPromptId` ([`concepts.md`](concepts.md#94-minimum-exercise-metadata-contract-cq-prog-03)) into concrete, low-burden [`interaction.hybrid_partner_assisted`](concepts.md#2-interaction--autonomy-tiers-interaction) routine prompts linked to the **active therapeutic targets** in [`concepts.md`](concepts.md#8-seeded-therapeutic-targets-target).
+This document turns [`calibration.ds_partner_generalization_bridge`](concepts.md#101-calibration-matrix) and `ExerciseMetadata.generalizationPromptId` ([`concepts.md`](concepts.md#94-minimum-exercise-metadata-contract-cq-prog-03)) into concrete, low-burden [`interaction.hybrid_partner_assisted`](concepts.md#2-interaction--autonomy-tiers-interaction) routine prompts linked to the **active therapeutic targets** in [`target-catalog.md`](target-catalog.md).
 
 It directly operationalizes [`CQ-INT-01`](competency-questions.md#2-autonomy--interaction-capabilities), [`CQ-MOD-03`](competency-questions.md#3-multimodal--aac-scaffolding), [`CQ-DES-07`](competency-questions.md#5-exercise-design-engagement--lasting-learning), and [`CQ-CAL-05`](competency-questions.md#6-down-syndrome-trisomie-21-exercise-design-calibrations).
 
@@ -40,7 +40,7 @@ IDs use immutable dot-namespaced `snake_case` matching the existing convention i
 | :--- | :--- |
 | `generalizationPromptId` | Stable ID: `prompt.<snake_case>` (non-blank string in `ExerciseMetadata.generalizationPromptId`). |
 | `fr` label | Canonical French title ready for future `res/values/strings.xml` mapping. |
-| `linkedTargetIds` | One or more active `target.*` IDs from [`concepts.md`](concepts.md#8-seeded-therapeutic-targets-target) (`TargetId`). |
+| `linkedTargetIds` | One or more active `target.*` IDs from [`target-catalog.md`](target-catalog.md) (`TargetId`). |
 | `pillarId` & `icfDimensions` | Matches linked target's pillar; always includes `icf.activities_participation` and `icf.environmental_factors`. |
 | `interactionTier` & `primitiveId` | Always `interaction.hybrid_partner_assisted` with `primitive.partner_prompt_recast`. |
 | `modalityIds` | Multimodal supports available to the partner (`spoken_audio`, `aac_pictogram`, `orthographic_print`, `sign_supported_speech`). |
@@ -57,9 +57,9 @@ IDs use immutable dot-namespaced `snake_case` matching the existing convention i
 
 ## 3. Target-to-Prompt Coverage Matrix
 
-Covers all active `Clinically Verified` targets in [`concepts.md`](concepts.md#8-seeded-therapeutic-targets-target) across both built-in `LexiconThemeId` themes (`HYGIENE`, `ANIMALS`) and *Qui est-ce ?* morphosyntax modes, plus a safe non-microphone bridge alongside the gated voice prototype.
+Covers all active `Clinically Verified` targets in [`target-catalog.md`](target-catalog.md) across both built-in `LexiconThemeId` themes (`HYGIENE`, `ANIMALS`) and *Qui est-ce ?* morphosyntax modes, plus a safe non-microphone bridge alongside the gated voice prototype.
 
-| Existing `TargetId` (`concepts.md` §8) | Built-in App Scope | Linked `generalizationPromptId` | French Title (`fr`) | Status |
+| Existing `TargetId` (`target-catalog.md`) | Built-in App Scope | Linked `generalizationPromptId` | French Title (`fr`) | Status |
 | :--- | :--- | :--- | :--- | :--- |
 | `target.lexical_matching` | `theme.hygiene` | [`prompt.daily_hygiene_naming`](#promptdaily_hygiene_naming) | Nommer en geste pendant la toilette | `Draft` |
 | `target.receptive_word_selection` | `theme.hygiene` | [`prompt.daily_hygiene_choice_and_print`](#promptdaily_hygiene_choice_and_print) | Choisir avec l'objet ou le mot écrit | `Draft` |
@@ -225,8 +225,8 @@ Grounded in [`SRC-WISHART-1993`](sources.md#src-wishart-1993), [`SRC-FIDLER-2006
 
 ## 6. Backlog Alignment & Future Implementation Checklist
 
-### Planned Targets in [`target-catalog.md`](target-catalog.md) (`Draft`)
-When these planned hybrid targets are promoted into [`concepts.md`](concepts.md) §8 and `TargetId`, author their `prompt.*` cards using the exact same schema above:
+### `Planned` Targets in [`target-catalog.md`](target-catalog.md)
+When these planned hybrid targets become `Implemented` and join `TargetId`, author their `prompt.*` cards using the exact same schema above:
 - `target.vwm_partner_daily_instructions` → future `prompt.vwm_*` (concise visually anchored 2-step daily requests)
 - `target.literacy_partner_shared_reading` → future `prompt.literacy_*` (dialogic shared book reading & guided oral blending)
 - `target.morph_partner_recast_expansion` → future `prompt.morph_*` (naturalistic recasting & MLU expansion beyond *Qui est-ce ?*)
